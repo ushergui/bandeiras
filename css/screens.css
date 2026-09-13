@@ -2150,7 +2150,7 @@
    ===================================================== */
 
 /* ---------- FORCA ---------- */
-.forca { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 6px 0 4px; }
+.forca { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 6px 0 4px; width: 100%; min-width: 0; }
 .forca.hidden { display: none; }
 
 .forca-top { display: flex; align-items: center; gap: 16px; }
@@ -2181,8 +2181,8 @@
 .fw-space { width: 14px; }
 
 .forca-keys {
-  display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px;
-  width: 100%; max-width: 420px;
+  display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px;
+  width: 100%; max-width: 420px; min-width: 0;
 }
 .fk {
   min-height: 0; aspect-ratio: 1; border-radius: 8px; padding: 0;
@@ -2192,7 +2192,7 @@
 .fk:disabled { opacity: 1; }
 .fk.hit { background: color-mix(in srgb, var(--accent-green,#22c55e) 40%, #0b1524); border-color: #22c55e; }
 .fk.miss { background: rgba(239,68,68,.18); border-color: rgba(239,68,68,.4); color: #fca5a5; opacity: .5; }
-@media (max-width: 380px) { .forca-keys { grid-template-columns: repeat(7, 1fr); } .fk { font-size: .85rem; } }
+@media (max-width: 380px) { .forca-keys { grid-template-columns: repeat(7, minmax(0, 1fr)); } .fk { font-size: .85rem; } }
 
 /* ---------- MAPA (contorno) ---------- */
 .options-container.shape-options {
@@ -2227,7 +2227,7 @@
 }
 .forca-main {
   display: flex; align-items: flex-start; justify-content: center; gap: 18px;
-  width: 100%; max-width: 560px;
+  width: 100%; max-width: 560px; min-width: 0;
 }
 .forca-gallows-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; }
 .forca-svg { width: 128px; height: 148px; }
@@ -2254,7 +2254,7 @@
 @keyframes fwIn { from { transform: translateY(-6px); opacity: 0; } }
 .fw-space { width: 16px; }
 
-.forca-keys { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; width: 100%; }
+.forca-keys { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; width: 100%; min-width: 0; }
 .fk {
   min-height: 0; height: 38px; border-radius: 9px; padding: 0;
   font: 900 1.1rem/1 "Nunito", sans-serif;
@@ -2266,12 +2266,16 @@
 .fk.miss:disabled { opacity: .45; }
 
 @media (max-width: 560px) {
+  /* pilha o boneco em cima do teclado -- align-items:center some com o
+     "stretch" implícito, e sem min-width:0 o item nao encolhia direito
+     (era isso que fazia as letras das pontas passarem um pouco da tela) */
   .forca-main { flex-direction: column; align-items: center; gap: 10px; }
+  .forca-right { width: 100%; }
   .forca-svg { width: 116px; height: 134px; }
-  .forca-keys { grid-template-columns: repeat(9, 1fr); }
+  .forca-keys { grid-template-columns: repeat(9, minmax(0, 1fr)); }
 }
 @media (max-width: 380px) {
-  .forca-keys { grid-template-columns: repeat(7, 1fr); }
+  .forca-keys { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .fk { height: 34px; font-size: 1rem; }
   .fw-slot { min-width: 22px; height: 32px; font-size: 1.25rem; }
 }
