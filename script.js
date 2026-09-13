@@ -721,11 +721,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // repetição espaçada (SM-2 enxuto): intervalo por "caixa" (streak), em ms
     const SR_BOX_MS = [10 * 60e3, 60 * 60e3, 24 * 3600e3, 3 * 24 * 3600e3, 7 * 24 * 3600e3, 21 * 24 * 3600e3];
 
+    // "dominada" != "conhecida": conhecida é ter acertado uma vez; dominada
+    // exige repetição de verdade (>=5 acertos, no máximo 1 erro) E que isso
+    // se confirme em pelo menos 2 dias DIFERENTES -- não dá pra "dominar" só
+    // de martelar a mesma bandeira várias vezes numa sentada só. Usa o mesmo
+    // "dia do pacote" (vira às 6h) e o histórico que já é gravado por país.
+    function isMastered(s) {
+        if (!s || (s.acertos || 0) < 5 || (s.erros || 0) > 1) return false;
+        const days = new Set((s.hist || []).filter(h => h.ok).map(h => packDayKey(h.t)));
+        return days.size >= 2;
+    }
+
     function updateCountryStats(code, isCorrect, responseMs) {
         const p = loadPlayerProgress();
         if (!p[code]) p[code] = { acertos: 0, erros: 0, streak: 0, ease: 2.3 };
         const s = p[code];
-        const masteryBefore = s.mastery || 0;
+        const wasMastered = isMastered(s);
         const now = Date.now();
         const fast = responseMs && responseMs > 0 && responseMs < 4500;
 
@@ -747,22 +758,25 @@ document.addEventListener('DOMContentLoaded', () => {
             if (oks.length) s.avgMs = Math.round(oks.reduce((a, b) => a + b, 0) / oks.length);
         }
 
-        // mastery 0-100: precisão histórica + sequência atual + bônus de rapidez
+        // mastery 0-100: sinal pro algoritmo de aprendizado priorizar a próxima
+        // pergunta (precisão + sequência atual + bônus de rapidez). NÃO é mais
+        // o critério de "dominada" -- isso agora é isMastered() acima.
         const total = s.acertos + s.erros;
         const acc = total ? s.acertos / total : 0;
         const speedBonus = (s.avgMs && s.avgMs < 3000) ? 6 : 0;
         s.mastery = Math.round(Math.max(0, Math.min(100, acc * 52 + Math.min(s.streak || 0, 6) / 6 * 42 + speedBonus)));
 
         savePlayerProgress(p);
+        const nowMastered = isMastered(s);
         // resumo da sessão
         if (isCorrect) {
             session.correct++;
-            if (masteryBefore < 85 && s.mastery >= 85) session.mastered++;
+            if (!wasMastered && nowMastered) session.mastered++;
         } else {
             session.wrong++;
             session.missed[code] = (session.missed[code] || 0) + 1;
         }
-        if (isCorrect) trackDailyCorrect(masteryBefore < 85 && s.mastery >= 85);
+        if (isCorrect) trackDailyCorrect(!wasMastered && nowMastered);
         checkAchievements();
     }
 
@@ -1647,7 +1661,7 @@ document.addEventListener('DOMContentLoaded', () => {
         Object.values(p).forEach(s => {
             if (!s) return;
             if ((s.acertos || 0) > 0) known++;
-            if ((s.acertos || 0) >= 5 && (s.erros || 0) < 2) mastered++;
+            if (isMastered(s)) mastered++;
         });
         const stickers = Array.isArray(_cache.stickers) ? _cache.stickers.filter(s => s && s.colada).length : 0;
         const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -1776,20 +1790,31 @@ document.addEventListener('DOMContentLoaded', () => {
         const u = window.DG_ONLINE ? API._sync.ach()
             : (JSON.parse(localStorage.getItem(`detetive_achievements_${currentUser}`)) || []);
 
+        // "conhecidas" pra essas duas conta só PAÍSES de verdade (não estados
+        // do BR) -- os limiares (metade / todos) vêm direto de countries.js,
+        // nunca hardcoded, pra não desalinhar se um dia mudar a lista.
+        const countryCodes = new Set(countries.map(c => c.codigo));
+        const countriesKnown = Object.entries(p).filter(([code, v]) => v && v.acertos > 0 && countryCodes.has(code)).length;
+        const halfCountries = Math.ceil(countries.length / 2);
+
         const achs = [
             { id: '1', t: 'Primeiro Passo', desc: 'Acertou sua primeira bandeira! (+1 Pacote)', packs: 1, c: x => Object.values(x).some(v => v.acertos > 0) },
             { id: '10', t: 'Explorador', desc: 'Acertou 10 bandeiras diferentes! (+1 Pacote)', packs: 1, c: x => Object.values(x).filter(v => v.acertos > 0).length >= 10 },
             { id: '50', t: 'Mochileiro', desc: 'Acertou 50 bandeiras diferentes! (+2 Pacotes)', packs: 2, c: x => Object.values(x).filter(v => v.acertos > 0).length >= 50 },
+            { id: 'half', t: 'Meio Mundo', desc: `Conheceu ${halfCountries}+ países -- metade do mundo! (+3 Pacotes)`, packs: 3, c: () => countriesKnown >= halfCountries },
+            { id: 'all', t: 'Volta ao Mundo', desc: `Conheceu os ${countries.length} países do mundo! (+5 Pacotes)`, packs: 5, c: () => countriesKnown >= countries.length },
             { id: 'perfect', t: 'Intocável', desc: 'Fez uma sequência de 20 acertos em um país! (+3 Pacotes)', packs: 3, c: x => Object.values(x).some(v => v.streak >= 20) },
-            { id: 'master', t: 'Mestre Geográfico', desc: 'Fez 100 acertos no total! (+5 Pacotes)', packs: 5, c: x => Object.values(x).reduce((acc, curr) => acc + curr.acertos, 0) >= 100 }
+            { id: 'master', t: 'Mestre Geográfico', desc: 'Fez 100 acertos no total! (+3 Pacotes)', packs: 3, c: x => Object.values(x).reduce((acc, curr) => acc + curr.acertos, 0) >= 100 }
         ];
 
         // missão FIXA (não diária, nunca reseta): cada 2 bandeiras DOMINADAS
-        // (mastery>=85) rende 1 pacote, pra sempre. Gera ids sintéticos
-        // "mastery2","mastery4",... só até o total atual -- cada um dispara UMA
-        // vez (o `!u.includes(a.id)` abaixo já garante isso), então reaproveita
-        // 100% do armazenamento de conquistas (online e offline) sem nada novo.
-        const totalMastered = Object.values(p).filter(v => (v.mastery || 0) >= 85).length;
+        // (ver isMastered() -- é diferente de "conhecida") rende 1 pacote, pra
+        // sempre (limitado a 1 por dia, ver o `if (a.id.startsWith('mastery'))`
+        // logo abaixo). Gera ids sintéticos "mastery2","mastery4",... só até o
+        // total atual -- cada um dispara UMA vez (o `!u.includes(a.id)` abaixo
+        // já garante isso), então reaproveita 100% do armazenamento de
+        // conquistas (online e offline) sem nada novo.
+        const totalMastered = Object.values(p).filter(isMastered).length;
         for (let n = 2; n <= totalMastered; n += 2) {
             achs.push({
                 id: 'mastery' + n, t: 'Colecionador de Bandeiras',
@@ -2317,9 +2342,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let ppCont = null;
     function ppState(s) {
         if (!s || !s.acertos) return 'lock';
-        const m = s.mastery || 0;
-        if (m >= 85 || (s.acertos >= 5 && (s.erros || 0) < 2)) return 'gold';
-        if (m >= 40) return 'learn';
+        if (isMastered(s)) return 'gold';
+        if ((s.mastery || 0) >= 40) return 'learn';
         return 'new';
     }
 
