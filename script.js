@@ -1799,6 +1799,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         achs.forEach(a => {
             if (!u.includes(a.id) && a.c(p)) {
+                // "Colecionador de Bandeiras" não pode soltar mais de 1 pacote por
+                // dia -- se várias bandeiras baterem 85% juntas (comum quando
+                // alguém repete um nível fácil/pequeno seguidas vezes numa
+                // sentada só), os outros ids ficam pendentes e saem um por dia
+                // nos dias seguintes, em vez de tudo de uma vez.
+                if (a.id.startsWith('mastery')) {
+                    const dp = _cache.dailyProgress || (_cache.dailyProgress = loadDailyProgress(currentUser));
+                    if (dp.day !== packDayKey()) { _cache.dailyProgress = loadDailyProgress(currentUser); }
+                    if (_cache.dailyProgress.bonus.masteryDaily) return; // já saiu um hoje
+                    _cache.dailyProgress.bonus.masteryDaily = 1;
+                    saveDailyProgress();
+                }
                 u.push(a.id);
                 if (window.DG_ONLINE) API.addAchievement(a.id);
                 else localStorage.setItem(`detetive_achievements_${currentUser}`, JSON.stringify(u));
