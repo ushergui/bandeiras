@@ -109,6 +109,9 @@ self.addEventListener('fetch', (event) => {
   // Não intercepta a API (Supabase etc.) nem WebSockets
   if (url.pathname.startsWith('/api/') || url.protocol === 'ws:' || url.protocol === 'wss:') return;
 
+  // o telão da TV não funciona sem internet e não é a página do jogo
+  if (url.pathname === '/tv' || url.pathname === '/tv.html') return;
+
   if (request.mode === 'navigate') {
     event.respondWith(networkFirstDoc(request));
     return;

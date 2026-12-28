@@ -12,7 +12,7 @@ const PORT = Number(process.env.PORT) || 3000;
 
 // lista do que é público: o resto do repositório (.git, .env, supabase, tools...) não sai
 const PUBLIC_FILES = new Set([
-  '/index.html', '/sw.js', '/manifest.webmanifest', '/favicon.svg', '/style.css', '/script.js',
+  '/index.html', '/tv.html', '/sw.js', '/manifest.webmanifest', '/favicon.svg', '/style.css', '/script.js',
   '/countries.js', '/collections.js', '/figurinhas_data.js', '/curiosities.js', '/curiosities_br.js',
 ]);
 const PUBLIC_DIRS = ['/assets/', '/css/', '/js/'];
@@ -77,6 +77,7 @@ createServer(async (req, res) => {
 
     // resolve "..", barras invertidas etc. ANTES de conferir a lista pública
     path = normalize(path).split(sep).join('/');
+    if (path === '/tv' || path === '/tv/') path = '/tv.html'; // telão da TV
     const isPublic = PUBLIC_FILES.has(path) || PUBLIC_DIRS.some((d) => path.startsWith(d));
     if (!isPublic) {
       // rota do app (sem extensão) cai no index; arquivo inexistente é 404

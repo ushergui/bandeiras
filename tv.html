@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- Telão da TV. Feito para navegadores antigos (LG webOS): só CSS e JS simples. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Detetive Global na TV</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/tv.css?v=20261228c">
+</head>
+<body>
+<div id="aviso"></div>
+
+<div class="tela" id="t-carregando">
+  <h1>Detetive Global</h1>
+  <p class="sub" id="carregando-msg">Abrindo a sala…</p>
+</div>
+
+<div class="tela some" id="t-sala">
+  <div class="sala-esq">
+    <h1>Peguem os celulares!</h1>
+    <div id="qr"></div>
+    <p class="sub">Aponte a câmera para o quadrado</p>
+  </div>
+  <div class="sala-dir">
+    <p class="sub">ou entre no jogo, toque em <b>Jogar na TV</b> e digite</p>
+    <div id="codigo"></div>
+    <p id="cfg"></p>
+    <div id="jogadores"></div>
+    <button id="comecar" disabled>Esperando jogadores</button>
+  </div>
+</div>
+
+<div class="tela some" id="t-jogo">
+  <div class="topo"><span id="rodada"></span><span id="respostas"></span></div>
+  <div class="tempo"><div id="tempo"></div></div>
+  <h2 id="pergunta"></h2>
+  <div id="figura"></div>
+  <div id="certa"></div>
+  <div id="quem"></div>
+</div>
+
+<div class="tela some" id="t-placar">
+  <h2 id="placar-titulo"></h2>
+  <div id="placar"></div>
+  <p class="sub" id="placar-rodape"></p>
+  <button id="denovo" class="some">Jogar de novo</button>
+</div>
+
+<noscript>Este navegador está com o JavaScript desligado.</noscript>
+<script src="/js/config.js"></script>
+<script src="/countries.js?v=20261228b"></script>
+<script src="/js/tv.js?v=20261228c"></script>
+</body>
+</html>

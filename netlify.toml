@@ -10,6 +10,12 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
+# telão da TV
+[[redirects]]
+  from = "/tv"
+  to = "/tv.html"
+  status = 200
+
 # SPA: qualquer rota desconhecida cai no index.html
 # (rotas /.netlify/functions/* são tratadas ANTES deste redirect)
 [[redirects]]

@@ -1,0 +1,47 @@
+/* Telão da TV. Sem grid, gap, clamp, inset ou aspect-ratio: a LG antiga não tem. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 1.6vw; }
+body { background: #0f1b2d; color: #f1f5f9; font-family: Nunito, 'LG Smart UI', Roboto, Arial, sans-serif; overflow: hidden; }
+/* margem generosa: várias TVs cortam a borda da imagem */
+.tela { position: absolute; top: 0; left: 0; width: 100%; height: 100%; padding: 4vh 5vw; text-align: center; }
+.some { display: none !important; }
+h1 { font-size: 3rem; line-height: 1.15; }
+h2 { font-size: 2.6rem; line-height: 1.2; }
+.sub { font-size: 1.4rem; color: #a9b8ce; }
+#aviso { position: absolute; z-index: 9; top: 0; left: 0; width: 100%; padding: 1vh; text-align: center; font-size: 1.3rem; font-weight: bold; background: #ef4444; display: none; }
+#t-carregando { padding-top: 38vh; }
+
+.sala-esq, .sala-dir { float: left; width: 50%; height: 100%; }
+.sala-esq { padding-top: 6vh; }
+.sala-dir { padding-top: 7vh; }
+#qr { width: 52vh; height: 52vh; margin: 3vh auto; background: #fff; border-radius: 1rem; padding: 5vh; }
+#qr canvas { width: 100%; height: 100%; display: block; }
+#codigo { font-size: 7rem; line-height: 1.1; font-weight: bold; letter-spacing: 1rem; padding-left: 1rem; color: #fbbf24; }
+#cfg { font-size: 1.25rem; color: #a9b8ce; margin: 1vh 0 2vh; }
+#jogadores { min-height: 24vh; }
+.ficha { display: inline-block; margin: .4rem; padding: .5rem 1.1rem; border-radius: 3rem; background: #1e3050; font-size: 1.5rem; font-weight: bold; }
+.ficha.fora { opacity: .4; }
+.ficha.ok { background: #0b7a55; }
+.ficha.nao { background: #7a2530; }
+button { font: inherit; font-size: 1.7rem; font-weight: bold; color: #0f1b2d; background: #fbbf24; border: .3rem solid transparent; border-radius: 1rem; padding: .7rem 2.2rem; margin-top: 2vh; cursor: pointer; }
+button:focus, button:hover { outline: none; border-color: #fff; }
+button[disabled] { background: #1e3050; color: #a9b8ce; }
+
+.topo { overflow: hidden; font-size: 1.5rem; font-weight: bold; color: #a9b8ce; }
+#rodada { float: left; }
+#respostas { float: right; }
+.tempo { height: 1.6vh; margin: 1.5vh 0 2vh; border-radius: 1vh; background: #1e3050; overflow: hidden; }
+#tempo { height: 100%; width: 100%; background: #3b82f6; transform-origin: left; }
+#figura { height: 44vh; margin-top: 2vh; }
+#figura.menor { height: 34vh; }
+#figura img { max-width: 78vw; height: 100%; vertical-align: top; border-radius: .6rem; box-shadow: 0 1vh 4vh rgba(0,0,0,.45); }
+#figura img.forma { box-shadow: none; -webkit-filter: brightness(0) invert(1); filter: brightness(0) invert(1); }
+#certa { height: 11vh; line-height: 11vh; font-size: 7.5vh; white-space: nowrap; font-weight: bold; color: #4ade80; }
+#quem .ficha { font-size: 1.3rem; padding: .3rem 1rem; }
+#quem.muitos .ficha { font-size: 1rem; margin: .2rem; }
+
+#placar { width: 60%; margin: 3vh auto; }
+.linha { overflow: hidden; padding: .7rem 1.4rem; margin-bottom: .6rem; border-radius: .8rem; background: #1a2840; font-size: 1.7rem; font-weight: bold; text-align: left; }
+.linha b { float: right; color: #4ade80; }
+.linha.lider { background: #5a4310; }
+#t-placar.muitos .linha { font-size: 1.25rem; padding: .35rem 1.2rem; margin-bottom: .35rem; }

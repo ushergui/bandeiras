@@ -748,10 +748,7 @@
     },
   };
 
-  // ═══════════════ OnlineParty (sala "Conhecimento é Poder": telão + celulares) ═══════════════
-  const CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem I,O,0,1
-  const randCode = () => Array.from({ length: 4 }, () => CODE_ALPHA[Math.floor(Math.random() * CODE_ALPHA.length)]).join('');
-
+  // ═══════════════ OnlineParty (sala da TV: tv.html + celulares) ═══════════════
   window.OnlineParty = {
     available: true,
     // id do participante: uid se logado, senão um id de convidado estável na aba
@@ -766,45 +763,16 @@
     myAvatar: () => uavatar,
     isLogged: () => !!uid,
 
-    async createRoom(config) {
-      if (!online || !uid) return { error: 'Precisa estar logado pra criar a sala.' };
-      for (let i = 0; i < 6; i++) {
-        const code = randCode();
-        const { data, error } = await sb.from('party_rooms')
-          .insert({ code, host_user: uid, host_name: uname, config: config || {} })
-          .select().single();
-        if (!error) return { ok: true, code, id: data.id };
-        if (/party_rooms/.test(error.message)) return { error: 'A sala em grupo ainda não foi ativada no servidor.' };
-        if (!/duplicate|unique/i.test(error.message)) return { error: error.message };
-      }
-      return { error: 'Não deu pra criar a sala. Tenta de novo.' };
-    },
-    async findRoom(code) {
-      code = (code || '').trim().toUpperCase();
-      if (!code) return null;
-      const cli = sbAnon();
-      const { data } = await cli.from('party_rooms').select('id,code,host_name,status,config')
-        .eq('code', code).neq('status', 'closed').maybeSingle();
-      return data || null;
-    },
-    async setRoomStatus(id, status, results) {
-      if (!online || !uid) return;
-      const patch = { status };
-      if (results !== undefined) patch.results = results;
-      try { await sb.from('party_rooms').update(patch).eq('id', id); } catch (e) {}
-    },
-
-    // canal de tempo real da sala. handlers: onPresence(list) / onLeave(pids) / onMsg(ev,payload)
-    // events broadcast: lobby, config, start, question, tick, lock, reveal, sabotage-open,
-    //                   sabotage-cast, sabotage-hit, scoreboard, gameover, answer, bye
+    // canal de tempo real da sala. handlers: onPresence(list) / onMsg(ev,payload)
+    // da TV (js/tv.js): lobby, start, question, reveal, sabotage-open, sabotage-hit, scoreboard, gameover
+    // do celular: answer, sabotage-cast e, de quem manda na sala, config e go
     joinChannel(code, me, handlers) {
       code = (code || '').trim().toUpperCase();
       handlers = handlers || {};
       const cli = uid ? sb : sbAnon();
-      // jogador ganha um id por aba: com a mesma conta no telão e no celular os
-      // dois tinham o mesmo id, e o celular nunca aparecia na sala
+      // um id por aba: a mesma conta em dois aparelhos são dois jogadores
       let pid = this.myPid();
-      if (me.role === 'player' && uid) {
+      if (uid) {
         let t = null;
         try { t = sessionStorage.getItem('dg_tab'); } catch (e) {}
         if (!t) { t = Math.random().toString(36).slice(2, 7); try { sessionStorage.setItem('dg_tab', t); } catch (e) {} }
@@ -821,11 +789,8 @@
         });
         handlers.onPresence && handlers.onPresence(list);
       });
-      ch.on('presence', { event: 'leave' }, ({ leftPresences }) => {
-        handlers.onLeave && handlers.onLeave((leftPresences || []).map((p) => p.presence_ref ? p.key : (p.key || p.pid)));
-      });
-      const EVENTS = ['lobby', 'config', 'start', 'question', 'tick', 'lock', 'reveal',
-        'sabotage-open', 'sabotage-cast', 'sabotage-hit', 'scoreboard', 'gameover', 'answer', 'bye'];
+      const EVENTS = ['lobby', 'start', 'question', 'reveal',
+        'sabotage-open', 'sabotage-hit', 'scoreboard', 'gameover'];
       EVENTS.forEach((ev) => ch.on('broadcast', { event: ev }, ({ payload }) => {
         handlers.onMsg && handlers.onMsg(ev, payload || {});
       }));
