@@ -19,7 +19,7 @@
 
     <link rel="stylesheet" href="style.css?v=20260909d">
     <link rel="stylesheet" href="css/app-shell.css?v=20260912a">
-    <link rel="stylesheet" href="css/screens.css?v=20261228c">
+    <link rel="stylesheet" href="css/screens.css?v=20261228h">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="countries.js?v=20261228b"></script>
@@ -774,15 +774,15 @@
                 <b class="kpc-me-name" id="kpc-me-name">você</b>
                 <p id="kpc-wait-msg">Você está na sala! Olhe para a TV.</p>
                 <div id="kpc-lead" class="kpc-lead" hidden>
-                    <label>Jogo
-                        <select id="kpc-mode">
-                            <option value="NomePorBandeira">De que país é a bandeira?</option>
-                            <option value="BandeiraPorPais">Qual é a bandeira?</option>
-                            <option value="Mapa">De que país é o formato?</option>
-                            <option value="PaisPorCapital">Capitais</option>
-                            <option value="ContinentePorPais">Continentes</option>
-                        </select>
-                    </label>
+                    <p class="kpc-lead-t">Qual jogo?</p>
+                    <input type="hidden" id="kpc-mode" value="NomePorBandeira">
+                    <div class="kpc-modes" id="kpc-modes">
+                        <button type="button" data-mode="NomePorBandeira"><span>🏳️</span><b>De que país é a bandeira?</b><small>Bandeira na TV, nomes no celular</small></button>
+                        <button type="button" data-mode="BandeiraPorPais"><span>🔎</span><b>Qual é a bandeira?</b><small>Nome na TV, bandeiras no celular</small></button>
+                        <button type="button" data-mode="Mapa"><span>🗺️</span><b>De que país é o formato?</b><small>Mapa na TV, nomes no celular</small></button>
+                        <button type="button" data-mode="PaisPorCapital"><span>🏛️</span><b>Capitais</b><small>Capital na TV, países no celular</small></button>
+                        <button type="button" data-mode="ContinentePorPais"><span>🌍</span><b>Continentes</b><small>País na TV, continentes no celular</small></button>
+                    </div>
                     <label>Nível
                         <select id="kpc-diff"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
                     </label>
@@ -1016,7 +1016,7 @@
     </div>
 
     <script src="js/vendor/gsap.min.js?v=20260911a"></script>
-    <script src="script.js?v=20261228g"></script>
+    <script src="script.js?v=20261228h"></script>
     <script src="js/data-online.js?v=20261228c"></script>
 </body>
 

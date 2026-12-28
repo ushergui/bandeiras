@@ -8,8 +8,8 @@
   var C = window.DG_CONFIG || {};
   var LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem I, O, 0, 1
   var MODOS = {
-    NomePorBandeira: 'De que país é a bandeira?', Mapa: 'De que país é o formato?',
-    BandeiraPorPais: 'Qual é a bandeira?', PaisPorCapital: 'Capitais', ContinentePorPais: 'Continentes'
+    NomePorBandeira: 'De que país é a bandeira?', BandeiraPorPais: 'Qual é a bandeira?',
+    Mapa: 'De que país é o formato?', PaisPorCapital: 'Capitais', ContinentePorPais: 'Continentes'
   };
   var PODERES = { borrao: '🖊️ Borrão', embaralha: '🔀 Embaralha', congela: '❄️ Congela' };
   var SEM_CONTORNO = ['mh', 'fm', 'tv', 'ug'];     // sem desenho em assets/shapes
@@ -169,13 +169,16 @@
   function pintaSala() {
     if (fase !== 'sala') return;
     var l = lista(), d = jogadores[dono()];
+    $('jogadores').className = l.length > 4 ? 'muitos' : '';
     $('jogadores').innerHTML = l.map(function (p) { return '<span class="ficha">' + esc(p.avatar) + ' ' + esc(p.name) + '</span>'; }).join('');
-    $('cfg').textContent = MODOS[cfg.mode] + ' · nível ' + cfg.difficulty + ' · ' + cfg.rounds + ' rodadas' + (cfg.sab ? ' · com sabotagem' : '');
+    var bs = $('modos').children;
+    for (var i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute('data-m') === cfg.mode ? 'sel' : '';
+    $('cfg').textContent = 'Nível ' + cfg.difficulty + ' · ' + cfg.rounds + ' rodadas' + (cfg.sab ? ' · com sabotagem' : '');
     var b = $('comecar'), eraDesligado = b.disabled;
     b.disabled = !l.length;
     b.textContent = l.length ? 'Começar' : 'Esperando jogadores';
     if (l.length && eraDesligado) b.focus(); // o OK do controle já começa
-    if (d) $('cfg').textContent += ' (' + d.name + ' escolhe no celular)';
+    if (d) $('cfg').textContent += ' · ' + d.name + ' escolhe no celular';
   }
   function voltaSala() {
     fase = 'sala'; $('denovo').className = 'some';
@@ -246,6 +249,7 @@
       respostas = {}; fase = 'pergunta';
       $('rodada').textContent = 'Rodada ' + rodada + ' de ' + perguntas.length;
       $('pergunta').textContent = atual.texto;
+      $('pergunta').className = atual.img ? '' : 'sozinha'; // só texto: ocupa a tela
       $('figura').innerHTML = ''; $('certa').textContent = ''; $('quem').innerHTML = '';
       $('figura').className = atual.img ? '' : 'menor';
       if (img) { img.className = atual.forma ? 'forma' : ''; $('figura').appendChild(img); }
@@ -279,6 +283,7 @@
     if (rapido) rapido.first = true;
     res.sort(function (x, y) { return y.pts - x.pts; });
     envia('reveal', { correct: atual.certa, results: res });
+    $('pergunta').className = '';
     $('pergunta').textContent = rapido ? '⚡ ' + jogadores[rapido.pid].name + ' acertou primeiro: ' + segundos(rapido.ms) : 'Ninguém acertou desta vez';
     $('certa').textContent = cfg.mode === 'ContinentePorPais' ? c.continente : c.nome;
     if (!atual.img || atual.forma) $('figura').innerHTML = '<img src="/assets/flags/' + c.codigo + '.png" alt="">';
@@ -322,6 +327,7 @@
     fase = 'sabotagem'; jogadas = {};
     envia('sabotage-open', { players: presentes().map(resumo) });
     $('rodada').textContent = 'Antes da rodada ' + rodada; $('respostas').textContent = '';
+    $('pergunta').className = '';
     $('pergunta').textContent = 'Sabotagem! Escolham no celular quem atrapalhar';
     $('figura').innerHTML = ''; $('certa').textContent = '😈'; $('quem').innerHTML = '';
     mostra('t-jogo');
@@ -422,6 +428,13 @@
   if (!codigo) { codigo = sorteiaCodigo(); try { sessionStorage.setItem('dg_tv', codigo); } catch (e) {} }
   $('codigo').textContent = codigo;
   desenhaQR(location.protocol + '//' + location.host + '/?sala=' + codigo);
+  Object.keys(MODOS).forEach(function (m) { // escolher o jogo também pela tela grande
+    var b = document.createElement('button');
+    b.textContent = MODOS[m]; b.setAttribute('data-m', m);
+    b.onclick = function () { if (fase === 'sala') { cfg.mode = m; pintaSala(); avisaSala(); } };
+    $('modos').appendChild(b);
+  });
+  pintaSala();
   $('comecar').onclick = function () { if (fase === 'sala') comeca(); };
   $('denovo').onclick = function () { if (fase === 'podio') voltaSala(); };
   conecta();

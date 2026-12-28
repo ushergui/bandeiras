@@ -4385,6 +4385,18 @@ document.addEventListener('DOMContentLoaded', () => {
         Object.keys(KP_CFG).forEach(k => { const v = document.getElementById(KP_CFG[k]).value; cfg[k] = k === 'mode' ? v : k === 'sab' ? v === '1' : +v; });
         _kp.room.send('config', { pid: _kp.myPid, cfg });
     }));
+    const kpModeBtns = [...document.querySelectorAll('#kpc-modes button')];
+    function kpPaintMode() {
+        const m = document.getElementById('kpc-mode').value;
+        kpModeBtns.forEach(b => { b.classList.toggle('sel', b.dataset.mode === m); b.setAttribute('aria-pressed', b.dataset.mode === m); });
+    }
+    kpModeBtns.forEach(b => b.addEventListener('click', () => {
+        const el = document.getElementById('kpc-mode');
+        el.value = b.dataset.mode;
+        kpPaintMode();
+        if (window.SFX) window.SFX.play('tap');
+        el.dispatchEvent(new Event('change'));
+    }));
     ['kpc-start', 'kpc-again'].forEach(id => document.getElementById(id).addEventListener('click', () => {
         if (_kp) _kp.room.send('go', { pid: _kp.myPid });
     }));
@@ -4417,12 +4429,13 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('kpc-lead').hidden = !mando;
             const chefe = (p.players || []).find(x => x.pid === p.leader);
             document.getElementById('kpc-wait-msg').textContent = p.phase !== 'lobby' ? 'A partida já começou. Você entra na próxima pergunta!'
-                : mando ? 'Você manda na sala. Escolha e comece!'
-                : `Olhe para a TV. ${chefe ? chefe.name : 'Quem entrou primeiro'} dá a largada.`;
+                : mando ? 'Você manda na sala: escolha o jogo e comece!'
+                : `Olhe para a TV. ${chefe ? chefe.name : 'Quem entrou primeiro'} escolhe o jogo e dá a largada.`;
             if (mando && p.cfg) Object.keys(KP_CFG).forEach(k => {
                 const el = document.getElementById(KP_CFG[k]);
                 if (el !== document.activeElement) el.value = k === 'sab' ? (p.cfg.sab ? '1' : '0') : String(p.cfg[k]);
             });
+            kpPaintMode();
         } else if (ev === 'start') {
             _kp.phase = 'playing';
             document.getElementById('kpc-lead').hidden = true;
