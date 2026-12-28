@@ -4456,6 +4456,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (_kp.qual === qual) return; // a TV repete a pergunta quando alguém (re)entra
         _kp.qual = qual; _kp.round = p.round;
         _kp.phase = 'question'; _kp.answered = false;
+        _kp.qStart = performance.now();
         kpv('kpc-answer');
         document.getElementById('kpc-feedback').textContent = '';
         document.getElementById('kpc-q').textContent = p.instruction || 'Responde aí! 👇';
@@ -4465,6 +4466,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ? `<button class="kpc-opt" data-k="${esc(o.k)}"><img src="${esc(o.img)}" alt=""></button>`
             : `<button class="kpc-opt kpc-opt-text" data-k="${esc(o.k)}">${esc(o.label)}</button>`).join('');
         wrap.querySelectorAll('.kpc-opt').forEach(b => b.addEventListener('click', () => kpAnswer(b.dataset.k)));
+        // opções com bandeira: o tempo conta de quando todas apareceram
+        wrap.querySelectorAll('img').forEach(i => i.addEventListener('load', () => {
+            if (_kp && _kp.qual === qual && !_kp.answered) _kp.qStart = performance.now();
+        }));
         // sabotagem contra mim?
         const sab = p.sabotages && p.sabotages[_kp.myPid];
         kpApplySabotage(sab);
@@ -4476,7 +4481,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('#kpc-options .kpc-opt').forEach(b => { b.disabled = true; b.classList.toggle('picked', b.dataset.k === k); });
         document.getElementById('kpc-feedback').textContent = 'Resposta enviada ✓ — olhe para a TV';
         if (window.SFX) window.SFX.play('tap');
-        _kp.room.send('answer', { pid: _kp.myPid, choice: k, round: _kp.round });
+        _kp.room.send('answer', { pid: _kp.myPid, choice: k, round: _kp.round, ms: Math.round(performance.now() - _kp.qStart) });
         clearInterval(_kp.sabIntetval);
     }
 
@@ -4522,8 +4527,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const fb = document.getElementById('kpc-feedback');
         if (!r) fb.textContent = '';
-        else if (r.correct) { fb.textContent = `✅ Acertou! +${r.pts}  ·  ${r.score} pts`; fb.style.color = '#4ade80'; if (window.SFX) window.SFX.play('correct'); }
-        else { fb.textContent = `❌ Errou  ·  ${r.score} pts`; fb.style.color = '#f87171'; }
+        else if (r.correct) { fb.textContent = `${r.first ? '⚡ Acertou primeiro!' : '✅ Acertou!'} +${r.pts} em ${(r.ms / 1000).toFixed(1).replace('.', ',')} s  ·  total ${r.score}`; fb.style.color = '#4ade80'; if (window.SFX) window.SFX.play('correct'); }
+        else { fb.textContent = `${r.ms == null ? '⏰ Acabou o tempo' : '❌ Errou'}  ·  total ${r.score}`; fb.style.color = '#f87171'; }
     }
 
     function kpCtrlSabotage(p) {

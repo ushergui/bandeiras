@@ -23,6 +23,7 @@ h2 { font-size: 2.6rem; line-height: 1.2; }
 .ficha.fora { opacity: .4; }
 .ficha.ok { background: #0b7a55; }
 .ficha.nao { background: #7a2530; }
+.ficha.primeiro { background: #fbbf24; color: #0f1b2d; }
 button { font: inherit; font-size: 1.7rem; font-weight: bold; color: #0f1b2d; background: #fbbf24; border: .3rem solid transparent; border-radius: 1rem; padding: .7rem 2.2rem; margin-top: 2vh; cursor: pointer; }
 button:focus, button:hover { outline: none; border-color: #fff; }
 button[disabled] { background: #1e3050; color: #a9b8ce; }

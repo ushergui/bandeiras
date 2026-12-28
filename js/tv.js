@@ -14,9 +14,12 @@
   var PODERES = { borrao: '🖊️ Borrão', embaralha: '🔀 Embaralha', congela: '❄️ Congela' };
   var SEM_CONTORNO = ['mh', 'fm', 'tv', 'ug'];     // sem desenho em assets/shapes
   var IGUAIS = { id: 'mc', mc: 'id', td: 'ro', ro: 'td' }; // bandeiras que ninguém distingue
-  var REVELA_MS = 4500, PLACAR_MS = 4000, SABOTA_MS = 12000;
+  var REVELA_MS = 2500, PLACAR_MS = 2000, SABOTA_MS = 12000;
+  // acertou = 100; na hora ganha mais 50, que vão caindo até o tempo acabar
+  var PONTOS = 100, RAPIDEZ = 50;
+  var FOLGA_MS = 400, ATRASO_MAX = 1500; // resposta a caminho / o quanto a internet pode atrasar
 
-  var cfg = { mode: 'NomePorBandeira', difficulty: 2, rounds: 10, secs: 15, sab: false };
+  var cfg = { mode: 'NomePorBandeira', difficulty: 2, rounds: 10, secs: 10, sab: false };
   var jogadores = {}, ordem = 0, fase = 'sala', partida = '', rodada = 0;
   var perguntas = [], atual = null, enviada = null, respostas = {}, jogadas = {}, sabotados = {}, usados = {};
   var t0 = 0, relogio = null, espera = null, codigo;
@@ -49,6 +52,14 @@
       $('tempo').style.transform = 'scaleX(' + (falta / ms) + ')';
       if (!falta) { clearInterval(relogio); fim(); }
     }, 100);
+  }
+  function segundos(ms) { return (ms / 1000).toFixed(1).replace('.', ',') + ' s'; }
+  // o celular mede desde que a pergunta apareceu NELE (internet lenta não tira
+  // ponto); a TV só aceita um tempo que combine com a hora em que chegou
+  function tempoJusto(ms) {
+    var chegou = Date.now() - t0;
+    ms = typeof ms === 'number' && isFinite(ms) ? ms : chegou;
+    return Math.min(cfg.secs * 1000, Math.max(0, chegou - ATRASO_MAX, Math.min(ms, chegou)));
   }
   function fala(nome) {
     try {
@@ -114,7 +125,7 @@
       var x = presencas[pid].metas[presencas[pid].metas.length - 1] || {};
       if (x.role !== 'player') return;
       var j = jogadores[pid];
-      if (!j) j = jogadores[pid] = { pid: pid, score: 0, streak: 0, ordem: ordem++ };
+      if (!j) j = jogadores[pid] = { pid: pid, score: 0, ordem: ordem++ };
       if (!j.on) chegou = true;
       j.name = String(x.name || 'jogador').slice(0, 20); j.avatar = String(x.avatar || '🙂').slice(0, 8);
     });
@@ -135,7 +146,7 @@
     if (!j) return;
     if (ev === 'answer') {
       if (fase !== 'pergunta' || respostas[p.pid] || (p.round && p.round !== rodada)) return;
-      respostas[p.pid] = { choice: p.choice, ms: Date.now() - t0 };
+      respostas[p.pid] = { choice: p.choice, ms: tempoJusto(p.ms) };
       pintaRespostas(); todosResponderam();
     } else if (ev === 'sabotage-cast') {
       if (fase !== 'sabotagem' || jogadas[p.pid]) return;
@@ -217,7 +228,7 @@
   function comeca() {
     if (!presentes().length) return;
     partida = codigo + '-' + Date.now().toString(36);
-    lista().forEach(function (p) { p.score = 0; p.streak = 0; });
+    lista().forEach(function (p) { p.score = 0; });
     perguntas = monta(); rodada = 0; sabotados = {};
     envia('start', { mode: cfg.mode, rounds: perguntas.length, game: partida });
     proxima();
@@ -244,32 +255,37 @@
       sabotados = {};
       envia('question', enviada);
       pintaRespostas();
-      conta(cfg.secs * 1000, revela);
+      conta(cfg.secs * 1000, function () { depois(revela, FOLGA_MS); });
     });
     var prox = perguntas[rodada]; if (prox && prox.img) new Image().src = prox.img;
   }
   function pintaRespostas() { $('respostas').textContent = Object.keys(respostas).length + ' de ' + presentes().length + ' responderam'; }
   function todosResponderam() {
     var p = presentes();
-    if (p.length && p.every(function (x) { return respostas[x.pid]; })) { clearInterval(relogio); fase = 'fechando'; depois(revela, 500); }
+    if (p.length && p.every(function (x) { return respostas[x.pid]; })) { clearInterval(relogio); fase = 'fechando'; depois(revela, 250); }
   }
   function revela() {
     if (fase !== 'pergunta' && fase !== 'fechando') return;
     fase = 'resposta'; clearInterval(relogio);
-    var c = atual.pais, max = cfg.secs * 1000;
+    var c = atual.pais, max = cfg.secs * 1000, rapido = null;
     var res = lista().map(function (p) {
-      var r = respostas[p.pid], ok = !!r && r.choice === atual.certa, pts = 0;
-      if (ok) { p.streak++; pts = 10 + Math.max(0, Math.round((1 - r.ms / max) * 8)) + Math.min(6, (p.streak - 1) * 2); } else p.streak = 0;
+      var x = respostas[p.pid], ok = !!x && x.choice === atual.certa;
+      var pts = ok ? PONTOS + Math.round(RAPIDEZ * (1 - x.ms / max)) : 0;
       p.score += pts;
-      return { pid: p.pid, correct: ok, pts: pts, score: p.score };
+      var linha = { pid: p.pid, correct: ok, pts: pts, score: p.score, ms: x ? x.ms : null };
+      if (ok && (!rapido || x.ms < rapido.ms)) rapido = linha;
+      return linha;
     });
+    if (rapido) rapido.first = true;
+    res.sort(function (x, y) { return y.pts - x.pts; });
     envia('reveal', { correct: atual.certa, results: res });
+    $('pergunta').textContent = rapido ? '⚡ ' + jogadores[rapido.pid].name + ' acertou primeiro: ' + segundos(rapido.ms) : 'Ninguém acertou desta vez';
     $('certa').textContent = cfg.mode === 'ContinentePorPais' ? c.continente : c.nome;
     if (!atual.img || atual.forma) $('figura').innerHTML = '<img src="/assets/flags/' + c.codigo + '.png" alt="">';
     $('quem').className = res.length > 6 ? 'muitos' : '';
     $('quem').innerHTML = res.map(function (r) {
       var p = jogadores[r.pid];
-      return '<span class="ficha ' + (r.correct ? 'ok' : 'nao') + '">' + esc(p.avatar) + ' ' + esc(p.name) + (r.pts ? ' +' + r.pts : '') + '</span>';
+      return '<span class="ficha ' + (r.first ? 'ok primeiro' : r.correct ? 'ok' : 'nao') + '">' + esc(p.avatar) + ' ' + esc(p.name) + (r.pts ? ' <b>+' + r.pts + '</b>' : '') + '</span>';
     }).join('');
     if (cfg.mode !== 'ContinentePorPais') fala(c.nome);
     depois(placar, REVELA_MS);
