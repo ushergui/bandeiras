@@ -72,6 +72,10 @@ const BR_SHINY_CAPITAIS = ['AM', 'PE', 'DF', 'RJ', 'SC']; // outros 5, um por re
 // capitais cuja paisagem ainda não foi gerada (todas prontas)
 const CAPITAIS_PENDENTES = [];
 
+// "a bandeira do Acre / da Bahia / de Goiás"
+const ARTIGO_UF = { BA: 'da', PB: 'da' };
+['AC', 'AP', 'AM', 'CE', 'DF', 'ES', 'MA', 'PA', 'PR', 'PI', 'RJ', 'RN', 'RS', 'TO'].forEach((uf) => { ARTIGO_UF[uf] = 'do'; });
+
 const COLLECTIONS = {
     estados: {
         id: 'estados',
@@ -88,7 +92,7 @@ const COLLECTIONS = {
             src: 'assets/stickers/bra/' + e.uf.toLowerCase() + '.png',
             fixedShiny: BR_SHINY_ESTADOS.includes(e.uf),
             // usado pelo modo "Qual a Bandeira?"
-            artigo: 'de', capital: e.capital, uf: e.uf,
+            artigo: ARTIGO_UF[e.uf] || 'de', capital: e.capital, uf: e.uf,
         })),
     },
     capitais: {
