@@ -1,0 +1,19 @@
+name: bandeiras
+
+services:
+  web:
+    image: node:22-alpine
+    container_name: bandeiras-web
+    restart: unless-stopped
+    mem_limit: 256m
+    user: node
+    working_dir: /app
+    command: ["node", "deploy/server.mjs"]
+    env_file: .env          # criado à mão na VPS, fora do git (ver env.exemplo)
+    volumes:
+      - ..:/app:ro          # o repositório inteiro, somente leitura; sem build
+    networks: [proxy]       # sem publicar porta: só o Caddy acessa
+
+networks:
+  proxy:
+    external: true
