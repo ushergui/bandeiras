@@ -740,7 +740,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // prêmio de duelo/sala: uma vez por conta, pra sempre. Fica junto das
     // conquistas (que são da conta e vão pro servidor); antes ficava só no
     // aparelho, e em aparelho ou endereço novo as vitórias antigas pagavam de novo.
-    const PREMIO_ANTIGO = Date.parse('2026-12-28T18:00:00Z');
+    const PREMIO_ANTIGO = Date.parse('2026-12-28T16:55:00Z');
     function claimOnce(tipo, id, resolvedAt) {
         const key = `${tipo}-${id}`;
         if (API._sync.ach().includes(key)) return false;
