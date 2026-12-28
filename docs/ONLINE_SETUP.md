@@ -124,7 +124,7 @@ Supabase, sem e-mail. Resetar senha **nunca** apaga o progresso.
 4. **Redeploy** — Netlify → Deploys → **Trigger deploy → Deploy site** (pra pegar
    as variáveis novas e a função).
 5. Entre no jogo com a sua conta → aparece um **🔑** no topo → **Contas dos
-   amigos**. Cria a conta (usuário + senha temporária tipo `detetive123`), passa
+   amigos**. Cria a conta (usuário + senha temporária, sorteada pelo jogo), passa
    pro amigo. No 1º acesso o jogo obriga ele a criar a senha dele.
 6. Esqueceu? No painel, **Resetar senha** → gera nova temporária → avisa a
    pessoa. O progresso continua intacto.

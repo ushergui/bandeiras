@@ -7,9 +7,10 @@ Não altere os outros containers, a rede `proxy` nem os blocos já existentes do
 
 1. `sudo mkdir -p /srv/bandeiras && sudo chown $USER /srv/bandeiras`
 2. `git clone --depth 1 --branch reforma-pwa-2026 https://github.com/ushergui/bandeiras.git /srv/bandeiras`
-3. `cp /srv/bandeiras/deploy/env.exemplo /srv/bandeiras/deploy/.env` e preencher a chave com `nano`
+3. `cp /srv/bandeiras/deploy/env.exemplo /srv/bandeiras/deploy/.env` e preencher a chave com `nano`.
+   Depois: `chmod 600 /srv/bandeiras/deploy/.env`
 4. `cd /srv/bandeiras/deploy && sudo docker compose up -d`
-5. Conferir: `sudo docker compose config` sem erro e `sudo docker logs bandeiras-web` mostrando "Detetive Global na porta 3000"
+5. Conferir: `sudo docker compose config --quiet` sem erro (sempre com `--quiet`: sem ele o comando mostra a chave secreta na tela) e `sudo docker logs bandeiras-web` mostrando "Detetive Global na porta 3000"
 6. Conferir que o Caddy alcança o jogo: `sudo docker exec caddy wget -qO- http://bandeiras-web:3000 | head -5`
 7. Conferir que o DNS já aponta para a VPS: `getent hosts <subdominio>.destravai.tec.br`
 8. Descobrir onde o Caddyfile fica dentro do container:
