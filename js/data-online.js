@@ -18,15 +18,31 @@
   }
   window.DG_ONLINE = true;
 
+  // até a v29 o service worker guardava as leituras do banco e devolvia a cópia
+  // velha na visita seguinte. O sw.js novo não faz isso, mas o antigo ainda
+  // controla a página no primeiro acesso depois da atualização: apaga a cópia
+  // antes de cada leitura.
+  async function dropCachedRead(u, o) {
+    if (!window.caches || (o && o.method && o.method !== 'GET')) return;
+    try {
+      for (const k of await caches.keys()) {
+        if (k.startsWith('runtime-')) await (await caches.open(k)).delete(String(u), { ignoreVary: true });
+      }
+    } catch (e) {}
+  }
+
   const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     // nunca servir leitura do banco pelo cache do navegador — depois de uma
     // troca / abertura de pacote o estado tem que vir fresco na hora
-    global: { fetch: (u, o) => fetch(u, { ...o, cache: 'no-store' }) },
+    global: { fetch: async (u, o) => { await dropCachedRead(u, o); return fetch(u, { ...o, cache: 'no-store' }); } },
   });
   const EMAIL_DOMAIN = '@detetiveglobal.app';
   const emailFor = (u) => (u || '').trim().toLowerCase().replace(/\s+/g, '-') + EMAIL_DOMAIN;
-  const todayKey = () => new Date().toISOString().slice(0, 10);
+  // o "dia" do jogo é local e vira às 6h; aqui a data é UTC. Dois dias de folga
+  // garantem que a linha de hoje sempre venha (antes ela sumia das 21h às 6h e
+  // as metas do dia zeravam, pagando os mesmos pacotes de novo)
+  const dailySince = () => new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
 
   // cliente sem sessão — pra convidado (sem conta) entrar numa sala de festa
   let _anon = null;
@@ -80,6 +96,7 @@
     if (table === 'stickers') return row.user_id + '|' + row.codigo;
     if (table === 'daily_progress') return row.user_id + '|' + row.day;
     if (table === 'achievements') return row.user_id + '|' + row.key;
+    if (table === 'ranking') return row.user_id + '|' + row.mode + '|' + row.played_at;
     return row.user_id; // packs, journey
   }
   function enqueue(table, row) {
@@ -131,7 +148,9 @@
     flushing = true;
     try {
       await sendQueue();
-      if (!qLoad().length) { await new Promise((r) => setTimeout(r, 1200)); await pullAll(); }
+      // tabela com linha ainda na fila não é adotada (canAdopt), as outras sim
+      await new Promise((r) => setTimeout(r, 1200));
+      await pullAll({ retry: true });
     } finally { flushing = false; }
   }
 
@@ -168,9 +187,12 @@
       if (data.length < PAGE) return { data: all, error: null };
     }
   }
-  async function pullAll() {
+  let repullTimer = null;
+  async function pullAll(opt) {
     if (!online || !uid) return;
-    const startedAt = Date.now();
+    const startedAt = Date.now(), who = uid;
+    const adopted = new Set();
+    let skipped = false;
     try {
       const [pr, stk, pk, jr, ac, dp] = await Promise.all([
         selectAll('country_progress', '*', 'code'),
@@ -178,19 +200,20 @@
         sb.from('packs').select('*').eq('user_id', uid).maybeSingle(),
         sb.from('journey').select('*').eq('user_id', uid).maybeSingle(),
         selectAll('achievements', 'key', 'key'),
-        sb.from('daily_progress').select('*').eq('user_id', uid).gte('day', todayKey()),
+        sb.from('daily_progress').select('*').eq('user_id', uid).gte('day', dailySince()),
       ]);
       // só adota o retrato do servidor se a leitura deu certo (erro NÃO é o
       // mesmo que "vazio": tratar como vazio apagava o progresso), se não há
       // escrita esperando na fila e se não acabamos de escrever na tabela (a
       // leitura pode estar ~1s atrasada).
+      if (uid !== who) return; // trocou de conta no meio
       const queued = new Set(qLoad().map((x) => x.table));
       const canAdopt = (table, res) => {
         if (res.error) console.warn('[pullAll]', table, res.error.message);
         // escrita feita depois que este download começou: o retrato já é velho
         const adopt = !res.error && !queued.has(table) && !wroteRecently(table)
           && (recentWrites[table] || 0) < startedAt;
-        if (adopt) known.add(table);
+        if (adopt) { known.add(table); adopted.add(table); } else skipped = true;
         return adopt;
       };
       if (canAdopt('country_progress', pr)) {
@@ -214,6 +237,13 @@
         });
       }
       mirror();
+      // o jogo trabalha numa cópia própria (_cache): sem avisar, a próxima gravação
+      // mandava essa cópia velha por cima do que acabou de chegar
+      if (adopted.size && window.DG_onPull) { try { window.DG_onPull(adopted); } catch (e) { console.warn('[onPull]', e); } }
+      if (skipped && opt && opt.retry) {
+        clearTimeout(repullTimer);
+        repullTimer = setTimeout(() => pullAll(), RECENT_WRITE_MS + 500);
+      }
     } catch (e) { console.warn('[pullAll]', e); }
   }
 
@@ -244,18 +274,48 @@
     // primeiro envia o que foi feito sem internet, só depois baixa
     if (online) await sendQueue();
     await pullAll();
+    watchTrades();
   }
 
+  // alguém topou uma oferta minha: as figurinhas mudaram no servidor
+  let tradeWatch = null, tradeWatchUid = null;
+  function watchTrades() {
+    if (!online || !uid || tradeWatchUid === uid || !sb.channel) return;
+    if (tradeWatch) { try { sb.removeChannel(tradeWatch); } catch (e) {} }
+    tradeWatchUid = uid;
+    tradeWatch = sb.channel('trade-watch-' + uid)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'trades', filter: `from_user=eq.${uid}` }, async (ev) => {
+        const row = ev.new || {};
+        if (row.status !== 'aceita') return;
+        await sendQueue();
+        await pullStickers();
+        if (window.DG_onTrade) window.DG_onTrade(row);
+      })
+      .subscribe();
+  }
+  // lê as figurinhas logo depois de uma troca. Com a fila vazia o servidor já
+  // tem tudo que é nosso, então a proteção de "gravei há pouco" não se aplica
+  async function pullStickers() {
+    if (!qLoad().some((x) => x.table === 'stickers')) recentWrites.stickers = 0;
+    await pullAll({ retry: true });
+  }
+
+  let leaving = false; // saiu pelo botão "Sair"
   sb.auth.getSession().then(async ({ data }) => {
     await adoptSession(data.session);
     readyResolve();
   });
   sb.auth.onAuthStateChange((_evt, session) => {
     if (session && session.user && session.user.id !== uid) adoptSession(session);
-    if (!session) { uid = null; uname = null; }
+    if (!session) {
+      const had = uid;
+      uid = null; uname = null;
+      // sessão caiu sozinha: sem avisar, a pessoa seguia jogando sem salvar nada
+      if (had && !leaving && window.DG_onSignedOut) window.DG_onSignedOut();
+    }
   });
 
-  window.addEventListener('online', () => { online = true; flush(); });
+  window.addEventListener('online', () => { online = true; watchTrades(); flush(); });
   window.addEventListener('offline', () => { online = false; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && online) flush(); });
 
@@ -346,6 +406,10 @@
       streak: () => ({ count: st.packs.streak_count || 0, last: st.packs.streak_last || null }),
       daily: (day) => st.daily[day] || null,
       ach: () => st.achievements.slice(),
+      progress: () => JSON.parse(JSON.stringify(st.progress)),
+      stickers: () => JSON.parse(JSON.stringify(st.stickers)),
+      packs: () => st.packs.count,
+      journey: () => st.journey,
     },
 
     async getAchievements() { return st.achievements.slice(); },
@@ -358,9 +422,15 @@
     async getRanking() {
       // devolve linhas cruas (renderRanking faz dedup + período)
       if (!online) return (lget('ranking_cache') || []);
-      const { data } = await sb.from('ranking').select('username,avatar,score,mode,played_at')
-        .order('played_at', { ascending: false }).limit(600);
-      const rows = (data || []).map((r) => ({
+      // as 600 partidas mais recentes (hoje / 7 dias) + o recorde de cada
+      // jogador por modo, que pode ser mais antigo que elas ("Sempre")
+      const cols = 'username,avatar,score,mode,played_at';
+      const [recent, best] = await Promise.all([
+        sb.from('ranking').select(cols).order('played_at', { ascending: false }).limit(600),
+        sb.from('ranking_best').select(cols).order('score', { ascending: false }).limit(1000),
+      ]);
+      if (recent.error && best.error) return (lget('ranking_cache') || []);
+      const rows = [...(recent.data || []), ...(best.data || [])].map((r) => ({
         nome: r.username, avatar: r.avatar, score: r.score, mode: r.mode, played_at: r.played_at,
       }));
       lset('ranking_cache', rows);
@@ -382,6 +452,8 @@
       if (uid && !allKnown()) await pullAll();
       return !!uid && allKnown();
     },
+    // envia o que falta e baixa o que mudou
+    async refresh() { if (online && uid) { await sendQueue(); await pullAll(); } },
     currentName: () => uname,
     currentUid: () => uid,
 
@@ -422,7 +494,11 @@
     },
 
     async logout() {
-      try { await sb.auth.signOut(); } catch (e) {}
+      // 'local': sai só deste aparelho. O padrão derrubava a conta em todos, e o
+      // outro aparelho continuava jogando sem salvar
+      leaving = true;
+      try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+      leaving = false;
       uid = null; uname = null; uIsAdmin = false; uMustChange = false;
     },
 
@@ -501,16 +577,21 @@
       return error ? { error: error.message } : { ok: true, trade: data };
     },
     async accept(id, fulfill) {
+      // o servidor precisa ter meu álbum em dia antes de mexer nele
+      await sendQueue();
+      if (!online || qLoad().some((x) => x.table === 'stickers')) {
+        return { error: 'Seu álbum ainda está sendo salvo. Confira a internet e tente de novo.' };
+      }
       const { data, error } = await sb.rpc('accept_trade', { p_trade: id, p_fulfill: fulfill || [] });
       if (error) return { error: error.message }; if (data && data.error) return data;
       // a leitura logo após o RPC às vezes ainda vê o estado antigo (lag do
       // pooler/edge) — re-puxa algumas vezes até a troca aparecer resolvida
       for (let i = 0; i < 4; i++) {
         await new Promise((r) => setTimeout(r, i ? 500 : 250));
-        await pullAll();
         const done = await sb.from('trades').select('status').eq('id', id).maybeSingle();
-        if (done.data && done.data.status !== 'aberta') { await pullAll(); break; }
+        if (done.data && done.data.status !== 'aberta') break;
       }
+      await pullStickers();
       return { ok: true };
     },
     async cancel(id) { const { data } = await sb.rpc('cancel_trade', { p_trade: id }); return data || {}; },
@@ -720,7 +801,15 @@
       code = (code || '').trim().toUpperCase();
       handlers = handlers || {};
       const cli = uid ? sb : sbAnon();
-      const pid = this.myPid();
+      // jogador ganha um id por aba: com a mesma conta no telão e no celular os
+      // dois tinham o mesmo id, e o celular nunca aparecia na sala
+      let pid = this.myPid();
+      if (me.role === 'player' && uid) {
+        let t = null;
+        try { t = sessionStorage.getItem('dg_tab'); } catch (e) {}
+        if (!t) { t = Math.random().toString(36).slice(2, 7); try { sessionStorage.setItem('dg_tab', t); } catch (e) {} }
+        pid += '-' + t;
+      }
       const ch = cli.channel('party-' + code, {
         config: { presence: { key: pid }, broadcast: { self: false } },
       });

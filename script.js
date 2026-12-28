@@ -215,6 +215,11 @@ const Trades = {
     },
 };
 
+// texto que veio de outro jogador (nome, avatar, oferta…) antes de ir pro innerHTML
+function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 // In-memory cache for current session (to avoid too many API calls during a game)
 const _cache = {};
 
@@ -498,7 +503,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (message.toLowerCase().includes('pacotinho') || message.includes('+') && message.includes('pacote')) icon = '🎁';
         if (type === 'fact') { icon = '📌'; type = 'info'; toast.className = 'toast toast-fact info'; }
 
-        toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+        toast.innerHTML = `<span>${icon}</span> <span></span>`;
+        toast.lastElementChild.textContent = message;
         container.appendChild(toast);
 
         setTimeout(() => {
@@ -586,36 +592,97 @@ document.addEventListener('DOMContentLoaded', () => {
             _cache.journeyLevel = journeyData.level;
         } catch(e) { _cache.journeyLevel = 1; }
 
-        // Load packs — pacotes grátis por "dia" (dia vira às 06:00)
-        try {
-            const packsData = await API.getPacks(name);
-            const today = packDayKey();
-            const localMark = `dg_freeday_${name}`;
-            const alreadyToday = packsData.last_daily_at === today
-                || localStorage.getItem(localMark) === today;
-            let count = packsData.count;
-            if (!alreadyToday) {
-                count += DAILY_FREE_PACKS;
-                await API.savePacks(name, count, today);
-                setTimeout(() => showToast(`Você ganhou ${DAILY_FREE_PACKS} pacotes de hoje! 🎁 Abra no Álbum.`, 'success'), 800);
-            }
-            try { localStorage.setItem(localMark, today); } catch (e) {}
-            _cache.packsCount = count;
-            _cache.freePacksDay = today;
-            savePacks(count); // repinta #packs-count / botão "Abrir pacote"
-            try { registerLoginStreak(name); } catch (e) { console.warn(e); }
-        } catch(e) {
-            console.warn('Erro ao carregar packs:', e);
-            _cache.packsCount = 0;
-            savePacks(0);
-        }
-
         _cache.dailyProgress = loadDailyProgress(name);
+        try {
+            await grantNewDay(name);
+        } catch(e) {
+            // não grava 0 por cima: só mostra o que souber
+            console.warn('Erro ao carregar packs:', e);
+            _cache.packsCount = window.DG_ONLINE ? API._sync.packs() : 0;
+            paintPacks(_cache.packsCount);
+        }
         if (window.DG_ONLINE && typeof liveNotifSubscribe === 'function') { try { liveNotifSubscribe(); } catch (e) {} }
         showScreen('main');
     }
 
+    // chegou dado novo do servidor (outro aparelho, troca aceita): troca a cópia
+    // de trabalho na mesma hora. Toda gravação do jogo já passou pela camada
+    // online antes, então nada feito aqui se perde.
+    window.DG_onPull = (tabelas) => {
+        if (!currentUser || !_cache.progress || Auth.currentName() !== currentUser) return;
+        const D = API._sync;
+        if (tabelas.has('country_progress')) _cache.progress = D.progress();
+        if (tabelas.has('journey')) _cache.journeyLevel = D.journey();
+        if (tabelas.has('daily_progress')) _cache.dailyProgress = loadDailyProgress(currentUser);
+        if (tabelas.has('packs')) {
+            _cache.packsCount = D.packs();
+            paintPacks(_cache.packsCount);
+        }
+        let mudouAlbum = false;
+        if (tabelas.has('stickers')) {
+            const novas = D.stickers();
+            mudouAlbum = JSON.stringify(novas) !== JSON.stringify(_cache.stickers);
+            _cache.stickers = novas;
+            if (mudouAlbum && !machineBusy && machineDeposit.length) { machineDeposit = []; renderMachine(); }
+        }
+        if (showScreen._current === 'main') refreshHub();
+        if (mudouAlbum && showScreen._current === 'album') renderAlbum();
+    };
+    window.DG_onTrade = (row) => {
+        if (!currentUser) return;
+        showToast(`${row.to_username || 'Alguém'} topou sua troca! 🤝 Olha no álbum.`, 'success', 4500);
+        countTrade(row.id);
+    };
+    window.DG_onSignedOut = () => {
+        if (!currentUser) return;
+        leaveSession();
+        showAuthError('Sua sessão terminou. Entre de novo para continuar salvando.');
+    };
+
     // --- ECONOMIA DE PACOTES ---
+    // pacotes grátis + sequência de login do "dia" (que vira às 06:00). Depois do
+    // getPacks nada espera a rede: saldo lido e saldo gravado são do mesmo instante.
+    async function grantNewDay(name) {
+        const packsData = await API.getPacks(name);
+        if (currentUser !== name) return;
+        const today = packDayKey();
+        const localMark = `dg_freeday_${name}`;
+        const alreadyToday = packsData.last_daily_at === today
+            || localStorage.getItem(localMark) === today;
+        let count = packsData.count;
+        if (!alreadyToday) {
+            count += DAILY_FREE_PACKS;
+            Promise.resolve(API.savePacks(name, count, today)).catch(console.warn);
+            setTimeout(() => showToast(`Você ganhou ${DAILY_FREE_PACKS} pacotes de hoje! 🎁 Abra no Álbum.`, 'success'), 800);
+        }
+        try { localStorage.setItem(localMark, today); } catch (e) {}
+        _cache.packsCount = count;
+        _cache.freePacksDay = today;
+        savePacks(count); // repinta #packs-count / botão "Abrir pacote"
+        try { registerLoginStreak(name); } catch (e) { console.warn(e); }
+    }
+    // app que ficou aberto de um dia pro outro
+    let _checandoDia = false;
+    async function checkNewDay() {
+        const name = currentUser;
+        if (document.hidden || !name || _checandoDia || !_cache.freePacksDay || _cache.freePacksDay === packDayKey()) return;
+        _checandoDia = true;
+        try {
+            if (window.DG_ONLINE) await Auth.refresh();
+            if (currentUser !== name) return;
+            _cache.dailyProgress = loadDailyProgress(name);
+            await grantNewDay(name);
+        } catch (e) { console.warn(e); } finally { _checandoDia = false; }
+    }
+    document.addEventListener('visibilitychange', checkNewDay);
+    setInterval(checkNewDay, 60e3);
+
+    // metas do dia de hoje (recarrega se o dia virou com o app aberto)
+    function todayProgress() {
+        if (!_cache.dailyProgress || _cache.dailyProgress.day !== packDayKey()) _cache.dailyProgress = loadDailyProgress(currentUser);
+        return _cache.dailyProgress;
+    }
+
     const DAILY_FREE_PACKS = 2;
     const PACK_STICKERS = 4;
     const ALL_MODES = ['BandeiraPorPais', 'NomePorBandeira', 'PaisPorCapital', 'ContinentePorPais', 'Mapa', 'Forca', 'Memoria'];
@@ -649,14 +716,37 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // concede um pacote-bônus uma única vez por dia (id) — devolve true se concedeu
-    function grantBonusPack(id, qty, msg) {
+    function grantBonusPack(id, qty, msg, delayMs) {
         const dp = _cache.dailyProgress || (_cache.dailyProgress = loadDailyProgress(currentUser));
         if (dp.day !== packDayKey()) { _cache.dailyProgress = loadDailyProgress(currentUser); }
         if (_cache.dailyProgress.bonus[id]) return false;
         _cache.dailyProgress.bonus[id] = 1;
         saveDailyProgress();
         addPacks(qty || 1);
-        if (msg) showToast(`${msg} +${qty || 1} pacote${(qty || 1) > 1 ? 's' : ''} 🎁`, 'success');
+        if (msg) setTimeout(() => showToast(`${msg} +${qty || 1} pacote${(qty || 1) > 1 ? 's' : ''} 🎁`, 'success'), delayMs || 0);
+        return true;
+    }
+
+    // meta "3 trocas no dia". Com id (troca online) cada troca conta uma vez só.
+    function countTrade(id) {
+        const d = todayProgress();
+        if (id && d.bonus['_t_' + id]) return;
+        if (id) d.bonus['_t_' + id] = 1;
+        d.bonus._trocas = (d.bonus._trocas || 0) + 1;
+        saveDailyProgress();
+        if (d.bonus._trocas >= 3) grantBonusPack('troca', 1, '3 trocas hoje!');
+    }
+
+    // prêmio de duelo/sala: uma vez por conta, pra sempre. Fica junto das
+    // conquistas (que são da conta e vão pro servidor); antes ficava só no
+    // aparelho, e em aparelho ou endereço novo as vitórias antigas pagavam de novo.
+    const PREMIO_ANTIGO = Date.parse('2026-12-28T18:00:00Z');
+    function claimOnce(tipo, id, resolvedAt) {
+        const key = `${tipo}-${id}`;
+        if (API._sync.ach().includes(key)) return false;
+        try { if (localStorage.getItem(`dg_${tipo}claim_${id}`)) return false; } catch (e) {}
+        if (resolvedAt && Date.parse(resolvedAt) < PREMIO_ANTIGO) return false;
+        API.addAchievement(key);
         return true;
     }
 
@@ -679,7 +769,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.DG_ONLINE) API.saveStreak(name, s); else Store._set(key, s);
         _cache.loginStreak = s.count;
         const rw = streakReward(s.count);
-        if (rw.qty) setTimeout(() => grantBonusPack('streak' + s.count, rw.qty, rw.msg), 1400);
+        // 'login', não 'streak': no 15º dia colidia com a meta "streak15" (15 acertos seguidos)
+        if (rw.qty) grantBonusPack('login' + s.count, rw.qty, rw.msg, 1400);
     }
 
     // registro simples de "jogou esse modo hoje" (estatística; não dá pacote --
@@ -865,12 +956,13 @@ document.addEventListener('DOMContentLoaded', () => {
             // revela uma letra ainda não tentada
             const missing = [...new Set(forcaState.plain.split(''))]
                 .filter(ch => ch !== ' ' && !forcaState.guessed.has(ch));
-            if (missing.length) {
+            if (missing.length === 1) {
+                forcaGuess(missing[0]); // a dica completa a palavra: fecha a rodada
+                ok = true;
+            } else if (missing.length) {
                 forcaState.guessed.add(shuffle(missing)[0]);
                 renderForca();
                 ok = true;
-                const solved = [...forcaState.plain].every(ch => ch === ' ' || forcaState.guessed.has(ch));
-                if (solved) forcaGuess(missing[0]); // fecha a rodada se a dica completou
             }
         } else {
             // elimina uma opção errada
@@ -913,6 +1005,10 @@ document.addEventListener('DOMContentLoaded', () => {
         while (out.length < n && fill.length) out.push(fill.shift());
         return out;
     }
+
+    // países sem desenho em assets/shapes: a opção sumia e a pergunta não tinha resposta
+    const SEM_CONTORNO = ['mh', 'fm', 'tv', 'ug'];
+    const temContorno = c => !SEM_CONTORNO.includes(c.codigo);
 
     // --- JOGO ---
     const gameModes = {
@@ -987,7 +1083,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const media = document.getElementById('question-media');
                 if (media) { media.innerHTML = `<img src="${itemImg(correctAnswer)}" alt="bandeira">`; media.classList.remove('hidden'); }
 
-                const opts = shuffle(gameState.duel ? duelOpts() : [correctAnswer, ...wrongOptions(countries, 3)]);
+                const opts = shuffle(gameState.duel ? duelOpts() : [correctAnswer, ...wrongOptions(gameState._base, 3)]);
                 elements.options.classList.remove('hidden');
                 elements.options.innerHTML = '';
                 elements.options.className = 'options-container shape-options';
@@ -1030,8 +1126,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const display = correctAnswer.nome.toUpperCase();
         forcaState = { display, plain: stripAccent(display), guessed: new Set(), wrong: 0 };
+        // hífen não tem no teclado: já vem preenchido
+        [...forcaState.plain].forEach(ch => { if (!/[A-Z ]/.test(ch)) forcaState.guessed.add(ch); });
         elements.instruction.textContent = 'Adivinhe o país letra por letra';
-        const nLetras = display.replace(/\s/g, '').length;
+        const nLetras = forcaState.plain.replace(/[^A-Z]/g, '').length;
         document.getElementById('forca-hint').textContent =
             `O continente é ${correctAnswer.continente}. Tem ${nLetras} letras.`;
         playAudio('testes/forca_intro');
@@ -1119,8 +1217,8 @@ document.addEventListener('DOMContentLoaded', () => {
             buttons.hint.classList.add('hidden');
             buttons.next.classList.remove('hidden'); buttons.facts.classList.remove('hidden');
             updateStats(); updateProgressBar();
-            if (gameState.chances === 0 && gameConfig.lives !== 'infinite') { setTimeout(() => gameOver(false), 1200); return; }
-            if (gameState.availableCountries.length === 0) setTimeout(handleLevelComplete, 1200);
+            if (gameState.chances === 0 && gameConfig.lives !== 'infinite') { laterInMatch(() => gameOver(false), 1200); return; }
+            if (gameState.availableCountries.length === 0) laterInMatch(handleLevelComplete, 1200);
         }
     }
 
@@ -1176,6 +1274,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (possibleCountries.length < gridSize / 2) possibleCountries = [...countries];
 
+            resetBoard(); // partida anterior largada com uma carta virada
             gameState = {
                 score: 0, streak: 0, chances: '♾️',
                 currentLevel: conf.level,
@@ -1198,8 +1297,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (poolKind === 'estados') base = [...ESTADO_ITEMS];
             else if (poolKind === 'ambos') base = [...countries, ...ESTADO_ITEMS];
             else base = [...countries];
+            if (gameConfig.mode === 'Mapa') base = base.filter(temContorno);
 
-            const byLevel = (gameConfig.type === 'Rápido' || gameConfig.type === 'Jornada');
+            // Jornada já terminada (nível 6): todos os países
+            const byLevel = (gameConfig.type === 'Rápido' || gameConfig.type === 'Jornada') && sl <= 5;
             // estados não têm nível -> entram sempre
             let pool = byLevel ? base.filter(c => c.nivel === sl || c._kind === 'flag') : base;
             if (!pool.length) pool = base;
@@ -1227,6 +1328,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function nextRound() {
+        if (gameState._over || gameState._levelDone) return;
         if (gameState.chances === 0 && gameConfig.lives !== 'infinite') { gameOver(false); return; }
 
         // contrarrelógio nunca "acaba o baralho" -- embaralha tudo de novo e
@@ -1300,7 +1402,7 @@ document.addEventListener('DOMContentLoaded', () => {
             buttons.next.classList.remove('hidden'); buttons.facts.classList.remove('hidden');
             updateStats(); updateProgressBar();
 
-            if (!gameState.duel && !isTimeTrial && gameState.availableCountries.length === 0) setTimeout(handleLevelComplete, 1000);
+            if (!gameState.duel && !isTimeTrial && gameState.availableCountries.length === 0) laterInMatch(handleLevelComplete, 1000);
         } else {
             playSound('wrong'); el.classList.add('wrong', 'disabled'); gameState.streak = 0;
             if (gameConfig.lives !== 'infinite') gameState.chances--;
@@ -1316,16 +1418,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 buttons.next.classList.remove('hidden');
                 gameLocked = true;
             } else if (type === 'flag') {
+                gameLocked = true;
                 document.querySelectorAll('.flag-option').forEach(o => {
                     o.classList.add('disabled');
                     if (o.dataset.codigo === correctAnswer.codigo) o.classList.add('correct');
                 });
                 const isLive = gameState.duel && gameState.duel.live;
                 if (!isLive && !isTimeTrial) {
-                    const c = countries.find(x => x.codigo === val);
-                    document.getElementById('constructive-img-wrong').src = `assets/flags/${val}.png`;
+                    const c = albumItem(val);
+                    document.getElementById('constructive-img-wrong').src = c ? itemImg(c) : `assets/flags/${val}.png`;
                     document.getElementById('constructive-name-wrong').textContent = c ? c.nome : 'Desconhecido';
-                    document.getElementById('constructive-img-right').src = `assets/flags/${correctAnswer.codigo}.png`;
+                    document.getElementById('constructive-img-right').src = itemImg(correctAnswer);
                     document.getElementById('constructive-name-right').textContent = correctAnswer.nome;
                     const tip = flagTip(correctAnswer.codigo, val);
                     const tipEl = document.getElementById('constructive-text');
@@ -1349,13 +1452,13 @@ document.addEventListener('DOMContentLoaded', () => {
             elements.feedback.style.color = '#FF6347';
 
             // desafio: uma tentativa por pergunta — trava e mostra "Próxima"
-            if (gameState.duel && !gameState.duel.live && type !== 'flag') {
+            if (gameState.duel && type !== 'flag') {
                 gameLocked = true;
                 document.querySelectorAll('.flag-option, .text-option, .shape-option').forEach(x => x.classList.add('disabled'));
                 buttons.next.classList.remove('hidden');
             }
 
-            if (gameState.chances === 0 && gameConfig.lives !== 'infinite') setTimeout(() => gameOver(false), 1000);
+            if (gameState.chances === 0 && gameConfig.lives !== 'infinite') { gameLocked = true; laterInMatch(() => gameOver(false), 1000); }
             updateStats();
         }
 
@@ -1445,7 +1548,7 @@ document.addEventListener('DOMContentLoaded', () => {
             lockBoard = true;
 
             // Delay para ver o par formado antes de esmaecer
-            setTimeout(() => {
+            laterInMatch(() => {
                 disableCards();
                 playSound('match');
 
@@ -1457,7 +1560,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateStats();
                 updateCountryStats(matchedId, true);
 
-                if (memoryMatches === memoryCards.length / 2) setTimeout(handleLevelComplete, 1000);
+                if (memoryMatches === memoryCards.length / 2) laterInMatch(handleLevelComplete, 1000);
             }, 800);
 
         } else {
@@ -1467,7 +1570,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function disableCards() { firstCard.classList.add('matched'); secondCard.classList.add('matched'); resetBoard(); }
-    function unflipCards() { lockBoard = true; setTimeout(() => { firstCard.classList.remove('flipped'); secondCard.classList.remove('flipped'); resetBoard(); }, 1500); }
+    function unflipCards() { lockBoard = true; laterInMatch(() => { firstCard.classList.remove('flipped'); secondCard.classList.remove('flipped'); resetBoard(); }, 1500); }
     function resetBoard() { [hasFlippedCard, lockBoard] = [false, false];[firstCard, secondCard] = [null, null]; }
 
     // ─── CONTRARRELÓGIO: cronômetro da partida inteira (não por pergunta) ───
@@ -1492,19 +1595,34 @@ document.addEventListener('DOMContentLoaded', () => {
     function timeTrialAfterAnswer(isCor) {
         document.getElementById('constructive-feedback-modal').classList.add('hidden');
         buttons.next.classList.add('hidden'); buttons.facts.classList.add('hidden');
-        setTimeout(() => {
+        laterInMatch(() => {
             if (gameConfig.type !== 'Contrarrelogio' || !_ttTimer) return;
             nextRound();
         }, isCor ? 550 : 900);
     }
 
     // --- UTILS ---
+    // roda `fn` daqui a pouco, mas só se ainda for a mesma partida
+    function laterInMatch(fn, ms) {
+        const g = gameState;
+        setTimeout(() => { if (gameState === g) fn(); }, ms);
+    }
+
     function handleLevelComplete() {
+        // o fim é agendado ~1s depois do último acerto e "Próxima" também chega
+        // aqui: sem a trava a Jornada subia dois níveis de uma vez
+        if (gameState._levelDone || gameState._over) return;
+        gameState._levelDone = true;
+        buttons.next.classList.add('hidden');
         updateProgressBar(100); playSound('completed'); dispararConfetes();
         markModePlayed(gameConfig.mode);
         if (gameConfig.mode === 'Memoria') grantBonusPack('memoria', 1, 'Tabuleiro da Memória completo!');
-        if (gameConfig.type === 'Jornada') {
-            gameState.currentLevel++; (_cache.journeyLevel = gameState.currentLevel, API.saveJourney(currentUser, gameState.currentLevel));
+        // só com os estados do Brasil não conta como nível da Jornada pelo mundo
+        if (gameConfig.type === 'Jornada' && gameConfig.pool !== 'estados') {
+            // 6 = já terminou os 5 níveis (joga com todos os países)
+            gameState.currentLevel = Math.min(6, gameState.currentLevel + 1);
+            _cache.journeyLevel = gameState.currentLevel;
+            API.saveJourney(currentUser, gameState.currentLevel);
             if (gameState.currentLevel > 5) gameOver(true);
             else {
                 modals.levelUp.querySelector('p').textContent = `Nível ${gameState.currentLevel - 1} Completo!`;
@@ -1515,6 +1633,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function gameOver(win) {
         clearTTTimer();
+        if (gameState._over) return; // não grava a mesma partida duas vezes no ranking
+        gameState._over = true;
         gameLocked = true; buttons.next.classList.add('hidden'); buttons.facts.classList.add('hidden');
         buttons.hint.classList.add('hidden');
         buttons.backToMenu.textContent = 'Sair';
@@ -1542,7 +1662,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // conta como "modo jogado hoje" se realmente jogou (respondeu algo)
         const jogou = (session.correct + session.wrong) > 0 || (typeof memoryMoves === 'number' && memoryMoves > 0);
         if (jogou) markModePlayed(gameConfig.mode);
-        if (win) {
+        // contrarrelógio sempre acaba pelo tempo: só vale como vitória se acertou algo
+        if (win && !(gameConfig.type === 'Contrarrelogio' && !session.correct)) {
             markModeWon(gameConfig.mode);
             // meta "jornada": terminar uma partida nível 3+ com vidas LIMITADAS
             // (5 ou 10 -- infinito não vale). Jornada de verdade é sempre vidas
@@ -1608,7 +1729,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // 1) tem modal / zoom aberto? o "voltar" só fecha ele
             const openModal = document.querySelector('.modal-backdrop:not(.hidden), #fig-zoom:not(.hidden)');
             if (openModal) {
-                openModal.classList.add('hidden');
+                dismissModal(openModal);
                 try { history.pushState({ screen: showScreen._current }, ''); } catch (e) {}
                 return;
             }
@@ -1618,6 +1739,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if ((cur === 'kpHost' || cur === 'kpCtrl' || cur === 'kpJoin') && typeof _kp !== 'undefined' && _kp) {
                 showScreen._navlock = true;
                 try { kpLeave(true); } catch (e) { showScreen('main'); }
+                showScreen._navlock = false;
+                try { history.pushState({ screen: showScreen._current }, ''); } catch (e) {}
+                return;
+            }
+            if (_live && (cur === 'live' || cur === 'game')) {
+                showScreen._navlock = true;
+                if (quitLiveOk()) leaveLiveRoom(true);
                 showScreen._navlock = false;
                 try { history.pushState({ screen: showScreen._current }, ''); } catch (e) {}
                 return;
@@ -2088,33 +2216,34 @@ document.addEventListener('DOMContentLoaded', () => {
     })();
 
     // Botão "Sair" (no menu principal) → volta para o login
-    buttons.changeProfile.addEventListener('click', () => {
-        Auth.logout();
+    function leaveSession() {
+        liveCleanup();
+        clearTTTimer();
+        // avisos da conta que saiu (sem isso a próxima conta não recebia os dela)
+        [_liveNotifUnsub, duelUnsub, otUnsub].forEach(u => { try { if (u) u(); } catch (e) {} });
+        _liveNotifUnsub = duelUnsub = otUnsub = null;
         localStorage.removeItem('currentUser');
         currentUser = null;
-        _cache.progress = null;
-        _cache.stickers = null;
-        _cache.packsCount = null;
+        ['progress', 'stickers', 'packsCount', 'dailyProgress', 'freePacksDay', 'loginStreak', 'journeyLevel'].forEach(k => { _cache[k] = null; });
+        machineDeposit = [];
         if (authPass) authPass.value = '';
         setAuthMode('login');
         renderAuthAccounts();
         showScreen('profile');
         setTimeout(initAvatarPicker, 50);
-    });
+    }
+    buttons.changeProfile.addEventListener('click', () => { Auth.logout(); leaveSession(); });
 
     // Event Listeners de VOZ removidos
 
     if(buttons.backToMenu) buttons.backToMenu.addEventListener('click', () => {
-        // no duelo ao vivo, sair no meio = desistir (o adversário vence)
-        if (_live && (_live.phase === 'playing' || _live.phase === 'countdown') && !_live.iAmDone && !_live.resultShown) {
-            if (!confirm('Sair agora conta como derrota no duelo. Sair mesmo?')) return;
+        if (_live) {
             // só sai — o cliente do adversário detecta e vence por W.O.
-            liveCleanup();
+            if (!quitLiveOk()) return;
             elements.mainContainer.classList.remove('memory-mode');
-            showScreen('duels'); renderLiveDuels();
+            leaveLiveRoom(true);
             return;
         }
-        if (_live) { liveCleanup(); }
         clearTTTimer();
         elements.mainContainer.classList.remove('memory-mode'); showScreen('main');
     });
@@ -2127,6 +2256,18 @@ document.addEventListener('DOMContentLoaded', () => {
     function showRandomFactForCountry(countryCode, countryName) {
         countryCode = (countryCode || '').toLowerCase().trim();
         const curDb = (typeof curiosities !== 'undefined') ? curiosities : null;
+        const btnOutra = document.getElementById('next-fact-btn');
+        const estado = countryCode.startsWith('uf-') ? albumItem(countryCode) : null;
+        if (btnOutra) btnOutra.hidden = !!estado;
+        if (estado) { // estados têm um texto só (a história da bandeira)
+            const f = figZoomSaibaMais(estado);
+            currentFactContext = { countryCode, factIndex: 0, audio: f.audio };
+            const nm = document.getElementById('facts-country-name'); if (nm) nm.textContent = ` (${estado.nome})`;
+            const bd = document.getElementById('facts-badge'); if (bd) bd.textContent = 'História da bandeira';
+            document.getElementById('facts-content').textContent = f.text || 'Nenhuma curiosidade disponível.';
+            playCurrentFactAudio();
+            return;
+        }
         if (!curDb || !curDb[countryCode]) {
             document.getElementById('facts-content').textContent = 'Nenhuma curiosidade disponível para este país.';
             return;
@@ -2184,7 +2325,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         stopFactAudio();
 
-        const base = 'assets/audio/curiosidades/' + currentFactContext.countryCode + '_' + currentFactContext.factIndex;
+        const base = currentFactContext.audio ? 'assets/audio/' + currentFactContext.audio
+            : 'assets/audio/curiosidades/' + currentFactContext.countryCode + '_' + currentFactContext.factIndex;
         const pathMp3 = base + '.mp3';
         const pathWav = base + '.wav';
 
@@ -2242,6 +2384,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (nextFactBtn) {
     if(nextFactBtn) nextFactBtn.addEventListener('click', () => {
         if (currentFactContext.countryCode) {
+            stopFactAudio(); // sem isso o clique só parava a narração atual
             showRandomFactForCountry(currentFactContext.countryCode, correctAnswer ? correctAnswer.nome : '');
         }
     });
@@ -2261,18 +2404,30 @@ document.addEventListener('DOMContentLoaded', () => {
     // rede de segurança: tocar na área escura fecha qualquer modal;
     // Esc também. (o pacote e o zoom têm regras próprias e ficam de fora)
     const MODAL_KEEP_OPEN = ['pack-modal', 'fig-zoom', 'avatar-picker-modal'];
+    // nestes, só esconder deixava o jogo parado (a partida continua no botão)
+    const MODAL_CLOSE_BTN = {
+        'constructive-feedback-modal': 'close-constructive-button',
+        'level-up-modal': 'level-up-continue-button',
+        'facts-modal': 'close-facts-button',
+        'ot-compose-modal': 'otc-close',
+    };
+    function dismissModal(bd) {
+        bd.classList.add('hidden');
+        const btn = document.getElementById(MODAL_CLOSE_BTN[bd.id]);
+        if (btn) btn.click();
+    }
     document.querySelectorAll('.modal-backdrop').forEach(bd => {
         if (MODAL_KEEP_OPEN.includes(bd.id)) return;
         bd.addEventListener('click', e => {
             if (e.target !== bd) return;
-            bd.classList.add('hidden');
+            dismissModal(bd);
             setTimeout(flushAchievementQueue, 250);
         });
     });
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach(bd => {
-            if (!MODAL_KEEP_OPEN.includes(bd.id)) bd.classList.add('hidden');
+            if (!MODAL_KEEP_OPEN.includes(bd.id)) dismissModal(bd);
         });
         setTimeout(flushAchievementQueue, 250);
     });
@@ -2295,7 +2450,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `<button class="rk-chip rk-chip-p${k === rankPeriod ? ' on' : ''}" data-p="${k}">${lab}</button>`).join('');
             fbox.innerHTML = periodChips + '<span class="rk-sep"></span>'
                 + ['Todos', ...modes].map(m =>
-                    `<button class="rk-chip${m === rankFilter ? ' on' : ''}" data-m="${m}">${m === 'Todos' ? 'Geral' : m}</button>`).join('');
+                    `<button class="rk-chip${m === rankFilter ? ' on' : ''}" data-m="${esc(m)}">${m === 'Todos' ? 'Geral' : esc(m)}</button>`).join('');
             fbox.querySelectorAll('.rk-chip[data-m]').forEach(b => b.onclick = () => renderRanking(b.dataset.m));
             fbox.querySelectorAll('.rk-chip[data-p]').forEach(b => b.onclick = () => renderRanking(rankFilter, b.dataset.p));
         }
@@ -2321,21 +2476,21 @@ document.addEventListener('DOMContentLoaded', () => {
             podium.innerHTML = l.slice(0, 3).map((r, i) =>
                 `<div class="rk-pod rk-pod-${i + 1}${r.nome === currentUser ? ' me' : ''}">
                     <span class="rk-medal">${medal[i]}</span>
-                    <span class="rk-pod-name">${r.nome}</span>
-                    <span class="rk-pod-score">${r.score}</span>
+                    <span class="rk-pod-name">${esc(r.nome)}</span>
+                    <span class="rk-pod-score">${esc(r.score)}</span>
                 </div>`).join('');
         }
         list.innerHTML = l.slice(3, 30).map((r, i) =>
             `<div class="rk-row${r.nome === currentUser ? ' me' : ''}">
                 <span class="rk-pos">${i + 4}</span>
-                <span class="rk-name">${r.nome}</span>
-                <span class="rk-score">${r.score}</span>
+                <span class="rk-name">${esc(r.nome)}</span>
+                <span class="rk-score">${esc(r.score)}</span>
             </div>`).join('') || '';
         // se você não está no top 30, mostra sua melhor posição
         const myIdx = l.findIndex(r => r.nome === currentUser);
         if (myIdx >= 30) {
             const r = l[myIdx];
-            list.innerHTML += `<div class="rk-row me rk-far"><span class="rk-pos">${myIdx + 1}</span><span class="rk-name">${r.nome} (você)</span><span class="rk-score">${r.score}</span></div>`;
+            list.innerHTML += `<div class="rk-row me rk-far"><span class="rk-pos">${myIdx + 1}</span><span class="rk-name">${esc(r.nome)} (você)</span><span class="rk-score">${esc(r.score)}</span></div>`;
         }
     }
 
@@ -2516,14 +2671,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         return _cache.packsCount;
     }
+    function paintPacks(n) {
+        document.querySelectorAll('#packs-count').forEach(el => el.textContent = n);
+        const btn = document.getElementById('open-pack-btn');
+        if (btn) btn.classList.toggle('has-packs', n > 0);
+    }
     function savePacks(n) {
         n = Math.max(0, Number(n) || 0);
         const changed = _cache.packsCount !== n;
         _cache.packsCount = n;
         localStorage.setItem(`detetive_packs_${currentUser}`, n);
-        document.querySelectorAll('#packs-count').forEach(el => el.textContent = n);
-        const btn = document.getElementById('open-pack-btn');
-        if (btn) btn.classList.toggle('has-packs', n > 0);
+        paintPacks(n);
         if (changed && currentUser && window.DG_ONLINE) API.savePacks(currentUser, n);
     }
     function addPacks(n) {
@@ -3093,11 +3251,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const gridEl = wrap.querySelector('.pt-grid');
         const legendEl = wrap.querySelector('.pt-legend');
         const itens = ALBUM_ITEMS.filter(c => c.continente === 'Tabela periódica');
+        const colaveis = new Set(gluableCodesInBook('Tabela periódica')); // novas e versões melhores
         gridEl.innerHTML = itens.map(c => {
             const colada = coladaRarity(c.codigo);
             const pilha = pilhaOf(c.codigo);
             const known = !!colada || pilha.length > 0;
-            const gluable = !colada && pilha.length > 0;
+            const gluable = colaveis.has(c.codigo);
             const catMeta = ELEM_CAT_META[c._cat] || { color: meta.accent };
             // segredo total: enquanto não conhece o elemento, a célula fica
             // vazia (nem número atômico nem símbolo, nem a cor da categoria
@@ -3158,7 +3317,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const showTable = isElemBook && elementosView === 'tabela';
         grid.classList.toggle('hidden', showTable);
         if (ptWrap) ptWrap.classList.toggle('hidden', !showTable);
-        if (showTable) renderPeriodicTable(meta);
+        if (showTable) { grid.innerHTML = ''; renderPeriodicTable(meta); }
 
         if (!showTable) {
         grid.innerHTML = '';
@@ -3358,6 +3517,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (poolKind === 'estados') base = estados.slice();
         else if (poolKind === 'ambos') base = [...countries, ...estados];
         else base = countries.slice();
+        if (mode === 'Mapa') base = base.filter(temContorno);
 
         // por nível só filtra os países (estados não têm nível)
         let pool = base.filter(c => c._kind === 'flag' || c.nivel === difficulty);
@@ -3366,7 +3526,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const picks = shuffle([...pool]).slice(0, n);
         const conts = [...new Set(countries.map(c => c.continente))];
-        const distractPool = poolKind === 'estados' ? estados : (poolKind === 'ambos' ? base : countries);
+        const distractPool = poolKind === 'estados' ? estados : base;
         return picks.map(c => {
             if (mode === 'ContinentePorPais') {
                 const wrong = shuffle(conts.filter(x => x !== c.continente)).slice(0, 3);
@@ -3383,7 +3543,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (modals.duelCompose) modals.duelCompose.classList.add('hidden');
         startGame({
             mode: d.mode, type: null, level: d.difficulty, lives: 'infinite', pool: 'paises',
-            duel: { id: d.id, mode: d.mode, difficulty: d.difficulty, questions: d.questions },
+            // from_user: sem ele, quem criou o desafio e jogou por último via o placar trocado
+            duel: { id: d.id, mode: d.mode, difficulty: d.difficulty, questions: d.questions, from_user: d.from_user },
         });
     }
 
@@ -3416,7 +3577,11 @@ document.addEventListener('DOMContentLoaded', () => {
         let res = null;
         if (window.OnlineDuels) { try { res = await OnlineDuels.submitScore(d.id, gameState.score); } catch (e) {} }
         if (res && res.error) elements.feedback.textContent = `${gameState.score} pontos (não deu pra enviar: ${res.error})`;
-        setTimeout(() => { openDuels(); if (res && !res.error) duelOutcomeToast(d, res); }, 1900);
+        const g = gameState;
+        setTimeout(() => {
+            if (gameState === g && showScreen._current === 'game') openDuels(); // já foi pra outra tela? não puxa de volta
+            if (res && !res.error) duelOutcomeToast(d, res);
+        }, 1900);
     }
 
     function duelOutcomeToast(d, res) {
@@ -3431,12 +3596,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // (chamado ao ver o desafio já resolvido na lista). Marcador permanente.
     function claimDuelReward(d, loud) {
         if (d.status !== 'completo' || d.from_score == null || d.to_score == null) return;
-        const key = 'dg_duelclaim_' + d.id;
-        if (localStorage.getItem(key)) return;
+        if (!claimOnce('duel', d.id, d.resolved_at)) return;
         const meFrom = window.OnlineDuels && OnlineDuels.myUid() === d.from_user;
         const my = meFrom ? d.from_score : d.to_score;
         const their = meFrom ? d.to_score : d.from_score;
-        try { localStorage.setItem(key, '1'); } catch (e) {}
         if (my > their) grantBonusPack('duel-' + d.id, 2, `Você venceu o desafio ${my} a ${their}!`);
         else if (my === their) grantBonusPack('duel-' + d.id, 1, `Empate no desafio (${my} a ${my})!`);
         else if (loud) showToast(`Você perdeu o desafio ${my} a ${their}. Revanche? 😤`, 'info', 4500);
@@ -3464,18 +3627,18 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (d.status === 'completo') {
             const win = r.myScore > r.theirScore, tie = r.myScore === r.theirScore;
             line = `<b class="${win ? 'dc-win' : tie ? '' : 'dc-lose'}">${win ? '🏆 Você venceu' : tie ? '🤝 Empate' : 'Você perdeu'}</b>
-                    <span class="dc-mut">${r.myScore} × ${r.theirScore} · ${r.theirName}</span>`;
+                    <span class="dc-mut">${r.myScore} × ${r.theirScore} · ${esc(r.theirName)}</span>`;
         } else if (!r.myDone) {
             line = r.isMural
-                ? `<span class="dc-mut">Mural · desafio de ${d.from_username}</span>`
-                : `<span class="dc-mut">${r.meFrom ? 'Você desafiou' : 'Desafio de'} ${r.theirName}</span>`;
+                ? `<span class="dc-mut">Mural · desafio de ${esc(d.from_username)}</span>`
+                : `<span class="dc-mut">${r.meFrom ? 'Você desafiou' : 'Desafio de'} ${esc(r.theirName)}</span>`;
             btn = `<button class="btn-primary dc-play" data-duel="${d.id}">▶ ${r.isMural ? 'Aceitar e jogar' : 'Jogar'}</button>`;
         } else {
-            line = `<span class="dc-mut">Você fez ${r.myScore} · aguardando ${r.theirName}</span>`;
+            line = `<span class="dc-mut">Você fez ${r.myScore} · aguardando ${esc(r.theirName)}</span>`;
             if (r.meFrom && !d.to_done) btn = `<button class="tm-btn dc-cancel" data-duel="${d.id}">Cancelar</button>`;
         }
         return `<div class="dc-card"><div class="dc-top"><span class="dc-icon">${m.icon}</span>
-            <span class="dc-mode">${m.label}<small> · nível ${d.difficulty}</small></span></div>
+            <span class="dc-mode">${esc(m.label)}<small> · nível ${esc(d.difficulty)}</small></span></div>
             <div class="dc-line">${line}</div>${btn}</div>`;
     }
 
@@ -3510,7 +3673,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function duelSubscribe() {
-        if (duelUnsub || !window.OnlineDuels) return;
+        if (duelUnsub || !window.OnlineDuels || !Auth.isOnline()) return;
         duelUnsub = OnlineDuels.subscribe((payload) => {
             const d = payload.new || {};
             if (showScreen._current === 'duels') { renderDuels(); return; }
@@ -3664,7 +3827,7 @@ document.addEventListener('DOMContentLoaded', () => {
             _live.room.send('progress', { q: gameState.roundNum, score: gameState.score, correct: !!isCor });
         }
         updateLiveHud();
-        setTimeout(() => {
+        laterInMatch(() => {
             if (!gameState.duel || !gameState.duel.live || gameState._duelDone) return;
             if (gameState.roundNum >= gameState.duelTotal) finishDuel();
             else nextRound();
@@ -3716,22 +3879,36 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('lr-countdown').classList.add('hidden');
         refreshLiveRoomOpp();
 
+        const sala = _live;
         _live.room = OnlineDuels.liveRoom(duel.id, {
             onPresence: (keys) => {
+                if (_live !== sala) return;
+                const antes = _live.oppPresent;
                 _live.oppPresent = _live.oppUid ? keys.includes(_live.oppUid) : (keys.length > 1);
                 if (_live.oppPresent && _live.foTimer) { clearTimeout(_live.foTimer); _live.foTimer = null; }
+                // chegou (ou voltou) depois do meu "Estou pronto"
+                if (_live.oppPresent && !antes && _live.iReady && _live.phase === 'room') _live.room.send('ready', {});
                 refreshLiveRoomOpp();
             },
             onLeave: (keys) => {
+                if (_live !== sala) return;
                 if (_live.oppUid && keys.length && !keys.includes(_live.oppUid)) return;
                 _live.oppPresent = false;
+                if (_live.phase === 'room') _live.oppReady = false;
                 refreshLiveRoomOpp();
-                if (_live.foTimer) return;
+                // já terminou a parte dele: sair agora não é desistir
+                if (_live.foTimer || _live.oppDone) return;
                 if (_live.phase === 'playing' || _live.phase === 'countdown' || _live.phase === 'waiting') {
                     _live.foTimer = setTimeout(async () => {
-                        if (!_live || _live.oppPresent || _live.resultShown) return;
-                        await OnlineDuels.forfeitLive(_live.id);
-                        showLiveResult({ forfeit: true });
+                        if (_live !== sala) return;
+                        _live.foTimer = null;
+                        if (_live.oppPresent || _live.resultShown || _live.oppDone) return;
+                        const r = await OnlineDuels.forfeitLive(_live.id);
+                        if (_live !== sala || _live.resultShown) return;
+                        if (r && r.wo) { showLiveResult({ forfeit: true }); return; }
+                        // o servidor sabe que ele terminou (ou o duelo já fechou): vale o placar
+                        if (r && r.opp_done) { _live.oppDone = true; if (_live.iAmDone) settleLiveDuel(); return; }
+                        if (r && r.ok) settleLiveDuel();
                     }, LIVE_FORFEIT_MS);
                 }
             },
@@ -3762,7 +3939,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         document.getElementById('lr-me-status').textContent = _live.iReady ? 'pronto ✓' : '…';
         // host + os dois prontos -> botão "Começar"
-        const canStart = _live.isHost && _live.iReady && _live.oppReady && _live.oppUid;
+        const canStart = _live.isHost && _live.iReady && _live.oppReady && _live.oppPresent && _live.oppUid;
         document.getElementById('lr-start').classList.toggle('hidden', !canStart);
         document.getElementById('lr-ready').classList.toggle('hidden', _live.iReady);
     }
@@ -3815,9 +3992,14 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('lr-cancel').addEventListener('click', () => leaveLiveRoom(true));
     document.getElementById('lr-back').addEventListener('click', () => leaveLiveRoom(true));
 
-    async function leaveLiveRoom(userInitiated) {
+    // no duelo ao vivo, sair no meio = desistir (o adversário vence)
+    function quitLiveOk() {
+        if (!_live || _live.iAmDone || _live.resultShown || !['playing', 'countdown'].includes(_live.phase)) return true;
+        return confirm('Sair agora conta como derrota no duelo. Sair mesmo?');
+    }
+    function leaveLiveRoom(userInitiated) {
         if (_live && _live.isHost && userInitiated && (_live.phase === 'room')) {
-            try { await OnlineDuels.cancelLive(_live.id); } catch (e) {}
+            OnlineDuels.cancelLive(_live.id).catch(console.warn);
         }
         liveCleanup();
         showScreen('duels');
@@ -3829,12 +4011,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // antigo (começa na hora que a mensagem chegar) em vez de travar.
     const LIVE_START_BUFFER_MS = 900;
     function scheduleLiveCountdown(startAt) {
-        const delay = Math.max(0, (startAt || Date.now()) - Date.now());
-        setTimeout(startLiveCountdown, delay);
+        // o aviso do anfitrião e o do banco chegam os dois: vale só o primeiro.
+        // O teto cobre relógios diferentes entre os aparelhos.
+        const l = _live;
+        if (!l || l.phase !== 'room') return;
+        l.phase = 'countdown';
+        const delay = Math.min(LIVE_START_BUFFER_MS, Math.max(0, (startAt || Date.now()) - Date.now()));
+        setTimeout(() => { if (_live === l) startLiveCountdown(l); }, delay);
     }
-    function startLiveCountdown() {
-        if (!_live) return;
-        _live.phase = 'countdown';
+    function startLiveCountdown(l) {
         const cd = document.getElementById('lr-countdown');
         const span = cd.querySelector('span');
         document.getElementById('lr-ready').classList.add('hidden');
@@ -3843,6 +4028,7 @@ document.addEventListener('DOMContentLoaded', () => {
         cd.classList.remove('hidden');
         let n = LIVE_COUNT;
         const tick = () => {
+            if (_live !== l) return;
             span.textContent = n > 0 ? n : 'VAI!';
             span.classList.remove('cd-pop'); void span.offsetWidth; span.classList.add('cd-pop');
             if (window.SFX) window.SFX.play(n > 0 ? 'tick' : 'streak');
@@ -3899,11 +4085,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!_live || _live.resultShown) return;
         _live.resultShown = true;
         _live.phase = 'done';
+        gameState._duelDone = true; // resposta pendente não mexe mais na tela do resultado
         clearQTimer();
         const id = _live.id;
         const meUid = OnlineDuels.myUid();
         const myScore = (gameState && gameState.score) || 0;
         let oppScore = _live.oppScore || 0;
+        const doServidor = _live.isHost ? r.guest_score : r.host_score;
+        if (doServidor != null) oppScore = doServidor;
         let iWon, tie;
         if (r.forfeit) { iWon = true; tie = false; oppScore = _live.oppScore || 0; }
         else if (r.winner) { iWon = r.winner === meUid; tie = false; }
@@ -3920,8 +4109,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const head = r.forfeit ? '🏆 Você venceu!' : iWon ? '🏆 VOCÊ VENCEU!' : tie ? '🤝 EMPATE!' : '😤 Você perdeu';
         elements.instruction.textContent = head;
         elements.feedback.innerHTML = r.forfeit
-            ? `${_live.oppName} caiu da partida.`
-            : `<b>${currentUser}</b> ${myScore} &nbsp;×&nbsp; ${oppScore} <b>${_live.oppName}</b>`;
+            ? `${esc(_live.oppName)} caiu da partida.`
+            : `<b>${esc(currentUser)}</b> ${esc(myScore)} &nbsp;×&nbsp; ${esc(oppScore)} <b>${esc(_live.oppName)}</b>`;
         elements.feedback.style.color = iWon || r.forfeit ? '#4ade80' : tie ? '#fbbf24' : '#f87171';
 
         if ((iWon || tie) && !calmMode && typeof confetti !== 'undefined') {
@@ -3931,8 +4120,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // pacote: vitória +3, empate +2 (marcador permanente)
         try {
-            if (!localStorage.getItem('dg_liveclaim_' + id)) {
-                localStorage.setItem('dg_liveclaim_' + id, '1');
+            if (claimOnce('live', id)) {
                 if (iWon || r.forfeit) grantBonusPack('live-' + id, 3, 'Vitória no duelo ao vivo!');
                 else if (tie) grantBonusPack('live-' + id, 2, 'Empate no duelo ao vivo!');
             }
@@ -3947,11 +4135,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 <button id="live-rematch" class="btn-primary">Revanche ⚡</button>
                 <button id="live-exit" class="pack-end-more">Voltar</button></div>`;
             const oppUid = _live.oppUid, oppName = _live.oppName, mode = _live.mode, diff = _live.difficulty;
+            const deEstado = (_live.questions || []).filter(q => String(q.code).startsWith('uf-')).length;
+            const pool = !deEstado ? 'paises' : deEstado === (_live.questions || []).length ? 'estados' : 'ambos';
             const nq = (_live.questions || []).length || DUEL_Q, pace = _live.pace || LIVE_Q_MS;
             document.getElementById('live-rematch').addEventListener('click', async () => {
                 if (_live && _live.room) _live.room.send('rematch', {});
                 liveCleanup();
-                const qs = buildDuelQuestions(mode, diff, nq);
+                const qs = buildDuelQuestions(mode, diff, nq, pool);
                 const rr = await OnlineDuels.createLive(mode, diff, qs, oppUid ? { id: oppUid, username: oppName } : null);
                 if (rr.error) { showToast(rr.error, 'error'); showScreen('duels'); return; }
                 openLiveRoom(rr.duel, true, pace);
@@ -3962,6 +4152,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function liveCleanup() {
         clearQTimer();
+        if (gameState.duel && gameState.duel.live) gameState._duelDone = true; // nada mais anda nessa partida
         if (_live) {
             if (_live.foTimer) clearTimeout(_live.foTimer);
             try { _live.room && _live.room.leave(); } catch (e) {}
@@ -3977,11 +4168,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!row || row.status !== 'terminado') return;
         const me = OnlineDuels.myUid();
         if (row.host_user !== me && row.guest_user !== me) return;
-        const key = 'dg_liveclaim_' + row.id;
-        try {
-            if (localStorage.getItem(key)) return;
-            localStorage.setItem(key, '1');
-        } catch (e) { return; }
+        if (!claimOnce('live', row.id, row.resolved_at)) return;
         const myS = row.host_user === me ? row.host_score : row.guest_score;
         const opS = row.host_user === me ? row.guest_score : row.host_score;
         const won = row.winner === me || (myS != null && opS != null && myS > opS);
@@ -4005,10 +4192,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const who = host ? (d.guest_name || (d.invited_user ? 'convidado' : 'sala aberta')) : d.host_name;
             const label = d.status === 'jogando' ? 'em jogo' : d.status === 'pronto' ? 'pronto pra começar' : 'esperando';
             return `<div class="dc-card"><div class="dc-top"><span class="dc-icon">${m.icon}</span>
-                <span class="dc-mode">${m.label}<small> · nível ${d.difficulty} · ao vivo</small></span></div>
-                <div class="dc-line"><span class="dc-mut">${host ? 'sua sala' : 'de ' + d.host_name} · ${label}</span></div>
-                <button class="btn-primary dc-play" data-live="${d.id}" data-host="${host ? 1 : 0}">
-                    ${host ? '▶ Entrar na sala' : '⚡ Entrar e jogar'}</button></div>`;
+                <span class="dc-mode">${esc(m.label)}<small> · nível ${esc(d.difficulty)} · ao vivo</small></span></div>
+                <div class="dc-line"><span class="dc-mut">${host ? 'sua sala' : 'de ' + esc(d.host_name)} · ${label}</span></div>
+                ${d.status === 'jogando' ? '' : `<button class="btn-primary dc-play" data-live="${d.id}" data-host="${host ? 1 : 0}">
+                    ${host ? '▶ Entrar na sala' : '⚡ Entrar e jogar'}</button>`}</div>`;
         }).join('') : '<p class="ot-empty">Nenhum duelo ao vivo agora. Toque em “Novo desafio” → “Ao vivo”.</p>';
 
         const badge = document.getElementById('duel-live-badge');
@@ -4056,7 +4243,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // escuta convites/entradas ao vivo o tempo todo (depois do login)
     let _liveNotifUnsub = null;
     function liveNotifSubscribe() {
-        if (_liveNotifUnsub || !window.OnlineDuels) return;
+        if (_liveNotifUnsub || !window.OnlineDuels || !currentUser || !Auth.isOnline()) return;
         _liveNotifUnsub = OnlineDuels.subscribeLive((payload) => {
             const row = payload.new;
             if (!row) return;
@@ -4068,7 +4255,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     showToast('O duelo foi cancelado.', 'info'); leaveLiveRoom(); return;
                 }
                 // host começou -> guest entra na contagem (backup do broadcast 'go')
-                if (row.status === 'jogando' && _live.phase === 'room') { startLiveCountdown(); return; }
+                // (espera um pouco: normalmente o 'go' chega e combina a largada)
+                if (row.status === 'jogando' && _live.phase === 'room') {
+                    const l = _live;
+                    setTimeout(() => { if (_live === l) scheduleLiveCountdown(); }, 1500);
+                    return;
+                }
+                // resultado saiu e o aviso direto do adversário se perdeu
+                if (row.status === 'terminado' && _live.iAmDone && !_live.resultShown) {
+                    _live.serverRes = row; settleLiveDuel(); return;
+                }
                 // adversário entrou na minha sala
                 const opp = _live.isHost
                     ? { id: row.guest_user, name: row.guest_name, av: row.guest_avatar }
@@ -4177,7 +4373,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const box = document.getElementById('kph-players');
         const ps = Object.values(_kp.players);
         box.innerHTML = ps.length
-            ? ps.map(p => `<span class="kph-player"><span class="kph-pav">${p.avatar}</span><b>${p.name}</b></span>`).join('')
+            ? ps.map(p => `<span class="kph-player"><span class="kph-pav">${esc(p.avatar)}</span><b>${esc(p.name)}</b></span>`).join('')
             : '<p class="kph-empty">Esperando os jogadores entrarem…</p>';
         const start = document.getElementById('kph-start');
         if (start) { start.disabled = ps.length < 1; start.textContent = ps.length < 2 ? `Começar (${ps.length} jogador${ps.length === 1 ? '' : 'es'})` : `Começar — ${ps.length} jogadores`; }
@@ -4253,13 +4449,13 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('kph-phase').textContent = 'Respondam no celular!';
         document.getElementById('kph-question').textContent = p.instruction;
         const media = document.getElementById('kph-media');
-        media.innerHTML = p.media ? `<img src="${p.media}" alt="">` : '';
+        media.innerHTML = p.media ? `<img src="${esc(p.media)}" alt="">` : '';
         media.classList.toggle('hidden', !p.media);
         const opts = document.getElementById('kph-options');
         opts.className = 'kph-options' + (p.opts[0] && p.opts[0].img ? ' is-flags' : ' is-text');
         opts.innerHTML = p.opts.map(o => o.img
-            ? `<div class="kph-opt" data-k="${o.k}"><img src="${o.img}" alt=""></div>`
-            : `<div class="kph-opt kph-opt-text" data-k="${o.k}">${o.label}</div>`).join('');
+            ? `<div class="kph-opt" data-k="${esc(o.k)}"><img src="${esc(o.img)}" alt=""></div>`
+            : `<div class="kph-opt kph-opt-text" data-k="${esc(o.k)}">${esc(o.label)}</div>`).join('');
         document.getElementById('kph-answered').innerHTML = '';
         const fill = document.getElementById('kph-timer-fill'); if (fill) fill.style.width = '100%';
     }
@@ -4268,7 +4464,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!box) return;
         box.innerHTML = Object.keys(_kp.answers).map(pid => {
             const pl = _kp.players[pid] || {};
-            return `<span class="kph-ans-av" title="${pl.name}">${pl.avatar || '🙂'}</span>`;
+            return `<span class="kph-ans-av" title="${esc(pl.name)}">${esc(pl.avatar || '🙂')}</span>`;
         }).join('') + `<span class="kph-ans-count">${Object.keys(_kp.answers).length}/${Object.keys(_kp.players).length}</span>`;
     }
 
@@ -4303,7 +4499,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const byId = {}; results.forEach(r => byId[r.pid] = r);
         document.getElementById('kph-answered').innerHTML = Object.values(_kp.players).map(pl => {
             const r = byId[pl.pid] || {};
-            return `<span class="kph-ans-av ${r.correct ? 'ok' : 'no'}" title="${pl.name}">${pl.avatar}${r.pts ? `<i>+${r.pts}</i>` : ''}</span>`;
+            return `<span class="kph-ans-av ${r.correct ? 'ok' : 'no'}" title="${esc(pl.name)}">${esc(pl.avatar)}${r.pts ? `<i>+${r.pts}</i>` : ''}</span>`;
         }).join('');
         if (window.SFX) window.SFX.play('reveal_common');
     }
@@ -4318,7 +4514,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('kph-board-title').textContent = `Placar — rodada ${_kp.round}/${_kp.config.rounds}`;
         document.getElementById('kph-board-list').innerHTML = list.map((p, i) =>
             `<div class="kph-brow ${i === 0 ? 'lead' : ''}"><span class="kph-bpos">${i + 1}</span>
-             <span class="kph-pav">${p.avatar}</span><b>${p.name}</b><span class="kph-bscore">${p.score}</span></div>`).join('');
+             <span class="kph-pav">${esc(p.avatar)}</span><b>${esc(p.name)}</b><span class="kph-bscore">${p.score}</span></div>`).join('');
         const nextIsSab = (_kp.round + 1) >= 3 && (_kp.round + 1) % 2 === 1 && (_kp.round + 1) <= _kp.config.rounds;
         document.getElementById('kph-board-next').textContent = _kp.round >= _kp.config.rounds ? 'Última rodada!' : (nextIsSab ? '⚡ Vem sabotagem!' : 'Próxima rodada…');
         setTimeout(kpNextRound, KP_BOARD_MS);
@@ -4364,7 +4560,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('kph-phase').textContent = '😈 Sabotagens!';
         document.getElementById('kph-question').textContent = hits.length ? 'Olha o que vem por aí…' : 'Ninguém sabotou ninguém 😇';
         document.getElementById('kph-options').innerHTML = hits.length
-            ? hits.map(h => `<div class="kph-opt kph-opt-text kph-sabhit">${h.from} → <b>${KP_POWERS[h.power]}</b> → ${h.to}</div>`).join('')
+            ? hits.map(h => `<div class="kph-opt kph-opt-text kph-sabhit">${esc(h.from)} → <b>${esc(KP_POWERS[h.power])}</b> → ${esc(h.to)}</div>`).join('')
             : '';
         document.getElementById('kph-answered').innerHTML = '';
         if (window.SFX) window.SFX.play('wrong');
@@ -4383,9 +4579,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const top = rank.slice(0, 3);
         document.getElementById('kph-podium-box').innerHTML = top.map((p, i) =>
             `<div class="kph-pod kph-pod-${i + 1}"><span class="kph-pmedal">${['🥇', '🥈', '🥉'][i]}</span>
-             <span class="kph-pav">${p.avatar}</span><b>${p.name}</b><span>${p.score} pts</span></div>`).join('');
+             <span class="kph-pav">${esc(p.avatar)}</span><b>${esc(p.name)}</b><span>${p.score} pts</span></div>`).join('');
         document.getElementById('kph-podium-rest').innerHTML = rank.slice(3).map((p, i) =>
-            `<div class="kph-brow"><span class="kph-bpos">${i + 4}</span><span class="kph-pav">${p.avatar}</span><b>${p.name}</b><span class="kph-bscore">${p.score}</span></div>`).join('');
+            `<div class="kph-brow"><span class="kph-bpos">${i + 4}</span><span class="kph-pav">${esc(p.avatar)}</span><b>${esc(p.name)}</b><span class="kph-bscore">${p.score}</span></div>`).join('');
         if (!calmMode && typeof confetti !== 'undefined') confetti({ particleCount: 180, spread: 100, origin: { y: .3 } });
         if (window.SFX) window.SFX.play('victory');
     }
@@ -4455,7 +4651,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderKpCtrlPlayers(list) {
         const box = document.getElementById('kpc-players');
-        if (box) box.innerHTML = list.map(p => `<span class="kpc-pchip">${p.avatar || '🙂'} ${p.name || ''}</span>`).join('');
+        if (box) box.innerHTML = list.map(p => `<span class="kpc-pchip">${esc(p.avatar || '🙂')} ${esc(p.name)}</span>`).join('');
     }
 
     function kpCtrlMsg(ev, p) {
@@ -4499,8 +4695,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const wrap = document.getElementById('kpc-options');
         wrap.className = 'kpc-options' + (p.opts[0] && p.opts[0].img ? ' is-flags' : ' is-text');
         wrap.innerHTML = p.opts.map(o => o.img
-            ? `<button class="kpc-opt" data-k="${o.k}"><img src="${o.img}" alt=""></button>`
-            : `<button class="kpc-opt kpc-opt-text" data-k="${o.k}">${o.label}</button>`).join('');
+            ? `<button class="kpc-opt" data-k="${esc(o.k)}"><img src="${esc(o.img)}" alt=""></button>`
+            : `<button class="kpc-opt kpc-opt-text" data-k="${esc(o.k)}">${esc(o.label)}</button>`).join('');
         wrap.querySelectorAll('.kpc-opt').forEach(b => b.addEventListener('click', () => kpAnswer(b.dataset.k)));
         // sabotagem contra mim?
         _kp.myPid = _kp.myPid || (_kp.room && _kp.room.pid) || OnlineParty.myPid();
@@ -4571,7 +4767,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const targets = (p.players || []).filter(x => x.pid !== _kp.myPid);
         _kp.sabTarget = null; _kp.sabPickedPower = null;
         const tbox = document.getElementById('kpc-sab-targets');
-        tbox.innerHTML = targets.map(t => `<button class="kpc-sab-t" data-pid="${t.pid}">${t.avatar || '🙂'} ${t.name}</button>`).join('')
+        tbox.innerHTML = targets.map(t => `<button class="kpc-sab-t" data-pid="${esc(t.pid)}">${esc(t.avatar || '🙂')} ${esc(t.name)}</button>`).join('')
             || '<p class="kpc-sab-hint">Sem ninguém pra sabotar 🤷</p>';
         tbox.querySelectorAll('.kpc-sab-t').forEach(b => b.addEventListener('click', () => {
             _kp.sabTarget = b.dataset.pid;
@@ -4605,9 +4801,7 @@ document.addEventListener('DOMContentLoaded', () => {
         else msg.textContent = 'Fim de jogo! Placar no telão.';
         if (place && place <= 3 && OnlineParty.isLogged()) {
             try {
-                const key = 'dg_partyclaim_' + _kp.roomId;
-                if (!localStorage.getItem(key)) {
-                    localStorage.setItem(key, '1');
+                if (claimOnce('party', _kp.roomId)) {
                     grantBonusPack('party-' + _kp.roomId, [3, 2, 1][place - 1], `${place}º lugar na sala!`);
                 }
             } catch (e) {}
@@ -4650,7 +4844,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!box) return;
         box.innerHTML = '<p class="ot-empty">carregando…</p>';
         const r = await Auth.admin.list();
-        if (r.error) { box.innerHTML = `<p class="ot-empty">${r.error}</p>`; return; }
+        if (r.error) { box.innerHTML = `<p class="ot-empty">${esc(r.error)}</p>`; return; }
         const users = r.users || [];
         const badge = document.getElementById('adm-count');
         if (badge) { badge.hidden = !users.length; badge.textContent = users.length; }
@@ -4660,16 +4854,22 @@ document.addEventListener('DOMContentLoaded', () => {
             const tag = u.must_change ? '<span class="adm-tag">senha temporária</span>' : '';
             const me = Auth.currentName && Auth.currentName() === u.username;
             return `<div class="adm-item">
-                <div class="adm-item-main"><b>${u.username}</b>${me ? ' <span class="adm-tag adm-you">você</span>' : ''} ${tag}
+                <div class="adm-item-main"><b>${esc(u.username)}</b>${me ? ' <span class="adm-tag adm-you">você</span>' : ''} ${tag}
                     <span class="adm-item-sub">último acesso: ${last}</span></div>
-                ${me ? '' : `<button class="tm-btn adm-reset" data-id="${u.id}" data-user="${u.username}">Resetar senha</button>`}
+                ${me ? '' : `<button class="tm-btn adm-reset" data-id="${esc(u.id)}" data-user="${esc(u.username)}">Resetar senha</button>`}
             </div>`;
         }).join('');
         box.querySelectorAll('.adm-reset').forEach(b => b.addEventListener('click', () => admReset(b.dataset.id, b.dataset.user)));
     }
 
+    // senha temporária sorteada (uma fixa estaria à vista no código público)
+    function senhaTemporaria() {
+        const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+        return [...crypto.getRandomValues(new Uint8Array(8))].map(n => abc[n % abc.length]).join('');
+    }
+
     async function admReset(id, username) {
-        const tmp = prompt(`Nova senha temporária para "${username}":`, 'detetive123');
+        const tmp = prompt(`Nova senha temporária para "${username}":`, senhaTemporaria());
         if (tmp === null) return;
         if (tmp.length < 6) { admMsg('A senha temporária precisa de pelo menos 6 caracteres.', 'error'); return; }
         admMsg('resetando…', 'info');
@@ -4683,7 +4883,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!(window.DG_ONLINE && Auth.isAdmin && Auth.isAdmin())) { showScreen('main'); return; }
         admMsg('', '');
         document.getElementById('adm-user').value = '';
-        document.getElementById('adm-pass').value = 'detetive123';
+        document.getElementById('adm-pass').value = senhaTemporaria();
         showScreen('admin');
         renderAdminList();
     }
@@ -4705,6 +4905,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (r.error) { admMsg(r.error, 'error'); return; }
             admMsg(`Conta "${r.username}" criada! Passe pro amigo: usuário "${r.username}" · senha "${p}". Ele troca a senha no 1º acesso.`, 'ok');
             document.getElementById('adm-user').value = '';
+            document.getElementById('adm-pass').value = senhaTemporaria();
             renderAdminList();
         });
     })();
@@ -4803,7 +5004,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function otMiniCard(codigo) {
         const c = albumItem(codigo);
-        const nome = c ? c.nome : codigo;
+        const nome = c ? c.nome : esc(codigo);
         const img = c ? itemImg(c) : '';
         return `<span class="ot-mini"><img src="${img}" alt="" onerror="this.style.display='none'"><b>${nome}</b></span>`;
     }
@@ -4811,9 +5012,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (x && x.any) return `<span class="ot-mini ot-wild"><span class="ot-wild-ic">🎲</span><b>qualquer<br>que falta</b></span>`;
         if (x && x.sec) {
             const m = CONTINENT_META[x.sec] || {};
-            return `<span class="ot-mini ot-wild"><span class="ot-wild-ic">${m.emoji || '📚'}</span><b>qualquer<br>${x.sec}</b></span>`;
+            return `<span class="ot-mini ot-wild"><span class="ot-wild-ic">${m.emoji || '📚'}</span><b>qualquer<br>${esc(x.sec)}</b></span>`;
         }
-        return otMiniCard(x.codigo);
+        return otMiniCard(x && x.codigo);
     }
     function otItemsHTML(arr) {
         return (arr || []).map(otItemHTML).join('<span class="ot-plus">+</span>');
@@ -4855,7 +5056,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!list.length) { box.innerHTML = '<p class="ot-empty">Nenhuma oferta no mural agora. Crie a sua!</p>'; return; }
         box.innerHTML = list.map(t => `
             <div class="ot-card" data-id="${t.id}">
-                <div class="ot-card-head"><span class="ot-who">${t.from_username}</span></div>
+                <div class="ot-card-head"><span class="ot-who">${esc(t.from_username)}</span></div>
                 <div class="ot-swap">
                     <div class="ot-side"><span class="ot-side-lbl">dá</span>${otItemsHTML(t.offer)}</div>
                     <span class="ot-arrow">⇄</span>
@@ -4876,7 +5077,7 @@ document.addEventListener('DOMContentLoaded', () => {
         box.innerHTML = list.map(t => {
             const sou = OnlineTrades.myName();
             const ehMinha = t.from_username === sou;
-            const alvo = ehMinha ? (t.to_username || 'mural') : t.from_username;
+            const alvo = esc(ehMinha ? (t.to_username || 'mural') : t.from_username);
             const podeAceitar = !ehMinha && t.status === 'aberta';
             const podeCancelar = ehMinha && t.status === 'aberta';
             const podeRecusar = !ehMinha && t.status === 'aberta' && t.kind === 'direto';
@@ -4914,6 +5115,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (r.error) { showToast(r.error, 'error'); btn.disabled = false; btn.textContent = 'Topar'; return; }
         showToast('Troca feita! 🤝', 'success');
         _cache.stickers = await API.getStickers(currentUser);
+        countTrade(id);
         otRefresh(); refreshHub();
     }
 
@@ -5052,7 +5254,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (otNewDirect) otNewDirect.addEventListener('click', () => openCompose('direto'));
     document.querySelectorAll('.otc-wm').forEach(b => b.addEventListener('click', () => setWantMode(b.dataset.wm)));
     document.getElementById('otc-close').addEventListener('click', () => otcModal.classList.add('hidden'));
-    otcModal.addEventListener('click', e => { if (e.target === otcModal) otcModal.classList.add('hidden'); });
     document.getElementById('otc-to').addEventListener('input', otcRefreshSend);
     document.getElementById('otc-send').addEventListener('click', async () => {
         const btn = document.getElementById('otc-send');
@@ -5075,7 +5276,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderPacksHelp() {
         const list = document.getElementById('packs-help-list');
         if (!list) return;
-        const dp = _cache.dailyProgress || loadDailyProgress(currentUser);
+        const dp = todayProgress();
         const b = dp.bonus || {};
         const streak = _cache.loginStreak || 0;
         const ac = dp.acertos || 0;
@@ -5093,7 +5294,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { done: !!b.troca || trocas >= 3, label: 'Fazer <b>3 trocas</b> de figurinha', prog: `${Math.min(trocas, 3)}/3` },
             { done: !!b.online, label: 'Jogar <b>1 partida online</b> (ganhando ou perdendo)', prog: '' },
             {
-                done: !!b['streak' + streak] && streakReward(streak).qty > 0,
+                done: !!b['login' + streak] && streakReward(streak).qty > 0,
                 label: streak >= 2
                     ? `Login <b>${streak} dias seguidos</b> — amanhã: +${nextStreak.qty || 0} 🔥`
                     : `<b>Login todo dia</b>: 2 dias +1 · 3+ dias +2 · a cada 10 dias +5`,
@@ -5133,12 +5334,7 @@ document.addEventListener('DOMContentLoaded', () => {
         _cache.stickers = Trades._read(currentUser);
         if (window.SFX) window.SFX.play('trade');
         // meta: 3 trocas no dia (não é mais na 1ª)
-        const dp = _cache.dailyProgress || (_cache.dailyProgress = loadDailyProgress(currentUser));
-        if (dp.day !== packDayKey()) { _cache.dailyProgress = loadDailyProgress(currentUser); }
-        if (!dp.bonus) dp.bonus = {};
-        dp.bonus._trocas = (dp.bonus._trocas || 0) + 1;
-        saveDailyProgress();
-        if (dp.bonus._trocas >= 3) grantBonusPack('troca', 1, '3 trocas hoje!');
+        countTrade();
         showToast(`Troca feita! Você deu ${gname} e recebeu ${rname}.`, 'success');
         if (!calmMode && typeof confetti !== 'undefined') confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
         tradeGive = tradeGet = null;
@@ -5190,7 +5386,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const slot = document.getElementById('tm-slot');
         if (slot) slot.classList.toggle('ready', n >= MACHINE_COST && !machineBusy);
         if (!reelsBuilt()) buildReels(null);
-        renderMachineSlots();
+        if (!machineBusy) renderMachineSlots(); // girando: mantém à vista as 7 que entraram
     }
 
     // quantas cópias dá pra jogar na máquina: as que sobram além da que você guarda pra colar
@@ -5199,10 +5395,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return (s.pilha || []).length - reservedCount(s.codigo) - (col ? 0 : 1);
     }
 
-    function weakestRar(code) {
+    // raridade da n-ésima cópia que a máquina gasta (da mais fraca pra mais forte)
+    function weakestRar(code, n) {
         const s = loadStickers().find(x => x.codigo === code);
         if (!s || !s.pilha || !s.pilha.length) return 'base';
-        return [...s.pilha].sort((a, b) => RARITY_ORDER.indexOf(a) - RARITY_ORDER.indexOf(b))[0];
+        return [...s.pilha].sort((a, b) => RARITY_ORDER.indexOf(a) - RARITY_ORDER.indexOf(b))[n || 0] || 'base';
     }
 
     // um mini card de figurinha, igual à prévia do álbum
@@ -5233,7 +5430,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const code = machineDeposit[i];
             if (!code) return `<span class="tm-mini empty"></span>`;
             const c = albumItem(code);
-            return c ? `<div class="tm-mini">${figCardHTML(c, weakestRar(code), 'nano')}</div>` : '<span class="tm-mini empty"></span>';
+            return c ? `<div class="tm-mini">${figCardHTML(c, weakestRar(code, machineDeposit.slice(0, i).filter(x => x === code).length), 'nano')}</div>` : '<span class="tm-mini empty"></span>';
         }).join('');
         requestAnimationFrame(() => fitFigNames(box));
     }
@@ -5280,7 +5477,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const total = depositable(s) + reservedCount(c.codigo);
             const picked = reservedCount(c.codigo);
             return `<button class="tmp-pick${picked ? ' on' : ''}" data-code="${c.codigo}" ${(!picked && full) ? 'disabled' : ''}>
-                ${figCardHTML(c, weakestRar(c.codigo))}
+                ${figCardHTML(c, weakestRar(c.codigo, Math.min(picked, total - 1)))}
                 <span class="tmp-total">×${total}</span>
                 ${picked ? `<span class="tmp-badge">${picked}</span>` : ''}
             </button>`;
@@ -5313,11 +5510,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function machinePull() {
         if (machineBusy || machineDeposit.length < MACHINE_COST) return;
+        // o álbum pode ter mudado depois da escolha (outro aparelho, troca)
+        const stickers = loadStickers();
+        if ([...new Set(machineDeposit)].some(code => {
+            const s = stickers.find(x => x.codigo === code);
+            return !s || depositable(s) < 0;
+        })) {
+            machineDeposit = []; renderMachine();
+            showToast('Suas repetidas mudaram. Escolha de novo.', 'info');
+            return;
+        }
         machineBusy = true;
         hidePrizeActions();
 
         // consome as 7 repetidas escolhidas (a mais fraca de cada figurinha)
-        const stickers = loadStickers();
         machineDeposit.forEach(code => {
             const s = stickers.find(x => x.codigo === code);
             if (s && s.pilha.length) {
@@ -5325,16 +5531,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 s.pilha.shift();
             }
         });
+
+        // prioriza figurinha que falta no livro atual, senão qualquer que falte;
+        // a que já está na pilha (só falta colar) fica por último
+        const noLivro = c => c.continente === currentContinent;
+        const falta = ALBUM_ITEMS.filter(c => !isColada(c.codigo));
+        const nova = falta.filter(c => !pilhaOf(c.codigo).length);
+        const pool = [nova.filter(noLivro), nova, falta, countries].find(p => p.length);
+        const won = shuffle([...pool])[0];
+
+        // prêmio gravado junto com as 7 gastas; o giro é só animação
+        let premio = stickers.find(x => x.codigo === won.codigo);
+        if (!premio) { premio = { codigo: won.codigo, colada: null, pilha: [] }; stickers.push(premio); }
+        premio.pilha.push('base');
         saveStickers(stickers);
 
         closePickerModal();
         renderMachine();
-
-        // prioriza figurinha que falta no livro atual, senão qualquer que falte colar
-        const missCur = ALBUM_ITEMS.filter(c => c.continente === currentContinent && !isColada(c.codigo));
-        const missAny = ALBUM_ITEMS.filter(c => !isColada(c.codigo));
-        const pool = missCur.length ? missCur : (missAny.length ? missAny : countries);
-        const won = shuffle([...pool])[0];
 
         buildReels(won.codigo);
         const slot = document.getElementById('tm-slot');
@@ -5368,9 +5581,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function finishPull(won) {
-        const e = stickerEntry(won.codigo, true);
-        e.pilha.push('base');
-        saveStickers(loadStickers());
         machineDeposit = [];
         machineBusy = false;
 
@@ -5565,11 +5775,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (elements.packAnimationContainer.classList.contains('opening')) return;
         if (!removePack()) { showToast('Você não tem pacotes!', 'error'); return; }
 
+        // sorteia e grava junto com o pacote gasto; depois é só animação
+        // (fechar o app no meio não perde mais as figurinhas)
+        const results = drawPack();
         elements.packAnimationContainer.classList.add('opening');
         if (window.SFX) window.SFX.play('pack_tear');
 
         setTimeout(() => {
-            const results = drawPack();
             // guarda de onde o envelope "explodiu" na tela — as cartas vão
             // voar dali até o lugar delas na grade (GSAP), não só nascer prontas.
             const originRect = elements.packAnimationContainer.getBoundingClientRect();
@@ -5879,8 +6091,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
      // Configuração do Modo Calmo
      if (calmMode) {
-         document.body.classList.add('calm-mode');
-         buttons.calmModeToggle.checked = true;
+         // o botão saiu da tela: quem tinha ligado ficava preso nele
+         if (buttons.calmModeToggle) {
+             document.body.classList.add('calm-mode');
+             buttons.calmModeToggle.checked = true;
+         } else {
+             calmMode = false;
+             localStorage.removeItem('detetive_calm_mode');
+             if (window.SFX) window.SFX.calm = false;
+         }
     }
      if (buttons.calmModeToggle) buttons.calmModeToggle.addEventListener('change', (e) => {
          calmMode = e.target.checked;
@@ -5962,6 +6181,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (kind === 'type') {
             gameConfig.type = raw;
+            if (raw !== 'Rápido') setupEl.querySelectorAll('.setup-opt[data-setup="level"], .setup-opt[data-setup="lives"]').forEach(o => o.classList.remove('selected'));
             if (raw === 'Jornada') { gameConfig.level = null; gameConfig.lives = 'infinite'; }
             if (raw === 'Contrarrelogio') { gameConfig.level = null; gameConfig.lives = 'infinite'; }
         } else if (kind === 'level') {
@@ -6334,6 +6554,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     window.addEventListener('online', updateOfflineBanner);
+    window.addEventListener('online', () => { if (window.DG_ONLINE) liveNotifSubscribe(); });
     window.addEventListener('offline', updateOfflineBanner);
     function updateOfflineBanner() {
         const on = !Auth.isOnline || Auth.isOnline();

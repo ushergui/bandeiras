@@ -3,12 +3,14 @@
    - navegação (HTML): network-first, cai para index.html em cache (offline)
    - shell (css/js/dados): stale-while-revalidate
    - /assets/** (bandeiras, formas, áudios, ícones): cache-first
-   - CDNs (fontes, confetti, peerjs): stale-while-revalidate
+   - CDNs (fontes, confetti): stale-while-revalidate
 */
-const VERSION = 'v29-2026-12-28';
+const VERSION = 'v30-2026-12-28';
 const SHELL_CACHE = `shell-${VERSION}`;
 const ASSET_CACHE = `assets-${VERSION}`;
 const RUNTIME_CACHE = `runtime-${VERSION}`;
+
+const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 
 const SHELL_ASSETS = [
   '/',
@@ -121,6 +123,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // CDNs externos (Google Fonts, jsdelivr, unpkg)
+  // Fora do site, só as CDNs conhecidas passam pelo cache. O banco (Supabase)
+  // NUNCA: devolver uma leitura guardada fazia o jogo abrir com o progresso da
+  // visita anterior e gravar isso por cima do novo.
+  if (!CDN_HOSTS.includes(url.hostname)) return;
   event.respondWith(staleWhileRevalidate(request, RUNTIME_CACHE));
 });
