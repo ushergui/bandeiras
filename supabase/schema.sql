@@ -267,12 +267,13 @@ declare
   req_codes text[] := '{}';
   wild_i    int := 0;
 begin
+  if me is null then return jsonb_build_object('error','Entre na sua conta.'); end if;
   select * into tr from public.trades where id = p_trade for update;
   if not found then return jsonb_build_object('error','Troca não existe mais.'); end if;
   if tr.status <> 'aberta' then return jsonb_build_object('error','Essa troca já foi resolvida.'); end if;
 
   if tr.kind = 'direto' then
-    if tr.to_user <> me then return jsonb_build_object('error','Essa oferta não é pra você.'); end if;
+    if tr.to_user is distinct from me then return jsonb_build_object('error','Essa oferta não é pra você.'); end if;
   else
     if tr.from_user = me then return jsonb_build_object('error','Você não pode aceitar a própria oferta.'); end if;
   end if;
@@ -290,41 +291,36 @@ begin
     end if;
   end loop;
 
-  -- confere: quem ofertou ainda tem TUDO de `offer`; o aceitante tem os req_codes
-  for item in select * from jsonb_array_elements(tr.offer) loop
-    cod := item->>'codigo';
-    select * into s_rec from public.stickers where user_id = partner and codigo = cod;
-    if not found or jsonb_array_length(s_rec.pilha) < 1 then
-      return jsonb_build_object('error','Quem ofertou já não tem uma das figurinhas.');
-    end if;
-  end loop;
-  foreach cod in array req_codes loop
-    select * into s_rec from public.stickers where user_id = me and codigo = cod;
-    if not found or jsonb_array_length(s_rec.pilha) < 1 then
-      return jsonb_build_object('error','Você não tem "'||cod||'" repetida pra dar.');
-    end if;
-  end loop;
+  begin  -- tudo ou nada
+    -- move `offer`: partner -> me  (dá a cópia mais fraca de cada codigo)
+    for item in select * from jsonb_array_elements(tr.offer) loop
+      cod := item->>'codigo';
+      select * into s_rec from public.stickers where user_id = partner and codigo = cod for update;
+      give_rar := public._pilha_weakest(s_rec.pilha);
+      if give_rar is null then
+        raise exception 'Quem ofertou já não tem uma das figurinhas.' using errcode = 'DG001';
+      end if;
+      update public.stickers set pilha = public._pilha_remove_one(pilha, give_rar)
+        where user_id = partner and codigo = cod;
+      insert into public.stickers (user_id, codigo, pilha) values (me, cod, jsonb_build_array(give_rar))
+      on conflict (user_id, codigo) do update set pilha = public.stickers.pilha || jsonb_build_array(give_rar);
+    end loop;
 
-  -- move `offer`: partner -> me  (dá a cópia mais fraca de cada codigo)
-  for item in select * from jsonb_array_elements(tr.offer) loop
-    cod := item->>'codigo';
-    select * into s_rec from public.stickers where user_id = partner and codigo = cod for update;
-    give_rar := public._pilha_weakest(s_rec.pilha);
-    update public.stickers set pilha = public._pilha_remove_one(pilha, give_rar)
-      where user_id = partner and codigo = cod;
-    insert into public.stickers (user_id, codigo, pilha) values (me, cod, jsonb_build_array(give_rar))
-    on conflict (user_id, codigo) do update set pilha = public.stickers.pilha || jsonb_build_array(give_rar);
-  end loop;
-
-  -- move os req_codes: me -> partner
-  foreach cod in array req_codes loop
-    select * into s_rec from public.stickers where user_id = me and codigo = cod for update;
-    give_rar := public._pilha_weakest(s_rec.pilha);
-    update public.stickers set pilha = public._pilha_remove_one(pilha, give_rar)
-      where user_id = me and codigo = cod;
-    insert into public.stickers (user_id, codigo, pilha) values (partner, cod, jsonb_build_array(give_rar))
-    on conflict (user_id, codigo) do update set pilha = public.stickers.pilha || jsonb_build_array(give_rar);
-  end loop;
+    -- move os req_codes: me -> partner
+    foreach cod in array req_codes loop
+      select * into s_rec from public.stickers where user_id = me and codigo = cod for update;
+      give_rar := public._pilha_weakest(s_rec.pilha);
+      if give_rar is null then
+        raise exception 'Você não tem essa figurinha repetida pra dar.' using errcode = 'DG001';
+      end if;
+      update public.stickers set pilha = public._pilha_remove_one(pilha, give_rar)
+        where user_id = me and codigo = cod;
+      insert into public.stickers (user_id, codigo, pilha) values (partner, cod, jsonb_build_array(give_rar))
+      on conflict (user_id, codigo) do update set pilha = public.stickers.pilha || jsonb_build_array(give_rar);
+    end loop;
+  exception when sqlstate 'DG001' then
+    return jsonb_build_object('error', sqlerrm);
+  end;
 
   update public.trades set status = 'aceita', to_user = me,
     to_username = (select username from public.profiles where id = me),

@@ -17,19 +17,20 @@ alter table public.profiles
 create or replace function public.block_self_admin()
 returns trigger language plpgsql as $$
 begin
-  -- um usuário logado no jogo (auth.uid não nulo) nunca muda is_admin;
-  -- o SQL Editor (postgres, sem JWT) e o service_role passam livres.
-  if new.is_admin is distinct from old.is_admin
-     and auth.uid() is not null
-     and coalesce(auth.role(), '') <> 'service_role' then
-    new.is_admin := old.is_admin;
+  -- SQL Editor (sem login) e service_role passam livres
+  if auth.uid() is not null and coalesce(auth.role(), '') <> 'service_role' then
+    if tg_op = 'INSERT' then
+      new.is_admin := false;
+    elsif new.is_admin is distinct from old.is_admin then
+      new.is_admin := old.is_admin;
+    end if;
   end if;
   return new;
 end $$;
 
 drop trigger if exists t_profiles_no_self_admin on public.profiles;
 create trigger t_profiles_no_self_admin
-  before update on public.profiles
+  before insert or update on public.profiles
   for each row execute function public.block_self_admin();
 
 -- pronto. Agora rode o update acima com o seu usuário.

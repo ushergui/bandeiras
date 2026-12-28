@@ -83,7 +83,7 @@ declare d public.live_duels; me uuid := auth.uid();
 begin
   select * into d from public.live_duels where id = p_id for update;
   if not found then return jsonb_build_object('error','Duelo não existe.'); end if;
-  if d.host_user <> me then return jsonb_build_object('error','Só o anfitrião começa.'); end if;
+  if d.host_user is distinct from me then return jsonb_build_object('error','Só o anfitrião começa.'); end if;
   if d.guest_user is null then return jsonb_build_object('error','Ninguém entrou ainda.'); end if;
   if d.status not in ('aguardando','pronto') then
     return jsonb_build_object('ok', true, 'started_at', d.started_at, 'already', true);
@@ -136,11 +136,15 @@ declare d public.live_duels; me uuid := auth.uid();
 begin
   select * into d from public.live_duels where id = p_id for update;
   if not found then return jsonb_build_object('error','Duelo não existe.'); end if;
-  if me not in (d.host_user, coalesce(d.guest_user, me)) then
+  if me is null or (me is distinct from d.host_user and me is distinct from d.guest_user) then
     return jsonb_build_object('error','Esse duelo não é seu.');
   end if;
   if d.status = 'terminado' then
     return jsonb_build_object('ok', true, 'winner', d.winner);
+  end if;
+  if d.status <> 'jogando' then return jsonb_build_object('error','Esse duelo não começou.'); end if;
+  if (me = d.host_user and d.guest_done) or (me = d.guest_user and d.host_done) then
+    return jsonb_build_object('ok', true, 'opp_done', true);
   end if;
   update public.live_duels
      set status = 'terminado', resolved_at = now(), winner = me,

@@ -4,6 +4,8 @@
 --  Só troca funções e um gatilho.
 -- ===========================================================================
 
+begin;  -- se algo der erro, nada muda
+
 -- 1) ninguém vira dono do jogo sozinho: a trava só valia ao ALTERAR o perfil,
 --    não ao CRIAR
 create or replace function public.block_self_admin()
@@ -127,6 +129,23 @@ begin
    where id = p_id;
   return jsonb_build_object('ok', true, 'winner', me, 'wo', true);
 end $$;
+
+create or replace function public.start_live_duel(p_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare d public.live_duels; me uuid := auth.uid();
+begin
+  select * into d from public.live_duels where id = p_id for update;
+  if not found then return jsonb_build_object('error','Duelo não existe.'); end if;
+  if d.host_user is distinct from me then return jsonb_build_object('error','Só o anfitrião começa.'); end if;
+  if d.guest_user is null then return jsonb_build_object('error','Ninguém entrou ainda.'); end if;
+  if d.status not in ('aguardando','pronto') then
+    return jsonb_build_object('ok', true, 'started_at', d.started_at, 'already', true);
+  end if;
+  update public.live_duels set status = 'jogando', started_at = now() where id = p_id;
+  return jsonb_build_object('ok', true, 'started_at', now());
+end $$;
+
+commit;
 
 -- 4) conferência: quem é dono do jogo hoje? (deve aparecer só você)
 select username, is_admin from public.profiles where is_admin;
