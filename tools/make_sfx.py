@@ -216,7 +216,47 @@ def build():
     ], gap=0.006))
 
 
+def build_sala_tv():
+    """Sabotagens da sala da TV. Rodar so estes: python tools/make_sfx.py tv"""
+    np.random.seed(7)
+
+    def sino(freqs, dur, queda, vol):
+        t = np.arange(int(dur * SR)) / SR
+        return sum(np.sin(2 * np.pi * f * t) * np.exp(-t * queda * (1 + i * .4)) for i, f in enumerate(freqs)) * vol / len(freqs)
+
+    def estalo(dur, queda, vol):
+        t = np.arange(int(dur * SR)) / SR
+        r = np.random.uniform(-1, 1, len(t))
+        return np.diff(r, prepend=0) * np.exp(-t * queda) * vol
+
+    def soma(dur, *partes):  # partes = (inicio em s, som)
+        out = np.zeros(int(dur * SR))
+        for ini, som in partes:
+            i = int(ini * SR)
+            som = som[:len(out) - i]
+            out[i:i + len(som)] += som
+        return out
+
+    # martelo no gelo: pancada seca + tinido agudo
+    save("ice_hit", soma(0.22, (0, estalo(0.05, 110, .5)), (0, sino([190, 260], 0.12, 45, .8)),
+                         (0, sino([2650, 3900, 5300], 0.2, 32, .55))))
+    # gelo quebrando: pancada + cacos caindo
+    cacos = [(0.04 + 0.42 * (i / 16) ** 1.3, sino([np.random.uniform(2500, 7000), np.random.uniform(3000, 8000)], 0.13, 38,
+              .5 * (1 - i / 22))) for i in range(16)]
+    save("ice_break", soma(0.62, (0, estalo(0.16, 28, .55)), (0, sino([170, 240], 0.15, 35, .9)), *cacos))
+    # cartas embaralhando
+    save("shuffle", soma(0.24, *[(i * 0.03, estalo(0.028, 150, .25 + .05 * i)) for i in range(7)]))
+    # esfregar gosma: chiado grave que "molha"
+    t = np.arange(int(0.2 * SR)) / SR
+    fase = 2 * np.pi * np.cumsum(260 + 240 * np.sin(2 * np.pi * 6 * t) ** 2) / SR
+    save("goo", (np.sin(fase) * .35 + noise(0.2, .5, lp=900, a=.02, d=.05, r=.1)[:len(t)]) * np.sin(np.pi * t / t[-1]) * .7)
+
+
 if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["tv"]:
+        build_sala_tv()
+        sys.exit()
     print("Sintetizando SFX em", os.path.abspath(OUT))
     build()
     print("OK")

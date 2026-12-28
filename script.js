@@ -4284,10 +4284,12 @@ document.addEventListener('DOMContentLoaded', () => {
     //  celular: entrar na sala, responder, sabotar)
     // ═══════════════════════════════════════════════════════════════════
     let _kp = null;
-    const KP_POWER_LABEL = { borrao: 'um borrão 🖊️', embaralha: 'o embaralha 🔀', congela: 'o congela ❄️' };
+    const KP_POWER_LABEL = { borrao: 'gosma 👾', embaralha: 'o embaralha 🔀', congela: 'gelo ❄️' };
 
     function kpv(id) { // mostra uma sub-view do controle
         document.querySelectorAll('#kp-ctrl > .kpc-view').forEach(v => v.classList.toggle('hidden', v.id !== id));
+        if (id !== 'kpc-wait') kpCamOff();
+        kpEmoteBar();
     }
 
     // ---------- CONTROLE (celular) ----------
@@ -4357,15 +4359,119 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function kpEnterRoom() {
         _kp.phase = 'wait';
-        document.getElementById('kpc-me-av').textContent = _kp.avatar;
+        kpPaintFace();
         document.getElementById('kpc-me-name').textContent = _kp.name;
         document.getElementById('kpc-wait-msg').textContent = 'Você está na sala! Olhe para a TV.';
         document.getElementById('kpc-lead').hidden = true;
+        document.getElementById('kpc-lead-hint').hidden = true;
         kpJoinError('');
         showScreen('kpCtrl');
         kpv('kpc-wait');
         kpWakeLock();
     }
+
+    // ---------- bichinho, foto e reações ----------
+    // a foto fica neste aparelho e vai só pela sala; a TV guarda na memória da página
+    const BICHOS = window.DG_BICHOS;
+    let _cara = null, _camStream = null;
+    function kpFace() {
+        if (_cara) return _cara;
+        try { _cara = JSON.parse(localStorage.getItem('dg_cara')); } catch (e) {}
+        if (!_cara || !BICHOS.lista.includes(_cara.bicho)) _cara = { bicho: BICHOS.padrao(_kp ? _kp.name : ''), foto: null, v: Date.now() };
+        return _cara;
+    }
+    function kpSetFace(novo) {
+        _cara = { ...kpFace(), ...novo, v: Date.now() };
+        try { localStorage.setItem('dg_cara', JSON.stringify(_cara)); } catch (e) {}
+        kpPaintFace(); kpSendFace(true);
+    }
+    function kpSendFace(ja) {
+        if (!_kp || !_kp.room || (!ja && Date.now() - (_kp.caraEm || 0) < 2500)) return;
+        _kp.caraEm = Date.now();
+        const c = kpFace();
+        _kp.room.send('face', { pid: _kp.myPid, bicho: c.bicho, foto: c.foto, v: c.v });
+    }
+    function kpPaintFace() {
+        const c = kpFace();
+        document.getElementById('kpc-me-av').innerHTML = BICHOS.svg(c.bicho, c.foto);
+        const box = document.getElementById('kpc-bichos');
+        box.innerHTML = BICHOS.lista.map(b => `<button type="button" data-b="${b}" class="${b === c.bicho ? 'sel' : ''}" aria-label="${b}">${BICHOS.svg(b, c.foto)}</button>`).join('');
+        document.getElementById('kpc-foto').textContent = c.foto ? '📷 Trocar a foto' : '📷 Pôr meu rosto no bichinho';
+        document.getElementById('kpc-foto-x').hidden = !c.foto;
+    }
+    document.getElementById('kpc-bichos').addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (b) kpSetFace({ bicho: b.dataset.b });
+    });
+    document.getElementById('kpc-cara-btn').addEventListener('click', e => {
+        const p = document.getElementById('kpc-cara');
+        p.hidden = !p.hidden;
+        e.currentTarget.setAttribute('aria-expanded', !p.hidden);
+        e.currentTarget.textContent = p.hidden ? 'Mudar bichinho ou pôr meu rosto' : 'Pronto';
+        if (p.hidden) kpCamOff();
+    });
+    function kpCamOff() {
+        if (_camStream) _camStream.getTracks().forEach(t => t.stop());
+        _camStream = null;
+        document.getElementById('kpc-video').srcObject = null;
+        document.getElementById('kpc-cam').hidden = true;
+        document.getElementById('kpc-foto').hidden = false;
+    }
+    // recorta o quadrado do meio e reduz: cabe em poucos KB
+    function kpUsePhoto(src, w, h, espelho) {
+        const cv = document.createElement('canvas'), L = Math.min(w, h), N = 168;
+        cv.width = cv.height = N;
+        const g = cv.getContext('2d');
+        if (espelho) { g.translate(N, 0); g.scale(-1, 1); }
+        g.drawImage(src, (w - L) / 2, (h - L) / 2, L, L, 0, 0, N, N);
+        const foto = cv.toDataURL('image/jpeg', .72);
+        if (BICHOS.fotoOk(foto)) kpSetFace({ foto }); else showToast('Não consegui usar essa foto. Tente outra.', 'info');
+    }
+    document.getElementById('kpc-foto').addEventListener('click', async () => {
+        const sala = _kp;
+        try {
+            const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 } }, audio: false });
+            if (_kp !== sala || !sala || sala.phase !== 'wait') { s.getTracks().forEach(t => t.stop()); return; } // a partida começou
+            kpCamOff();
+            _camStream = s;
+            const v = document.getElementById('kpc-video');
+            v.srcObject = s; v.play().catch(() => {});
+            document.getElementById('kpc-cam').hidden = false;
+            document.getElementById('kpc-foto').hidden = true;
+        } catch (e) { document.getElementById('kpc-foto-arq').click(); } // sem câmera ao vivo: foto do aparelho
+    });
+    document.getElementById('kpc-cam-ok').addEventListener('click', () => {
+        const v = document.getElementById('kpc-video');
+        if (!v.videoWidth) return;
+        kpUsePhoto(v, v.videoWidth, v.videoHeight, true);
+        kpCamOff();
+    });
+    document.getElementById('kpc-foto-arq').addEventListener('change', e => {
+        const arq = e.target.files[0]; e.target.value = '';
+        if (!arq) return;
+        const url = URL.createObjectURL(arq), img = new Image();
+        img.onload = () => { kpUsePhoto(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(url); };
+        img.onerror = () => { URL.revokeObjectURL(url); showToast('Não consegui abrir essa foto.', 'info'); };
+        img.src = url;
+    });
+    document.getElementById('kpc-foto-x').addEventListener('click', () => kpSetFace({ foto: null }));
+
+    const kpEmotes = document.getElementById('kpc-emotes');
+    kpEmotes.innerHTML = BICHOS.EMOTES.map((e, i) => `<button type="button" data-e="${i}">${e}</button>`).join('');
+    kpEmotes.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b || !_kp || Date.now() - (_kp.emoteEm || 0) < 700) return;
+        _kp.emoteEm = Date.now();
+        _kp.room.send('emote', { pid: _kp.myPid, e: +b.dataset.e });
+        b.classList.remove('foi'); void b.offsetWidth; b.classList.add('foi');
+    });
+    // reagir só quando não atrapalha: nunca com a pergunta aberta
+    function kpEmoteBar() {
+        kpEmotes.hidden = !_kp || ['join', 'semtv', 'sabotage'].includes(_kp.phase);
+        // com a pergunta aberta só guarda o lugar, para as opções não pularem depois
+        kpEmotes.classList.toggle('espera', !!_kp && _kp.phase === 'question' && !_kp.answered);
+    }
+
     // tela bloqueada derruba a conexão: mantém acesa enquanto estiver na sala
     async function kpWakeLock() {
         const sala = _kp;
@@ -4397,6 +4503,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.SFX) window.SFX.play('tap');
         el.dispatchEvent(new Event('change'));
     }));
+    document.getElementById('kpc-other').addEventListener('click', () => { if (_kp) _kp.room.send('room', { pid: _kp.myPid }); });
     ['kpc-start', 'kpc-again'].forEach(id => document.getElementById(id).addEventListener('click', () => {
         if (_kp) _kp.room.send('go', { pid: _kp.myPid });
     }));
@@ -4404,16 +4511,41 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('kpc-done-leave').addEventListener('click', () => kpLeave(true));
     document.getElementById('kpc-sab-skip').addEventListener('click', () => kpCastSabotage(null, null));
 
-    function renderKpCtrlPlayers(list) {
+    function renderKpCtrlPlayers(list, leader) {
+        const mando = leader === _kp.myPid;
         const box = document.getElementById('kpc-players');
-        if (box) box.innerHTML = list.map(p => `<span class="kpc-pchip">${esc(p.avatar || '🙂')} ${esc(p.name)}</span>`).join('');
+        box.innerHTML = list.map(p => {
+            const dentro = `<i class="kpc-mini">${BICHOS.svg(p.bicho || BICHOS.padrao(p.pid))}</i> ${esc(p.name)}${p.pid === leader ? ' 👑' : ''}`;
+            return mando && p.pid !== _kp.myPid
+                ? `<button type="button" class="kpc-pchip" data-pid="${esc(p.pid)}" data-nome="${esc(p.name)}">${dentro}</button>`
+                : `<span class="kpc-pchip">${dentro}</span>`;
+        }).join('');
+        document.getElementById('kpc-lead-hint').hidden = !(mando && list.length > 1);
+        // dois toques, para ninguém perder a liderança sem querer
+        box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+            if (b.classList.contains('certeza')) { _kp.room.send('lead', { pid: _kp.myPid, to: b.dataset.pid }); return; }
+            b.classList.add('certeza');
+            b.textContent = `Passar 👑 para ${b.dataset.nome}?`;
+        }));
+    }
+    // fim da partida: quem manda escolhe; os outros sabem quem é
+    function kpEndButtons(leader, players) {
+        const mando = leader === _kp.myPid, chefe = (players || []).find(x => x.pid === leader);
+        document.getElementById('kpc-again').hidden = !mando;
+        document.getElementById('kpc-other').hidden = !mando;
+        const prox = document.getElementById('kpc-next');
+        prox.hidden = mando || !chefe;
+        prox.textContent = chefe ? `${chefe.name} 👑 escolhe a próxima partida.` : '';
     }
 
     function kpCtrlMsg(ev, p) {
         if (!_kp) return;
         if (_kp.phase === 'join') return;
-        if (ev !== 'gameover' && ev !== 'lobby') document.getElementById('kpc-again').hidden = true;
+        if (ev !== 'gameover' && ev !== 'lobby') ['kpc-again', 'kpc-other', 'kpc-next'].forEach(id => { document.getElementById(id).hidden = true; });
         if (ev === 'lobby') {
+            // a TV ainda não tem o meu bichinho (acabei de entrar, ou ela recarregou)
+            const eu = (p.players || []).find(x => x.pid === _kp.myPid);
+            if (eu && eu.cara !== undefined && eu.cara !== kpFace().v) kpSendFace();
             if (p.phase === 'lobby' && _kp.phase !== 'wait') kpEnterRoom(); // "Jogar de novo"
             if (p.phase === 'podio') { // recarregou no pódio, ou quem mandava saiu
                 if (_kp.phase === 'wait') {
@@ -4421,10 +4553,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     kpv('kpc-done');
                     document.getElementById('kpc-done-msg').textContent = 'A partida acabou. O placar está na TV.';
                 }
-                document.getElementById('kpc-again').hidden = p.leader !== _kp.myPid;
+                kpEndButtons(p.leader, p.players);
             }
             if (_kp.phase !== 'wait') return;
-            renderKpCtrlPlayers(p.players || []);
+            renderKpCtrlPlayers(p.players || [], p.phase === 'lobby' ? p.leader : null);
             const mando = p.phase === 'lobby' && p.leader === _kp.myPid;
             document.getElementById('kpc-lead').hidden = !mando;
             const chefe = (p.players || []).find(x => x.pid === p.leader);
@@ -4440,6 +4572,9 @@ document.addEventListener('DOMContentLoaded', () => {
             _kp.phase = 'playing';
             document.getElementById('kpc-lead').hidden = true;
             document.getElementById('kpc-wait-msg').textContent = 'Começou! Preparado? 🔥';
+            document.getElementById('kpc-done-msg').textContent = 'Começou! Preparado? 🔥';
+            document.getElementById('kpc-lead-hint').hidden = true;
+            kpCamOff();
         } else if (ev === 'question') {
             kpCtrlQuestion(p);
         } else if (ev === 'reveal') {
@@ -4478,7 +4613,7 @@ document.addEventListener('DOMContentLoaded', () => {
         wrap.innerHTML = p.opts.map(o => o.img
             ? `<button class="kpc-opt" data-k="${esc(o.k)}"><img src="${esc(o.img)}" alt=""></button>`
             : `<button class="kpc-opt kpc-opt-text" data-k="${esc(o.k)}">${esc(o.label)}</button>`).join('');
-        wrap.querySelectorAll('.kpc-opt').forEach(b => b.addEventListener('click', () => kpAnswer(b.dataset.k)));
+        wrap.querySelectorAll('.kpc-opt').forEach(b => b.addEventListener('click', () => { if (kpLivre(b)) kpAnswer(b.dataset.k); }));
         // opções com bandeira: o tempo conta de quando todas apareceram
         wrap.querySelectorAll('img').forEach(i => i.addEventListener('load', () => {
             if (_kp && _kp.qual === qual && !_kp.answered) _kp.qStart = performance.now();
@@ -4495,45 +4630,181 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('kpc-feedback').textContent = 'Resposta enviada ✓ — olhe para a TV';
         if (window.SFX) window.SFX.play('tap');
         _kp.room.send('answer', { pid: _kp.myPid, choice: k, round: _kp.round, ms: Math.round(performance.now() - _kp.qStart) });
-        clearInterval(_kp.sabIntetval);
+        kpStopShuffle();
+        kpEmoteBar();
+    }
+
+    // ---------- sabotagens ----------
+    const KP_GELO = 3;        // marteladas por bloco
+    const KP_ESFREGA = 2.6;   // quanto esfregar: larguras da opção
+    const kpNow = () => performance.now();
+    // o toque que quebra o gelo ou limpa a gosma não pode valer como resposta
+    function kpLivre(b) {
+        if (b._tapouCoberta) { b._tapouCoberta = false; return false; }
+        return !b.classList.contains('coberta') && kpNow() >= (b._livreEm || 0);
+    }
+    function kpDescobre(b) {
+        b.classList.remove('coberta');
+        b._livreEm = kpNow() + 350;
+        const c = b.querySelector('.kpc-capa');
+        if (c) { c.classList.add('saiu'); setTimeout(() => c.remove(), 350); }
+    }
+    function kpStopShuffle() {
+        if (_kp && _kp.sabIntetval) { clearInterval(_kp.sabIntetval); _kp.sabIntetval = null; }
+    }
+    // troca letras de lugar (vogais primeiro), sem mexer na 1ª de cada palavra:
+    // nome curto muda pouco, nome comprido muda mais
+    function kpBaralhaNome(nome) {
+        const vogal = c => /[aeiouáàâãéêíóôõúü]/i.test(c), letra = c => /[a-zà-ÿ]/i.test(c);
+        const cs = [...nome], total = cs.filter(letra).length, trocas = total <= 6 ? 1 : total <= 11 ? 2 : 3;
+        const pares = [];
+        for (let i = 1; i < cs.length; i++) {
+            if (!letra(cs[i]) || !letra(cs[i - 1])) continue; // 1ª letra da palavra fica
+            for (let j = i + 1; j <= i + 4 && j < cs.length && letra(cs[j]); j++) { // só letras vizinhas: dá para ler
+                const v = (vogal(cs[i]) ? 1 : 0) + (vogal(cs[j]) ? 1 : 0);
+                // vogal com vogal; vogal com consoante só se estiverem coladas
+                if (cs[i].toLowerCase() !== cs[j].toLowerCase() && (v === 2 || (v === 1 && j === i + 1))) pares.push([i, j, v]);
+            }
+        }
+        pares.sort(() => Math.random() - .5).sort((a, b) => b[2] - a[2]);
+        const usadas = new Set();
+        let feitas = 0;
+        for (const [i, j] of pares) {
+            if (feitas === trocas) break;
+            if (usadas.has(i) || usadas.has(j)) continue;
+            usadas.add(i); usadas.add(j);
+            [cs[i], cs[j]] = [cs[j], cs[i]]; feitas++;
+        }
+        return cs.join('');
     }
 
     function kpApplySabotage(power) {
-        const wrap = document.getElementById('kpc-options');
-        const ov = document.getElementById('kpc-sab-overlay');
-        ov.className = 'kpc-sab-overlay hidden'; ov.innerHTML = '';
-        wrap.classList.remove('sab-blur');
-        if (_kp.sabIntetval) { clearInterval(_kp.sabIntetval); _kp.sabIntetval = null; }
+        const wrap = document.getElementById('kpc-options'), dica = document.getElementById('kpc-q');
+        kpStopShuffle();
+        wrap.onpointerdown = wrap.onpointermove = wrap.onpointerup = wrap.onpointercancel = null;
         if (!power) return;
-        if (window.SFX) window.SFX.play('wrong');
-        if (power === 'borrao') {
-            ov.className = 'kpc-sab-overlay';
-            ov.innerHTML = Array.from({ length: 4 }, () => {
-                const x = 5 + Math.random() * 60, y = 5 + Math.random() * 60, s = 60 + Math.random() * 90;
-                return `<span class="kpc-blob" style="left:${x}%;top:${y}%;width:${s}px;height:${s}px"></span>`;
-            }).join('') + '<span class="kpc-sab-tag">🖊️ te borraram!</span>';
-        } else if (power === 'congela') {
-            ov.className = 'kpc-sab-overlay';
-            ov.innerHTML = '<span class="kpc-sab-tag big">❄️ CONGELADO</span>';
-            wrap.querySelectorAll('.kpc-opt').forEach(b => b.disabled = true);
-            setTimeout(() => {
-                if (!_kp || _kp.answered) return;
-                ov.className = 'kpc-sab-overlay hidden';
-                wrap.querySelectorAll('.kpc-opt').forEach(b => b.disabled = false);
-            }, 4200);
-        } else if (power === 'embaralha') {
-            ov.className = 'kpc-sab-overlay'; ov.innerHTML = '<span class="kpc-sab-tag">🔀 embaralhando!</span>';
+        const opts = [...wrap.querySelectorAll('.kpc-opt')];
+        if (navigator.vibrate) navigator.vibrate(120);
+
+        if (power === 'embaralha') {
+            if (window.SFX) SFX.play('shuffle');
+            if (!opts[0].querySelector('img')) {
+                dica.textContent = '🔀 Bagunçaram as letras!';
+                opts.forEach(b => { b.dataset.certo = b.textContent; b.textContent = kpBaralhaNome(b.textContent); });
+                return;
+            }
+            dica.textContent = '🔀 Embaralhando! Seja rápido';
+            // bandeiras trocam de lugar a cada meio segundo; responde ao encostar,
+            // porque a opção pode mudar de lugar antes de soltar o dedo
+            let ordem = opts.map((_, i) => i);
+            opts.forEach((b, i) => { b.style.order = i; b.onpointerdown = () => kpAnswer(b.dataset.k); });
             _kp.sabIntetval = setInterval(() => {
-                if (!_kp || _kp.answered) { clearInterval(_kp.sabIntetval); _kp.sabIntetval = null; return; }
-                const kids = [...wrap.children];
-                wrap.appendChild(kids[Math.floor(Math.random() * kids.length)]);
-            }, 1200);
+                const antes = ordem.join();
+                do ordem = ordem.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]); while (ordem.join() === antes);
+                opts.forEach((b, i) => { b.style.order = ordem[i]; });
+                if (window.SFX) SFX.play('shuffle');
+            }, 500);
+            return;
         }
+
+        const gelo = power === 'congela';
+        dica.textContent = gelo ? '❄️ Quebre o gelo: 3 batidas em cada' : '👾 Esfregue o dedo para limpar a gosma';
+        opts.forEach(b => {
+            b.classList.add('coberta'); b.dataset.nosfx = '';
+            if (gelo) {
+                b.insertAdjacentHTML('beforeend', '<span class="kpc-capa kpc-gelo"></span>');
+                b._batidas = 0;
+            } else {
+                const cv = document.createElement('canvas');
+                cv.className = 'kpc-capa kpc-gosma';
+                b.appendChild(cv);
+                kpPintaGosma(cv);
+                b._esfregou = 0;
+            }
+        });
+
+        if (gelo) {
+            wrap.onpointerdown = e => {
+                const b = e.target.closest('.kpc-opt');
+                if (!b || _kp.answered) return;
+                b._tapouCoberta = b.classList.contains('coberta');
+                if (b._tapouCoberta) kpMartela(b, e.clientX, e.clientY);
+            };
+            // teclado: Enter também bate
+            opts.forEach(b => b.addEventListener('click', e => { if (e.detail === 0 && b.classList.contains('coberta')) kpMartela(b); }, true));
+            return;
+        }
+
+        // gosma: conta o quanto o dedo andou em cima de cada opção
+        let ult = null, somEm = 0;
+        wrap.classList.add('esfrega');
+        wrap.onpointerdown = e => {
+            const b = e.target.closest('.kpc-opt');
+            if (b) b._tapouCoberta = b.classList.contains('coberta');
+            ult = { x: e.clientX, y: e.clientY };
+        };
+        wrap.onpointerup = wrap.onpointercancel = () => { ult = null; };
+        wrap.onpointermove = e => {
+            if (!ult || _kp.answered) return;
+            const el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest('.kpc-opt.coberta');
+            const de = ult, d = Math.hypot(e.clientX - de.x, e.clientY - de.y);
+            if (d < 3) return;
+            ult = { x: e.clientX, y: e.clientY };
+            if (!b) return;
+            const r = b.getBoundingClientRect(), cv = b.querySelector('.kpc-gosma');
+            b._esfregou += Math.min(d, r.width);
+            const g = cv.getContext('2d'), z = cv.width / r.width;
+            g.globalCompositeOperation = 'destination-out';
+            g.globalAlpha = .4; g.lineCap = 'round'; g.lineWidth = 34 * z;
+            g.beginPath(); g.moveTo((de.x - r.left) * z, (de.y - r.top) * z); g.lineTo((e.clientX - r.left) * z, (e.clientY - r.top) * z); g.stroke();
+            if (kpNow() - somEm > 170) { somEm = kpNow(); if (window.SFX) SFX.play('goo'); }
+            if (b._esfregou >= r.width * KP_ESFREGA) { kpDescobre(b); if (window.SFX) SFX.play('sticker_paste'); }
+        };
+    }
+    function kpMartela(b, x, y) {
+        b._batidas++;
+        const c = b.querySelector('.kpc-gelo'), fim = b._batidas >= KP_GELO;
+        if (window.SFX) SFX.play(fim ? 'ice_break' : 'ice_hit');
+        if (navigator.vibrate) navigator.vibrate(fim ? 60 : 25);
+        const r = b.getBoundingClientRect(), px = x ? x - r.left : r.width / 2, py = y ? y - r.top : r.height / 2;
+        b.insertAdjacentHTML('beforeend', Array.from({ length: fim ? 10 : 5 }, () => {
+            const a = Math.random() * 6.28, d = 30 + Math.random() * 50;
+            return `<i class="kpc-caco" style="left:${px}px;top:${py}px;--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d)}px"></i>`;
+        }).join(''));
+        const cacos = [...b.querySelectorAll('.kpc-caco')];
+        setTimeout(() => cacos.forEach(i => i.remove()), 450);
+        if (fim) kpDescobre(b);
+        else { c.classList.add('q' + b._batidas); c.classList.remove('treme'); void c.offsetWidth; c.classList.add('treme'); }
+    }
+    function kpPintaGosma(cv) {
+        const w = cv.width = cv.offsetWidth || 160, h = cv.height = cv.offsetHeight || 120, g = cv.getContext('2d');
+        g.fillStyle = '#65a30d'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 16; i++) {
+            const x = Math.random() * w, y = Math.random() * h, s = 8 + Math.random() * 22;
+            g.fillStyle = ['#4d7c0f', '#84cc16', '#a3e635'][i % 3];
+            g.beginPath(); g.ellipse(x, y, s, s * .75, Math.random() * 3, 0, 6.3); g.fill();
+            g.fillStyle = 'rgba(255,255,255,.55)';
+            g.beginPath(); g.ellipse(x - s * .3, y - s * .3, s * .2, s * .12, -.6, 0, 6.3); g.fill();
+        }
+    }
+    // acabou a pergunta: tudo volta a aparecer
+    function kpEndSabotage() {
+        kpStopShuffle();
+        const wrap = document.getElementById('kpc-options');
+        wrap.classList.remove('esfrega');
+        wrap.onpointerdown = wrap.onpointermove = wrap.onpointerup = wrap.onpointercancel = null;
+        wrap.querySelectorAll('.kpc-opt').forEach(b => {
+            if (b.classList.contains('coberta')) kpDescobre(b);
+            if (b.dataset.certo) b.textContent = b.dataset.certo;
+        });
     }
 
     function kpCtrlReveal(p) {
         const r = (p.results || []).find(x => x.pid === _kp.myPid);
-        if (_kp.sabIntetval) { clearInterval(_kp.sabIntetval); _kp.sabIntetval = null; }
+        kpEndSabotage();
+        document.getElementById('kpc-q').textContent = 'Olhe para a TV 📺';
+        if (_kp.phase === 'question') _kp.phase = 'playing';
+        kpEmoteBar();
         document.querySelectorAll('#kpc-options .kpc-opt').forEach(b => {
             b.disabled = true;
             b.classList.toggle('kpc-right', b.dataset.k === p.correct);
@@ -4577,7 +4848,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const me = (p.rank || []).find(x => x.pid === _kp.myPid);
         const place = me && me.score > 0 ? me.place : null;
         kpv('kpc-done');
-        document.getElementById('kpc-again').hidden = p.leader !== _kp.myPid;
+        kpEndButtons(p.leader, p.rank);
         const msg = document.getElementById('kpc-done-msg');
         if (place === 1) msg.textContent = `🥇 Você ganhou! ${me.score} pontos`;
         else if (place) msg.textContent = `${['🥈', '🥉'][place - 2] || '👏'} ${place}º lugar com ${me.score} pontos`;
@@ -4599,7 +4870,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function kpCleanup() {
         if (_kp) {
-            clearInterval(_kp.sabIntetval);
+            kpEndSabotage(); kpCamOff();
             clearTimeout(_kp.tvTimer);
             if (_kp.wake) _kp.wake.release().catch(() => {});
             try { _kp.room && _kp.room.leave(); } catch (e) {}

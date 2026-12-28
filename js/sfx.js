@@ -34,6 +34,11 @@ window.SFX = (function () {
     achievement: 'sfx/achievement.mp3',
     trade: 'sfx/trade.mp3',
     card_match: 'ui/card_match.mp3',
+    // ---- sabotagens da sala da TV ----
+    ice_hit: 'sfx/ice_hit.mp3',
+    ice_break: 'sfx/ice_break.mp3',
+    shuffle: 'sfx/shuffle.mp3',
+    goo: 'sfx/goo.mp3',
   };
 
   const VOL = {
@@ -43,6 +48,7 @@ window.SFX = (function () {
     victory: 0.65, defeat: 0.55, coin: 0.55, pack_tear: 0.6,
     reveal_common: 0.5, reveal_rare: 0.6, reveal_legend: 0.7,
     sticker_paste: 0.5, achievement: 0.65, trade: 0.55, error_soft: 0.4,
+    ice_hit: 0.8, ice_break: 0.8, shuffle: 0.5, goo: 1,
   };
 
   // sons "bruscos" silenciados no modo calmo

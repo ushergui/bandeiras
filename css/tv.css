@@ -47,8 +47,70 @@ button[disabled] { background: #1e3050; color: #a9b8ce; }
 #quem .ficha { font-size: 1.3rem; padding: .3rem 1rem; }
 #quem.muitos .ficha { font-size: 1rem; margin: .2rem; }
 
-#placar { width: 60%; margin: 3vh auto; }
-.linha { overflow: hidden; padding: .7rem 1.4rem; margin-bottom: .6rem; border-radius: .8rem; background: #1a2840; font-size: 1.7rem; font-weight: bold; text-align: left; }
-.linha b { float: right; color: #4ade80; }
+.cara { display: inline-block; width: 1.9em; height: 1.9em; margin: -.35em 0; vertical-align: middle; font-style: normal; }
+.bicho { display: block; width: 100%; height: 100%; }
+
+/* corrida (placar entre as rodadas): só transform se move, para não pesar na TV */
+#placar { width: 88%; margin: 3vh auto; position: relative; }
+.linha { position: relative; height: 10.5vh; margin-bottom: 1.4vh; border-radius: 1rem; background: #1a2840; font-size: 1.6rem; font-weight: bold; line-height: 10.5vh; text-align: left; }
 .linha.lider { background: #5a4310; }
-#t-placar.muitos .linha { font-size: 1.25rem; padding: .35rem 1.2rem; margin-bottom: .35rem; }
+.pos, .nome, .pontos, .linha em { position: absolute; top: 0; white-space: nowrap; }
+.pos { left: 1rem; width: 3rem; text-align: center; font-size: 1.9rem; }
+.nome { left: 4.6rem; width: 19%; overflow: hidden; text-overflow: ellipsis; }
+.pontos { right: 1.2rem; color: #4ade80; font-size: 1.9rem; }
+.linha em { right: 6.2rem; font-style: normal; font-size: 1.2rem; color: #fbbf24; opacity: 0; }
+.pista { position: absolute; left: 28%; right: 11.5rem; top: 0; height: 100%; border-right: .3rem dashed #64748b; }
+.rastro { position: absolute; left: 0; top: 34%; width: 100%; height: 32%; border-radius: 1rem; background: #2563eb; transform-origin: left; }
+.lider .rastro { background: #f59e0b; }
+.corredor { position: absolute; left: 0; top: 0; width: 10.5vh; height: 10.5vh; line-height: 1; }
+.corredor .cara { width: 100%; height: 100%; margin: 0; }
+.anda .linha, .anda .corredor, .anda .rastro { transition: transform 1s cubic-bezier(.3, 1.2, .5, 1); }
+.anda .rastro { transition-timing-function: ease-out; }
+.anda .linha em { opacity: 1; transition: opacity .3s; }
+.poucos .linha { height: 18vh; line-height: 18vh; margin-bottom: 2.5vh; }
+.poucos .corredor { width: 18vh; height: 18vh; }
+.poucos .nome { font-size: 2rem; }
+.muitos .linha { height: 5.4vh; line-height: 5.4vh; margin-bottom: .7vh; font-size: 1.15rem; border-radius: .6rem; }
+.muitos .pos, .muitos .pontos { font-size: 1.25rem; }
+.muitos .linha em { font-size: 1rem; }
+.muitos .corredor { width: 5.4vh; height: 5.4vh; }
+
+/* pódio */
+#placar.podio { height: 66vh; margin: 6vh auto 0; white-space: nowrap; }
+.degrau { display: inline-block; vertical-align: bottom; width: 26%; margin: 0 .5%; white-space: normal; -webkit-animation: sobe .7s ease-out both; animation: sobe .7s ease-out both; }
+.d3 { -webkit-animation-delay: .1s; animation-delay: .1s; }
+.d2 { -webkit-animation-delay: .6s; animation-delay: .6s; }
+.d1 { -webkit-animation-delay: 1.1s; animation-delay: 1.1s; }
+.bloco { border-radius: 1rem 1rem 0 0; font-size: 1.9rem; font-weight: bold; padding-top: 1.2vh; background: #92622f; height: 10vh; }
+.bloco span { font-size: 2.2rem; margin-right: .6rem; vertical-align: middle; }
+.d2 .bloco { background: #64748b; height: 16vh; }
+.d1 .bloco { background: #d97706; height: 23vh; }
+.topo-p { position: relative; }
+.topo-p .cara { width: 17vh; height: 17vh; margin: 0; }
+.d1 .topo-p .cara { width: 22vh; height: 22vh; }
+.campeao .cara { -webkit-animation: danca 1s ease-in-out 1.9s infinite; animation: danca 1s ease-in-out 1.9s infinite; }
+.coroa { position: absolute; left: 0; right: 0; top: -5.5vh; font-size: 6vh; line-height: 1; z-index: 1; }
+.nome-p { font-size: 1.6rem; font-weight: bold; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resto { margin-top: 1vh; white-space: normal; }
+.resto .ficha { font-size: 1rem; margin: .15rem; padding: .2rem .7rem; }
+#fim button { margin-top: 0; font-size: 1.5rem; padding: .5rem 1.6rem; }
+#outro { background: #1e3050; color: #f1f5f9; }
+@-webkit-keyframes sobe { from { -webkit-transform: translateY(60vh); opacity: 0; } to { -webkit-transform: none; opacity: 1; } }
+@keyframes sobe { from { transform: translateY(60vh); opacity: 0; } to { transform: none; opacity: 1; } }
+@-webkit-keyframes danca { 0%, 100% { -webkit-transform: rotate(-7deg); } 50% { -webkit-transform: rotate(7deg) translateY(-1.5vh); } }
+@keyframes danca { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg) translateY(-1.5vh); } }
+
+#confete { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+#confete i { position: absolute; top: -4vh; width: 1.1vw; height: 1.8vh; -webkit-animation: cai 3s linear 3 both; animation: cai 3s linear 3 both; }
+@-webkit-keyframes cai { from { -webkit-transform: translateY(0) rotate(0); } to { -webkit-transform: translateY(108vh) rotate(640deg); } }
+@keyframes cai { from { transform: translateY(0) rotate(0); } to { transform: translateY(108vh) rotate(640deg); } }
+
+/* reações dos celulares, pelas laterais */
+#emotes { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.emote { position: absolute; bottom: 6vh; text-align: center; -webkit-animation: voa 2.7s ease-out both; animation: voa 2.7s ease-out both; }
+.emote span { display: block; font-size: 8vh; line-height: 1.2; }
+.emote .cara { width: 8vh; height: 8vh; margin: 0; }
+@-webkit-keyframes voa { 0% { -webkit-transform: translateY(8vh) scale(.4); opacity: 0; } 15% { -webkit-transform: translateY(0) scale(1.15); opacity: 1; } 75% { opacity: 1; } 100% { -webkit-transform: translateY(-60vh) scale(1); opacity: 0; } }
+@keyframes voa { 0% { transform: translateY(8vh) scale(.4); opacity: 0; } 15% { transform: translateY(0) scale(1.15); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-60vh) scale(1); opacity: 0; } }
+
+#som { position: absolute; z-index: 8; left: 2vw; bottom: 1.5vh; margin: 0; font-size: 1.1rem; padding: .35rem 1rem; background: #ef4444; color: #fff; }

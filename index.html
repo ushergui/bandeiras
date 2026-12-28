@@ -19,7 +19,7 @@
 
     <link rel="stylesheet" href="style.css?v=20260909d">
     <link rel="stylesheet" href="css/app-shell.css?v=20260912a">
-    <link rel="stylesheet" href="css/screens.css?v=20261228h">
+    <link rel="stylesheet" href="css/screens.css?v=20261228n">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="countries.js?v=20261228b"></script>
@@ -27,7 +27,8 @@
     <script src="figurinhas_data.js?v=20260909d"></script>
     <script src="curiosities.js?v=20260909d"></script>
     <script src="curiosities_br.js?v=20260909d"></script>
-    <script src="js/sfx.js?v=20260909d"></script>
+    <script src="js/sfx.js?v=20261228n"></script>
+    <script src="js/bichos.js?v=20261228n"></script>
     <script src="js/config.js?v=20260909d"></script>
     <script src="js/vendor/supabase.min.js?v=20260909d"></script>
 </head>
@@ -772,6 +773,19 @@
             <div id="kpc-wait" class="kpc-view">
                 <span class="kpc-av" id="kpc-me-av">🌍</span>
                 <b class="kpc-me-name" id="kpc-me-name">você</b>
+                <button id="kpc-cara-btn" class="link-btn" type="button" aria-expanded="false">Mudar bichinho ou pôr meu rosto</button>
+                <div id="kpc-cara" class="kpc-cara" hidden>
+                    <div id="kpc-bichos" class="kpc-bichos"></div>
+                    <div id="kpc-cam" class="kpc-cam" hidden>
+                        <div class="kpc-furo"><video id="kpc-video" playsinline muted autoplay></video></div>
+                        <p>Encaixe o rosto no círculo</p>
+                        <button id="kpc-cam-ok" class="btn-primary" type="button">Tirar foto</button>
+                    </div>
+                    <button id="kpc-foto" class="kpc-foto" type="button">📷 Pôr meu rosto no bichinho</button>
+                    <button id="kpc-foto-x" class="link-btn" type="button" hidden>Tirar minha foto</button>
+                    <small>A foto fica neste celular e aparece na TV da sala. Não é salva na sua conta.</small>
+                    <input type="file" id="kpc-foto-arq" accept="image/*" capture="user" hidden>
+                </div>
                 <p id="kpc-wait-msg">Você está na sala! Olhe para a TV.</p>
                 <div id="kpc-lead" class="kpc-lead" hidden>
                     <p class="kpc-lead-t">Qual jogo?</p>
@@ -798,13 +812,13 @@
                     <button id="kpc-start" class="btn-primary">Começar</button>
                 </div>
                 <div class="kpc-players" id="kpc-players"></div>
+                <p class="kpc-sab-hint" id="kpc-lead-hint" hidden>Toque em um nome para passar a liderança 👑</p>
                 <button id="kpc-leave" class="link-btn">Sair da sala</button>
             </div>
 
             <div id="kpc-answer" class="kpc-view hidden">
                 <p class="kpc-q" id="kpc-q">A pergunta está na TV</p>
                 <div id="kpc-options" class="kpc-options"></div>
-                <div id="kpc-sab-overlay" class="kpc-sab-overlay hidden"></div>
                 <p class="kpc-feedback" id="kpc-feedback"></p>
             </div>
 
@@ -813,9 +827,9 @@
                 <p class="kpc-sab-hint">Escolhe quem atrapalhar na próxima:</p>
                 <div id="kpc-sab-targets" class="kpc-sab-targets"></div>
                 <div id="kpc-sab-powers" class="kpc-sab-powers">
-                    <button data-power="borrao">🖊️<span>Borrão</span></button>
+                    <button data-power="borrao">👾<span>Gosma</span></button>
                     <button data-power="embaralha">🔀<span>Embaralha</span></button>
-                    <button data-power="congela">❄️<span>Congela</span></button>
+                    <button data-power="congela">❄️<span>Gelo</span></button>
                 </div>
                 <button id="kpc-sab-skip" class="link-btn">Passar essa vez</button>
             </div>
@@ -823,8 +837,12 @@
             <div id="kpc-done" class="kpc-view hidden">
                 <p id="kpc-done-msg">…</p>
                 <button id="kpc-again" class="btn-primary" hidden>Jogar de novo</button>
+                <button id="kpc-other" class="kpc-foto" hidden>Escolher outro jogo</button>
+                <p class="kpc-sab-hint" id="kpc-next" hidden></p>
                 <button id="kpc-done-leave" class="link-btn">Sair</button>
             </div>
+
+            <div id="kpc-emotes" class="kpc-emotes" aria-label="Mandar reação para a TV"></div>
         </div>
 
     </div>
@@ -1016,7 +1034,7 @@
     </div>
 
     <script src="js/vendor/gsap.min.js?v=20260911a"></script>
-    <script src="script.js?v=20261228h"></script>
+    <script src="script.js?v=20261228n"></script>
     <script src="js/data-online.js?v=20261228c"></script>
 </body>
 

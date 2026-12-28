@@ -2738,7 +2738,7 @@
   background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); font-weight: 700; font-size: .8rem;
 }
 .kpc-lead { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; max-width: 380px; }
-.kpc-lead[hidden], #kpc-again[hidden], #auth-tv[hidden] { display: none; }
+.kpc-lead[hidden], #kpc-again[hidden], #kpc-other[hidden], #auth-tv[hidden], .kp-ctrl [hidden] { display: none !important; }
 .kpc-lead label { flex: 1 1 40%; display: flex; flex-direction: column; gap: 3px; font-size: .8rem; color: var(--text-muted); font-weight: 800; text-align: left; }
 .kpc-lead-t { flex: 1 1 100%; margin: 4px 0 0; font-weight: 900; color: #fff; }
 .kpc-modes { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; }
@@ -2764,7 +2764,8 @@
 .kp-ctrl { min-height: 70vh; display: flex; flex-direction: column; }
 .kpc-view { flex: 1; display: flex; flex-direction: column; }
 #kpc-wait { align-items: center; justify-content: center; text-align: center; gap: 10px; }
-.kpc-av { font-size: 3rem; }
+.kpc-av { width: 104px; height: 104px; }
+.bicho { display: block; width: 100%; height: 100%; }
 .kpc-me-name { font-size: 1.3rem; color: #fff; }
 .kpc-players { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 8px 0; }
 #kpc-answer { gap: 12px; position: relative; }
@@ -2777,11 +2778,6 @@
 .kpc-opt.picked { border-color: #60a5fa; background: rgba(96,165,250,.2); }
 .kpc-opt.kpc-right { border-color: #4ade80; background: rgba(74,222,128,.18); }
 .kpc-feedback { text-align: center; font-weight: 800; min-height: 22px; }
-.kpc-sab-overlay { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
-.kpc-sab-overlay.hidden { display: none; }
-.kpc-blob { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #0b1220, #05070d 70%); box-shadow: 0 0 24px 8px rgba(5,7,13,.9); }
-.kpc-sab-tag { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.8); color: #f472b6; font-weight: 900; padding: 4px 12px; border-radius: 999px; font-size: .8rem; }
-.kpc-sab-tag.big { top: 50%; transform: translate(-50%,-50%); font-size: 1.6rem; color: #93c5fd; background: rgba(7,12,22,.75); padding: 14px 22px; }
 #kpc-sabotage { align-items: center; text-align: center; gap: 10px; }
 #kpc-sabotage h3 { font-size: 1.3rem; }
 .kpc-sab-hint { color: var(--text-muted); font-size: .85rem; }
@@ -2797,6 +2793,52 @@
 .kp-join .auth-field input { width: 100%; padding: 12px 14px; border-radius: 10px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: 1rem; }
 #kpj-code { text-transform: uppercase; letter-spacing: .3em; font-weight: 900; font-size: 1.4rem; text-align: center; }
 .kp-join .btn-primary { margin-top: 2px; }
+
+/* bichinho, foto, reações */
+.kpc-cara { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 380px; padding: 14px; border-radius: 16px; background: #14233a; }
+.kpc-cara small { color: var(--text-muted); font-size: .8rem; line-height: 1.4; }
+.kpc-bichos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; }
+.kpc-bichos button { padding: 4px; border-radius: 14px; border: 2px solid transparent; background: rgba(255,255,255,.06); cursor: pointer; }
+.kpc-bichos button.sel { border-color: #fbbf24; background: #3a2f12; }
+.kpc-foto { min-height: 48px; width: 100%; max-width: 340px; padding: 10px 16px; border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: transparent; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.kpc-cam { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.kpc-cam p { margin: 0; font-weight: 800; color: #fff; }
+.kpc-furo { width: 190px; height: 190px; border-radius: 50%; overflow: hidden; border: 4px solid #fbbf24; background: #000; }
+.kpc-furo video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.kpc-mini { display: inline-block; width: 24px; height: 24px; }
+button.kpc-pchip { min-height: 44px; color: #fff; font-family: inherit; cursor: pointer; }
+.kpc-pchip.certeza { background: #fbbf24; color: #0f1b2d; }
+.kpc-emotes { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; width: 100%; max-width: 420px; margin: 8px auto 0; }
+#kpc-done .btn-primary { width: 100%; max-width: 340px; min-height: 52px; }
+.kpc-emotes.espera { visibility: hidden; }
+.kpc-emotes button { min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: rgba(255,255,255,.07); font-size: 1.45rem; cursor: pointer; }
+.kpc-emotes button.foi { animation: kpcPula .45s ease-out; }
+@keyframes kpcPula { 40% { transform: translateY(-16px) scale(1.35); } }
+
+/* sabotagens: cada opção tem a sua capa */
+.kpc-opt { position: relative; overflow: hidden; }
+.kpc-capa { position: absolute; top: -2px; left: -2px; width: calc(100% + 4px); height: calc(100% + 4px); transition: transform .3s, opacity .3s; }
+.kpc-capa.saiu { opacity: 0; transform: scale(1.15); pointer-events: none; }
+.kpc-options.esfrega { touch-action: none; user-select: none; -webkit-user-select: none; }
+.kpc-opt.coberta { touch-action: manipulation; }
+.esfrega .kpc-opt { touch-action: none; }
+.kpc-gelo {
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255,255,255,.75) 31% 36%, transparent 37% 42%, rgba(255,255,255,.5) 43% 45%, transparent 46%),
+    linear-gradient(160deg, #e0f2fe, #7dd3fc 45%, #38bdf8);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 50%, 0 25%, 0 10%, 0 5%);
+}
+/* cada batida leva um pedaço; o que sobra continua tapando */
+.kpc-gelo.q1 { clip-path: polygon(14% 9%, 48% 3%, 88% 13%, 97% 46%, 85% 90%, 47% 97%, 10% 86%, 4% 42%); }
+.kpc-gelo.q2 { clip-path: polygon(29% 26%, 50% 16%, 70% 25%, 79% 51%, 69% 74%, 49% 83%, 29% 73%, 21% 48%); }
+.kpc-gelo.q1, .kpc-gelo.q2 { background-image:
+    linear-gradient(62deg, transparent 49%, #0369a1 49.5% 50.5%, transparent 51%),
+    linear-gradient(140deg, transparent 57%, #0369a1 57.5% 58.5%, transparent 59%),
+    linear-gradient(160deg, #e0f2fe, #7dd3fc 45%, #38bdf8); }
+.kpc-gelo.treme { animation: kpcTreme .18s linear; }
+@keyframes kpcTreme { 25% { transform: translate(-4px, 2px); } 75% { transform: translate(4px, -2px); } }
+.kpc-caco { position: absolute; width: 11px; height: 11px; margin: -5px; background: #bae6fd; clip-path: polygon(50% 0, 100% 80%, 15% 100%); pointer-events: none; animation: kpcCaco .45s ease-out both; }
+@keyframes kpcCaco { to { transform: translate(var(--x), var(--y)) rotate(200deg); opacity: 0; } }
 
 /* 34C ajustes: bandeiras sem nome = maiores; respiros */
 .kpc-opt img { max-width: 100%; width: 100%; }
