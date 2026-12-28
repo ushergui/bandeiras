@@ -50,9 +50,15 @@
   const lkey = (k) => `dgo_${uid}_${k}`;
   function lget(k) { try { return JSON.parse(localStorage.getItem(lkey(k))); } catch (e) { return null; } }
   function lset(k, v) { try { localStorage.setItem(lkey(k), JSON.stringify(v)); } catch (e) {} }
+  // tabelas cujo estado é confiável (veio do servidor ou de um espelho salvo).
+  // Só elas são espelhadas: gravar o valor vazio de uma tabela que nunca
+  // carregou faria o próximo acesso tratá-lo como progresso de verdade.
+  const MIRROR_KEY = { country_progress: 'progress', stickers: 'stickers', packs: 'packs',
+    journey: 'journey', achievements: 'achievements', daily_progress: 'daily' };
+  const known = new Set();
+  const allKnown = () => Object.keys(MIRROR_KEY).every((t) => known.has(t));
   function mirror() {
-    lset('progress', st.progress); lset('stickers', st.stickers); lset('packs', st.packs);
-    lset('journey', st.journey); lset('achievements', st.achievements); lset('daily', st.daily);
+    for (const [t, k] of Object.entries(MIRROR_KEY)) if (known.has(t)) lset(k, st[k]);
   }
   function loadMirror() {
     st.progress = lget('progress') || {};
@@ -61,12 +67,14 @@
     st.journey = lget('journey') || 1;
     st.achievements = lget('achievements') || [];
     st.daily = lget('daily') || {};
+    known.clear();
+    for (const [t, k] of Object.entries(MIRROR_KEY)) if (lget(k) !== null) known.add(t);
   }
 
   // ---------- fila de sincronização ----------
   const qkey = () => `dgo_syncq_${uid}`;
   function qLoad() { try { return JSON.parse(localStorage.getItem(qkey())) || []; } catch (e) { return []; } }
-  function qSave(a) { try { localStorage.setItem(qkey(), JSON.stringify(a)); } catch (e) {} }
+  function qSave(a) { try { localStorage.setItem(qkey(), JSON.stringify(a)); return true; } catch (e) { return false; } }
   function pkStr(table, row) {
     if (table === 'country_progress') return row.user_id + '|' + row.code;
     if (table === 'stickers') return row.user_id + '|' + row.codigo;
@@ -79,7 +87,7 @@
     const p = pkStr(table, row);
     const i = q.findIndex((x) => x.table === table && pkStr(x.table, x.row) === p);
     if (i >= 0) q[i] = { table, row }; else q.push({ table, row });
-    qSave(q);
+    return qSave(q);
   }
   // O Supabase tem uma janela de ~1s em que uma leitura (de outra conexão) ainda
   // vê o valor ANTIGO logo depois de uma escrita. Guardamos quais tabelas foram
@@ -91,38 +99,53 @@
   const wroteRecently = (t) => (Date.now() - (recentWrites[t] || 0)) < RECENT_WRITE_MS;
 
   let flushing = false;
+  // um envio de cada vez: cada chamada entra no fim da mesma corrente
+  let sending = Promise.resolve();
+  function sendQueue() {
+    sending = sending.then(drainQueue).catch((e) => console.warn('[sync]', e));
+    return sending;
+  }
+  async function drainQueue() {
+    const who = uid, refused = new Set();
+    while (online && who && uid === who) {
+      const item = qLoad().find((x) => !refused.has(JSON.stringify(x)));
+      if (!item) return;
+      const sent = JSON.stringify(item);
+      const { error, status } = await sb.from(item.table).upsert(item.row);
+      if (uid !== who) return;
+      if (error) {
+        console.warn('[sync]', item.table, error.message);
+        if (!status || status >= 500) return; // sem rede/servidor fora: tenta depois
+        refused.add(sent); // linha recusada fica na fila, mas não trava as outras
+        continue;
+      }
+      wroteNow(item.table);
+      // relê a fila: pode ter entrado coisa nova enquanto enviava
+      const q = qLoad();
+      const i = q.findIndex((x) => JSON.stringify(x) === sent);
+      if (i >= 0) { q.splice(i, 1); qSave(q); }
+    }
+  }
   async function flush() {
     if (flushing || !online || !uid) return;
     flushing = true;
     try {
-      let q = qLoad();
-      while (q.length) {
-        const { table, row } = q[0];
-        const { error } = await sb.from(table).upsert(row);
-        if (error) { console.warn('[sync]', table, error.message); break; }
-        wroteNow(table);
-        q.shift(); qSave(q);
-      }
+      await sendQueue();
       if (!qLoad().length) { await new Promise((r) => setTimeout(r, 1200)); await pullAll(); }
     } finally { flushing = false; }
   }
 
-  // ---------- escrita (estado + mirror + push/fila) ----------
-  async function put(table, row) {
-    row.user_id = uid;
+  // ---------- escrita (estado + mirror + fila) ----------
+  // entra na fila ANTES de enviar e só sai quando o servidor confirma: se o app
+  // for fechado no meio, o envio acontece no próximo acesso.
+  async function put(table, ...rows) {
+    rows.forEach((row) => { row.user_id = uid; });
+    const notQueued = rows.filter((row) => !enqueue(table, row)); // armazenamento cheio
     mirror();
     wroteNow(table);
-    if (online) {
-      const { error } = await sb.from(table).upsert(row);
-      if (error) enqueue(table, row);
-      // reforca a janela quando o upsert confirma -- numa rede lenta o envio
-      // pode passar dos 4s marcados la em cima, e um pullAll (reconectou,
-      // voltou de segundo plano) que caisse bem nesse intervalo sobrescrevia
-      // o pacote/bonus recem-ganho com a foto antiga do servidor.
-      else wroteNow(table);
-    } else {
-      enqueue(table, row);
-    }
+    if (!online) return;
+    for (const row of notQueued) await sb.from(table).upsert(row);
+    await sendQueue();
   }
 
   // ---------- pull inicial ----------
@@ -132,33 +155,58 @@
     nextReview: r.next_review_at ? Date.parse(r.next_review_at) : undefined,
     avgMs: r.avg_ms || undefined, hist: r.hist || [],
   });
+  // a API devolve no máximo 1000 linhas por consulta e o álbum tem mais que
+  // isso -- busca em páginas. Qualquer página com erro invalida a tabela toda.
+  const PAGE = 500;
+  async function selectAll(table, columns, orderBy) {
+    const all = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await sb.from(table).select(columns).eq('user_id', uid)
+        .order(orderBy).range(from, from + PAGE - 1);
+      if (error) return { data: null, error };
+      all.push(...data);
+      if (data.length < PAGE) return { data: all, error: null };
+    }
+  }
   async function pullAll() {
     if (!online || !uid) return;
+    const startedAt = Date.now();
     try {
       const [pr, stk, pk, jr, ac, dp] = await Promise.all([
-        sb.from('country_progress').select('*').eq('user_id', uid),
-        sb.from('stickers').select('*').eq('user_id', uid),
+        selectAll('country_progress', '*', 'code'),
+        selectAll('stickers', '*', 'codigo'),
         sb.from('packs').select('*').eq('user_id', uid).maybeSingle(),
         sb.from('journey').select('*').eq('user_id', uid).maybeSingle(),
-        sb.from('achievements').select('key').eq('user_id', uid),
+        selectAll('achievements', 'key', 'key'),
         sb.from('daily_progress').select('*').eq('user_id', uid).gte('day', todayKey()),
       ]);
-      // não adota o retrato do servidor pra tabelas que acabamos de escrever
-      // (a leitura pode estar ~1s atrasada e apagaria o progresso recém-feito)
-      if (!wroteRecently('country_progress')) {
+      // só adota o retrato do servidor se a leitura deu certo (erro NÃO é o
+      // mesmo que "vazio": tratar como vazio apagava o progresso), se não há
+      // escrita esperando na fila e se não acabamos de escrever na tabela (a
+      // leitura pode estar ~1s atrasada).
+      const queued = new Set(qLoad().map((x) => x.table));
+      const canAdopt = (table, res) => {
+        if (res.error) console.warn('[pullAll]', table, res.error.message);
+        // escrita feita depois que este download começou: o retrato já é velho
+        const adopt = !res.error && !queued.has(table) && !wroteRecently(table)
+          && (recentWrites[table] || 0) < startedAt;
+        if (adopt) known.add(table);
+        return adopt;
+      };
+      if (canAdopt('country_progress', pr)) {
         st.progress = {};
         (pr.data || []).forEach((r) => { st.progress[r.code] = mapProg(r); });
       }
-      if (!wroteRecently('stickers')) {
+      if (canAdopt('stickers', stk)) {
         st.stickers = (stk.data || []).map((r) => ({ codigo: r.codigo, colada: r.colada, pilha: r.pilha || [] }));
       }
-      if (!wroteRecently('packs') && pk.data) {
+      if (canAdopt('packs', pk) && pk.data) {
         st.packs = { count: pk.data.count, last_daily_at: pk.data.last_daily_at,
           streak_count: pk.data.streak_count, streak_last: pk.data.streak_last };
       }
-      if (!wroteRecently('journey')) st.journey = jr.data ? jr.data.level : 1;
-      if (!wroteRecently('achievements')) st.achievements = (ac.data || []).map((r) => r.key);
-      if (!wroteRecently('daily_progress')) {
+      if (canAdopt('journey', jr)) st.journey = jr.data ? jr.data.level : 1;
+      if (canAdopt('achievements', ac)) st.achievements = (ac.data || []).map((r) => r.key);
+      if (canAdopt('daily_progress', dp)) {
         st.daily = {};
         (dp.data || []).forEach((r) => {
           st.daily[r.day] = { day: r.day, acertos: r.acertos, masteredToday: r.mastered,
@@ -193,8 +241,9 @@
     }
     if (!uname) uname = fallbackName;
     try { localStorage.setItem('dgo_lastuser', JSON.stringify({ name: uname, avatar: uavatar })); } catch (e) {}
+    // primeiro envia o que foi feito sem internet, só depois baixa
+    if (online) await sendQueue();
     await pullAll();
-    await flush();
   }
 
   sb.auth.getSession().then(async ({ data }) => {
@@ -230,11 +279,12 @@
     async getProgress() { return JSON.parse(JSON.stringify(st.progress)); },
     async saveProgress(_name, data) {
       // upsert só o que mudou (data é uma cópia; st.progress é o canônico)
+      const rows = [];
       for (const code of Object.keys(data || {})) {
         const a = data[code], b = st.progress[code];
         if (b && JSON.stringify(a) === JSON.stringify(b)) continue;
         st.progress[code] = JSON.parse(JSON.stringify(a));
-        await put('country_progress', {
+        rows.push({
           code,
           acertos: a.acertos | 0, erros: a.erros | 0, streak: a.streak | 0,
           ease: a.ease || 2.3, mastery: a.mastery | 0,
@@ -243,17 +293,20 @@
           avg_ms: a.avgMs || null, hist: a.hist || [],
         });
       }
+      if (rows.length) await put('country_progress', ...rows);
     },
 
     async getStickers() { return JSON.parse(JSON.stringify(st.stickers)); },
     async saveStickers(_name, arr) {
       const byCode = {}; st.stickers.forEach((s) => (byCode[s.codigo] = s));
       st.stickers = JSON.parse(JSON.stringify(arr || []));
+      const rows = [];
       for (const s of st.stickers) {
         const old = byCode[s.codigo];
         if (old && old.colada === s.colada && JSON.stringify(old.pilha) === JSON.stringify(s.pilha)) continue;
-        await put('stickers', { codigo: s.codigo, colada: s.colada || null, pilha: s.pilha || [] });
+        rows.push({ codigo: s.codigo, colada: s.colada || null, pilha: s.pilha || [] });
       }
+      if (rows.length) await put('stickers', ...rows);
     },
 
     async getPacks() { return { count: st.packs.count, last_daily_at: st.packs.last_daily_at }; },
@@ -298,19 +351,8 @@
     async getAchievements() { return st.achievements.slice(); },
     async addAchievement(key) {
       if (st.achievements.includes(key)) return;
-      st.achievements.push(key); mirror();
-      // faltava isso: sem marcar a escrita, o pullAll() (dispara ao reconectar/
-      // voltar de segundo plano) sempre considerava "achievements" livre pra
-      // sobrescrever com a foto antiga do servidor -- se isso acontecesse antes
-      // do insert abaixo terminar, a conquista "sumia" localmente e disparava
-      // de novo (modal + pacote repetidos) na proxima rodada.
-      wroteNow('achievements');
-      if (online) {
-        const { error } = await sb.from('achievements').insert({ user_id: uid, key });
-        if (error) enqueue('achievements', { user_id: uid, key });
-        else wroteNow('achievements'); // reforca a janela ja com o insert confirmado
-      }
-      else enqueue('achievements', { user_id: uid, key });
+      st.achievements.push(key);
+      await put('achievements', { key });
     },
 
     async getRanking() {
@@ -335,6 +377,11 @@
   window.Auth = {
     onReady: () => ready,
     isOnline: () => online,
+    // o progresso deste usuário está carregado? (tenta baixar de novo se não)
+    async ensureLoaded() {
+      if (uid && !allKnown()) await pullAll();
+      return !!uid && allKnown();
+    },
     currentName: () => uname,
     currentUid: () => uid,
 

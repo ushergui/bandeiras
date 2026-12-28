@@ -556,6 +556,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- PERFIL / SESSÃO ---
 
     async function selectProfile(name, avatar) {
+        // aparelho sem cópia local e download falhou: não entra com tudo zerado,
+        // senão o jogo gravaria esse zero por cima do progresso no servidor
+        if (window.DG_ONLINE && !(await Auth.ensureLoaded())) {
+            showScreen('profile');
+            showAuthError('Não consegui carregar seu progresso. Confira a internet e toque em Entrar de novo.');
+            return;
+        }
         currentUser = name;
         localStorage.setItem('currentUser', name);
         if (avatar) localStorage.setItem('detetive_avatar', avatar);
