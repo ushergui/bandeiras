@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="style.css?v=20260909d">
     <link rel="stylesheet" href="css/app-shell.css?v=20260912a">
     <link rel="stylesheet" href="css/screens.css?v=20261229a">
-    <link rel="stylesheet" href="css/papel.css?v=20261229e">
+    <link rel="stylesheet" href="css/papel.css?v=20261229f">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="countries.js?v=20261228b"></script>
@@ -30,8 +30,8 @@
     <script src="curiosities_br.js?v=20260909d"></script>
     <script src="js/sfx.js?v=20261228n"></script>
     <script src="js/bichos.js?v=20261229a"></script>
-    <script src="js/arte.js?v=20261229e"></script>
-    <script src="js/pinta.js?v=20261229e"></script>
+    <script src="js/arte.js?v=20261229f"></script>
+    <script src="js/pinta.js?v=20261229f"></script>
     <script src="js/config.js?v=20260909d"></script>
     <script src="js/vendor/supabase.min.js?v=20260909d"></script>
 </head>
@@ -777,6 +777,11 @@
             <div id="kpc-wait" class="kpc-view">
                 <button type="button" class="kpc-av" id="kpc-me-av" aria-label="Pular na TV"></button>
                 <b class="kpc-me-name" id="kpc-me-name">você</b>
+                <button id="kpc-nome-btn" class="kp-link" type="button">Mudar meu nome</button>
+                <form id="kpc-nome" class="kpc-nome" hidden>
+                    <input type="text" id="kpc-nome-in" maxlength="14" autocomplete="off" aria-label="Seu nome na TV">
+                    <button type="submit" class="botao-manga">Usar</button>
+                </form>
                 <p class="kpc-dica">Toque no seu bichinho para ele pular na TV</p>
                 <button id="kpc-cara-btn" class="kp-link" type="button" aria-expanded="false">Mudar bichinho ou pôr meu rosto</button>
                 <div id="kpc-cara" class="kpc-cara bloco-creme fita" hidden>
@@ -796,12 +801,16 @@
                     <h3 class="kpc-lead-t kp-letras" data-letras="Qual jogo?"></h3>
                     <input type="hidden" id="kpc-mode" value="Misturada">
                     <div class="kpc-modes" id="kpc-modes">
-                        <button type="button" class="botao-creme" data-mode="Misturada"><span data-fig="dado"></span><b>Misturada</b><small>Um jogo diferente por rodada: pintar, desenhar, cabo de guerra…</small></button>
+                        <button type="button" class="botao-creme" data-mode="Misturada"><span data-fig="dado"></span><b>Misturada</b><small>Um jogo diferente por rodada: pintar, desenhar, forca, cabo de guerra…</small></button>
                         <button type="button" class="botao-creme" data-mode="NomePorBandeira"><span data-fig="bandeira"></span><b>De que país é a bandeira?</b><small>Bandeira na TV, nomes no celular</small></button>
                         <button type="button" class="botao-creme" data-mode="BandeiraPorPais"><span data-fig="lupa"></span><b>Qual é a bandeira?</b><small>Nome na TV, bandeiras no celular</small></button>
                         <button type="button" class="botao-creme" data-mode="Mapa"><span data-fig="mapa"></span><b>De que país é o formato?</b><small>Mapa na TV, nomes no celular</small></button>
                         <button type="button" class="botao-creme" data-mode="PaisPorCapital"><span data-fig="predio"></span><b>Capitais</b><small>Capital na TV, países no celular</small></button>
                         <button type="button" class="botao-creme" data-mode="ContinentePorPais"><span data-fig="globo"></span><b>Continentes</b><small>País na TV, continentes no celular</small></button>
+                    </div>
+                    <div id="kpc-jogos" class="kpc-jogos" hidden>
+                        <button type="button" id="kpc-jogos-btn" class="kp-link" aria-expanded="false"></button>
+                        <div id="kpc-jogos-lista" class="kpc-jogos-lista" hidden></div>
                     </div>
                     <label>Nível
                         <select id="kpc-diff"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
@@ -852,7 +861,7 @@
                 <div id="kpc-sab-targets" class="kpc-sab-targets"></div>
                 <div id="kpc-sab-powers" class="kpc-sab-powers">
                     <button class="botao-creme" data-power="borrao"><i data-fig="gosma"></i>Gosma</button>
-                    <button class="botao-creme" data-power="embaralha"><i data-fig="embaralha"></i>Embaralha</button>
+                    <button class="botao-creme" data-power="sabonete"><i data-fig="sabonete"></i>Sabonete</button>
                     <button class="botao-creme" data-power="congela"><i data-fig="gelo"></i>Gelo</button>
                 </div>
                 <button id="kpc-sab-skip" class="kp-link">Passar essa vez</button>
@@ -1061,8 +1070,8 @@
     </div>
 
     <script src="js/vendor/gsap.min.js?v=20260911a"></script>
-    <script src="script.js?v=20261229e"></script>
-    <script src="js/data-online.js?v=20261229e"></script>
+    <script src="script.js?v=20261229f"></script>
+    <script src="js/data-online.js?v=20261229f"></script>
 </body>
 
 </html>

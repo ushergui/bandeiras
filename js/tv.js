@@ -17,19 +17,19 @@
     Mapa: 'Olhe o contorno e descubra o país!', PaisPorCapital: 'De qual país é esta capital?', ContinentePorPais: 'Em qual continente fica o país?'
   };
   // jogos que só aparecem na Misturada
-  var NOMES = { Pedacos: 'Bandeira aos poucos', Pintar: 'Pinte a bandeira', Cabo: 'Cabo de guerra', Desenho: 'Desenhe e adivinhem', TudoNada: 'Tudo ou nada' };
+  var NOMES = { Pedacos: 'Bandeira aos poucos', Pintar: 'Pinte a bandeira', Cabo: 'Cabo de guerra', Desenho: 'Desenhe e adivinhem', Forca: 'Forca', TudoNada: 'Tudo ou nada' };
   var COMO_MIX = {
     Misturada: 'Cada rodada é um jogo diferente. No final, tudo ou nada!',
     Pedacos: 'A bandeira aparece aos poucos. Quem descobre antes ganha mais!', Pintar: 'Pinte de memória no celular. Cada parte certa vale pontos!',
-    Cabo: 'Toque na bandeira do seu time, o mais rápido que der!', Desenho: 'Um desenha a bandeira, os outros descobrem o país!',
+    Cabo: 'Toque na bandeira do seu time, o mais rápido que der!', Desenho: 'Um desenha a bandeira, os outros descobrem o país!', Forca: 'Cada um na sua vez: escolha uma letra ou arrisque o país!',
     TudoNada: 'Última pergunta: aposte seus pontos. Acertou, ganha. Errou, perde!'
   };
-  var QUIZ = ['NomePorBandeira', 'BandeiraPorPais', 'Mapa', 'PaisPorCapital', 'ContinentePorPais'], NOVOS = ['Pedacos', 'Pintar', 'Cabo', 'Desenho'];
-  var TEMPO = { Pedacos: 14, Pintar: 30, Cabo: 15, Desenho: 60 }, APOSTA_MS = 15000, k0;
+  var QUIZ = ['NomePorBandeira', 'BandeiraPorPais', 'Mapa', 'PaisPorCapital', 'ContinentePorPais'], NOVOS = ['Pedacos', 'Pintar', 'Cabo', 'Desenho', 'Forca'];
+  var TEMPO = { Pedacos: 14, Pintar: 30, Cabo: 15, Desenho: 60, Forca: 15 }, APOSTA_MS = 15000, k0;
   for (k0 in COMO_MIX) COMO[k0] = COMO_MIX[k0];
   for (k0 in MODOS) NOMES[k0] = MODOS[k0];
   var P = window.DG_PINTA;
-  var PODERES = { borrao: 'gosma', embaralha: 'embaralha', congela: 'gelo' }; // desenhos em js/arte.js
+  var PODERES = { borrao: 'gosma', sabonete: 'sabonete', congela: 'gelo' }; // desenhos em js/arte.js
   var A = window.DG_ARTE;
   var B = window.DG_BICHOS, MAX_TELA = 12;
   var SEM_CONTORNO = ['mh', 'fm', 'tv', 'ug'];     // sem desenho em assets/shapes
@@ -39,7 +39,8 @@
   var PONTOS = 100, RAPIDEZ = 50;
   var FOLGA_MS = 400, ATRASO_MAX = 1500; // resposta a caminho / o quanto a internet pode atrasar
 
-  var cfg = { mode: 'Misturada', difficulty: 2, rounds: 10, secs: 10, sab: false };
+  // jogos = o que pode ser sorteado na Misturada; final = Tudo ou nada no fim
+  var cfg = { mode: 'Misturada', difficulty: 2, rounds: 10, secs: 10, sab: false, jogos: NOVOS.concat(QUIZ), final: true };
   var jogadores = {}, ordem = 0, fase = 'sala', partida = '', rodada = 0;
   var perguntas = [], atual = null, enviada = null, respostas = {}, jogadas = {}, sabotados = {}, usados = {};
   var t0 = 0, relogio = null, espera = null, vazio = null, chefe = null, codigo, corTela = 'petroleo';
@@ -71,6 +72,7 @@
   function mostra(id) {
     ['t-carregando', 't-sala', 't-cartela', 't-jogo', 't-placar'].forEach(function (t) { $(t).className = 'tela' + (t === id ? '' : ' some'); });
   }
+  var avisou = null;
   function depois(fn, ms) { clearTimeout(espera); espera = setTimeout(fn, ms); }
   function conta(ms, fim) { // barra de tempo
     clearInterval(relogio); t0 = Date.now();
@@ -79,6 +81,7 @@
       $('tempo').style.transform = 'translateX(' + ((1 - falta / ms) * 100).toFixed(1) + '%)'; // o avião voa até o destino
       var sg = String(Math.ceil(falta / 1000));
       if ($('segundos').textContent !== sg) { $('segundos').textContent = sg; $('segundos').className = falta <= 3000 ? 'pouco' : ''; }
+      if (fase === 'pergunta' && atual.jogo === 'Desenho' && avisou !== atual && falta < 10000) { avisou = atual; narra('ultimos'); }
       if (!falta) { clearInterval(relogio); fim(); }
     }, 100);
   }
@@ -122,7 +125,14 @@
     if (canal === 'voz' && tag) tag.pause();
     if (tocando[canal]) { try { tocando[canal].stop(); } catch (e) {} tocando[canal] = null; }
   }
-  function toca(canal, src, vol) {
+  // voz mais alta que os efeitos, com um limitador para não estourar
+  var limite = null;
+  function saida(canal) {
+    if (canal !== 'voz' || !ctx.createDynamicsCompressor) return ctx.destination;
+    if (!limite) { limite = ctx.createDynamicsCompressor(); limite.connect(ctx.destination); }
+    return limite;
+  }
+  function toca(canal, src, vol, comecou, acabou) {
     para(canal);
     if (!ctx) { tocaTag(canal, src, vol); return; }
     var meu = pedido[canal], quando = Date.now();
@@ -130,22 +140,31 @@
       // barrado: não enfileira, senão tudo tocaria junto quando o som fosse liberado
       if (meu !== pedido[canal] || Date.now() - quando > 3000 || !ctx || barrado()) return;
       var n = ctx.createBufferSource(), g = ctx.createGain();
-      n.buffer = buf; g.gain.value = vol; n.connect(g); g.connect(ctx.destination);
+      n.buffer = buf; g.gain.value = canal === 'efeito' && tocando.voz ? vol * 0.35 : vol; n.connect(g); g.connect(saida(canal));
       tocando[canal] = n; n.start(0);
+      n.onended = function () { if (tocando[canal] === n) tocando[canal] = null; if (acabou && meu === pedido[canal]) acabou(); };
+      if (comecou) comecou(buf.duration * 1000);
     });
   }
   function tocaTag(canal, src, vol) {
     try {
       if (!tag) tag = new Audio();
       if (canal !== 'voz' && tag.src && !tag.paused && !tag.ended) return; // a voz tem preferência
-      tag.src = '/assets/audio/' + src; tag.volume = vol;
+      tag.src = '/assets/audio/' + src; tag.volume = Math.min(1, vol);
       var p = tag.play();
       if (p && p.then) p.then(function () { avisaSom(false); }, function (e) { if (e && e.name === 'NotAllowedError') avisaSom(true); });
     } catch (e) {}
   }
   function som(nome, vol) { toca('efeito', 'effects/' + nome + '.mp3', vol || 0.6); }
   function arquivo(pasta, nome) { return pasta + '/' + encodeURIComponent(nome.toLowerCase().replace(/ /g, '_').replace(/\./g, '')) + '.mp3'; }
-  function fala(pasta, nome) { toca('voz', arquivo(pasta, nome), 1); }
+  function fala(pasta, nome) { toca('voz', arquivo(pasta, nome), 2.4); }
+  // narração da competição (tools/gerar_tv_audios.py): só regra, clima e placar, nunca a resposta
+  var VARIAS = { comeco: 2, tem: 3, nao: 3, virada: 2, ninguem: 2, todos: 2, fim: 2 }, ultimaVez = {};
+  function narra(n, comecou, acabou) {
+    var k = VARIAS[n];
+    if (k) { ultimaVez[n] = ((ultimaVez[n] === undefined ? Math.floor(Math.random() * k) : ultimaVez[n]) + 1) % k; n += ultimaVez[n] + 1; } // reveza as frases
+    toca('voz', 'tv/' + n + '.mp3', 1, comecou, acabou);
+  }
   // sem ctx.state, o jeito de saber se o som anda é ver o relógio dele andar
   function confereRelogio(vez) {
     var antes = ctx.currentTime;
@@ -176,7 +195,10 @@
     else if (atual.modo === 'PaisPorCapital') fala('capitais', c.capital);
     else if (atual.modo === 'ContinentePorPais') fala('continente_do_pais', c.nome);
     else if (atual.jogo === 'Pintar') fala('nomes_paises', c.nome);
-    else para('voz');
+    else {
+      var q = { NomePorBandeira: 'q_bandeira', Mapa: 'q_mapa', Pedacos: 'q_pedacos', Desenho: 'q_desenho', Cabo: 'q_cabo', Forca: 'q_forca' }[atual.tudo ? atual.modo : atual.jogo];
+      if (q && (rodada === 1 || cfg.mode === 'Misturada')) narra(q); else para('voz'); // no modo de um jogo só, não repete toda rodada
+    }
     if (ctx && atual.modo !== 'ContinentePorPais') baixa(arquivo('nomes_paises', c.nome)); // já deixa pronto para a resposta
   }
 
@@ -259,7 +281,7 @@
     // entrou ou voltou no meio: recebe a pergunta que está na tela
     if (fase === 'pergunta') {
       if (esp().chegouGente) esp().chegouGente();
-      if (chegou) envia('question', enviada);
+      if (chegou) { envia('question', enviada); if (esp().turno) envia('forca', enviada.forca); }
       if (fase === 'pergunta') { pintaRespostas(); todosResponderam(); }
     }
     if (fase === 'aposta') { if (chegou) mandaAposta(); pintaRespostas(); todosApostaram(); }
@@ -281,7 +303,7 @@
       respostas[p.pid] = { choice: p.choice, ms: tempoJusto(p.ms) };
       pintaRespostas(); todosResponderam();
     } else if (ev === 'palpite') { palpite(j, p);
-    } else if (ev === 'pintura' || ev === 'puxa' || ev === 'traco') {
+    } else if (ev === 'pintura' || ev === 'puxa' || ev === 'traco' || ev === 'letra') {
       // só vale para a rodada que está na tela: toque atrasado não vaza para a próxima
       if (fase === 'pergunta' && p.round === rodada && p.game === partida && esp().ouve === ev) esp().recebe(j, p);
     } else if (ev === 'bet') {
@@ -311,6 +333,12 @@
     if ([5, 10, 15, 20].indexOf(+n.rounds) >= 0) cfg.rounds = +n.rounds;
     if ([10, 15, 20, 30].indexOf(+n.secs) >= 0) cfg.secs = +n.secs;
     cfg.sab = !!n.sab;
+    if (Array.isArray(n.jogos)) {
+      var j = NOVOS.concat(QUIZ).filter(function (x) { return n.jogos.indexOf(x) >= 0; });
+      if (j.length) cfg.jogos = j;
+    }
+    if (n['final'] !== undefined) cfg['final'] = !!n['final'];
+    try { localStorage.setItem('dg_tv_cfg', JSON.stringify(cfg)); } catch (e) {} // a TV lembra da última escolha
   }
 
   // ───────── sala ─────────
@@ -325,7 +353,7 @@
     }).join('');
     var bs = $('modos').children;
     for (var i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute('data-m') === cfg.mode ? 'sel botao-manga' : 'botao-creme';
-    $('cfg').textContent = 'Nível ' + cfg.difficulty + ' · ' + cfg.rounds + ' rodadas' + (cfg.sab ? ' · com sabotagem' : '');
+    $('cfg').textContent = 'Nível ' + cfg.difficulty + ' · ' + cfg.rounds + ' rodadas' + (cfg.mode === 'Misturada' && cfg.jogos.length < NOVOS.length + QUIZ.length ? ' · ' + cfg.jogos.length + (cfg.jogos.length > 1 ? ' minigames' : ' minigame') : '') + (cfg.sab ? ' · com sabotagem' : '');
     var b = $('comecar'), eraDesligado = b.disabled;
     b.disabled = !l.length;
     b.textContent = l.length ? 'Começar' : 'Esperando jogadores';
@@ -346,26 +374,36 @@
     var n = cfg.rounds, l = [], lote, i, t, ok;
     if (window.DG_TV.roteiro) return window.DG_TV.roteiro.slice(); // testes
     if (cfg.mode !== 'Misturada') { for (i = 0; i < n; i++) l.push(cfg.mode); return l; }
-    if (n <= 5) return sorteia(NOVOS).concat('TudoNada');
-    while (l.length < n - 1) {
-      for (t = 0; t < 60; t++) {
-        lote = sorteia(NOVOS.concat(QUIZ));
-        if (presentes().length === 2) lote[lote.indexOf(sorteia(QUIZ)[0])] = 'Desenho'; // em dupla, os dois desenham
-        ok = lote[0] !== l[l.length - 1];
-        for (i = 1; i < lote.length; i++) if (lote[i] === lote[i - 1]) ok = false;
-        if (ok) break;
-      }
-      l = l.concat(lote);
+    var fim = cfg['final'], m = n - (fim ? 1 : 0), novos = NOVOS.filter(escolhido), quiz = QUIZ.filter(escolhido), prev = null, resta;
+    // não cabem todos: os minigames têm preferência sobre as perguntas
+    if (m < cfg.jogos.length) l = sorteia(novos).concat(sorteia(quiz)).slice(0, m);
+    else while (l.length < m) l = l.concat(sorteia(cfg.jogos)).slice(0, m);
+    // em dupla os dois desenham o mesmo tanto de vezes
+    if (presentes().length === 2 && l.filter(function (x) { return x === 'Desenho'; }).length % 2) {
+      for (i = m - 1; i >= 0 && l[i] === 'Desenho'; i--);
+      if (i >= 0) l[i] = 'Desenho';
     }
-    return l.slice(0, n - 1).concat('TudoNada');
+    // espalha: o mesmo jogo nunca duas vezes seguidas, se der
+    lote = [];
+    while (l.length) {
+      resta = {}; l.forEach(function (x) { resta[x] = (resta[x] || 0) + 1; });
+      ok = sorteia(Object.keys(resta).filter(function (x) { return x !== prev; }));
+      t = ok.filter(function (x) { return resta[x] * 2 > l.length; })[0] || ok[0] || prev;
+      l.splice(l.indexOf(t), 1); lote.push(prev = t);
+    }
+    return fim ? lote.concat('TudoNada') : lote;
   }
+  function escolhido(x) { return cfg.jogos.indexOf(x) >= 0; }
   var nesta = {}; // países desta partida
   function sorteiaPais(jogo) {
     var base = countries.filter(function (c) {
-      return !nesta[c.codigo] && (jogo !== 'Mapa' || SEM_CONTORNO.indexOf(c.codigo) < 0) && ((jogo !== 'Pintar' && jogo !== 'Desenho') || P.lista[c.codigo]);
+      return (jogo !== 'Forca' || c.nome.length <= 18) && (jogo !== 'Mapa' || SEM_CONTORNO.indexOf(c.codigo) < 0) && ((jogo !== 'Pintar' && jogo !== 'Desenho') || P.lista[c.codigo]);
     });
+    var livres = base.filter(function (c) { return !nesta[c.codigo]; });
+    if (livres.length) base = livres; // acabaram todos (partida longa de um jogo só): repete
     var pool = base.filter(function (c) { return c.nivel === cfg.difficulty; });
     if (pool.length < 6) pool = base.filter(function (c) { return c.nivel <= Math.max(2, cfg.difficulty); });
+    if (!pool.length) pool = base;
     var novos = pool.filter(function (c) { return !usados[c.codigo]; }); // não repete entre uma partida e outra
     if (!novos.length) { pool.forEach(function (c) { delete usados[c.codigo]; }); novos = pool; }
     var c = sorteia(novos)[0];
@@ -375,7 +413,8 @@
   function monta() { nesta = {}; return roteiro().map(faz); }
   // jogo = o que aparece na cartela; modo = o tipo da pergunta (Tudo ou nada usa um dos cinco)
   function faz(jogo) {
-    var modo = jogo === 'TudoNada' ? sorteia(QUIZ)[0] : jogo === 'Pedacos' ? 'NomePorBandeira' : jogo;
+    var quiz = QUIZ.filter(escolhido);
+    var modo = jogo === 'TudoNada' ? sorteia(quiz.length ? quiz : ['NomePorBandeira'])[0] : jogo === 'Pedacos' ? 'NomePorBandeira' : jogo;
     var c = sorteiaPais(modo), de = c.artigo + ' ' + c.nome;
     var q = { jogo: jogo, modo: modo, pais: c, certa: c.codigo, secs: TEMPO[jogo] || cfg.secs, especial: !!ESPECIAIS[jogo], tudo: jogo === 'TudoNada' };
     if (q.especial) { ESPECIAIS[jogo].prepara(q, de); return q; }
@@ -412,9 +451,9 @@
   function comeca() {
     if (!presentes().length) return;
     partida = codigo + '-' + Date.now().toString(36);
-    lista().forEach(function (p) { if (p.on) p.score = p.antes = 0; else delete jogadores[p.pid]; });
+    lista().forEach(function (p) { if (p.on) p.score = p.antes = p.desenhos = 0; else delete jogadores[p.pid]; });
     $('fim').className = 'some'; $('confete').innerHTML = '';
-    for (var k in sons) if (sons[k].buf && k.indexOf('effects/')) delete sons[k]; // solta as vozes da partida anterior
+    for (var k in sons) if (sons[k].buf && k.indexOf('effects/') && k.indexOf('tv/')) delete sons[k]; // solta as vozes da partida anterior
     clearInterval(pecas); perguntas = monta(); rodada = 0; sabotados = {}; apostas = {}; ultimaSab = 0; atual = null;
     envia('start', { mode: cfg.mode, rounds: perguntas.length, game: partida, how: COMO[cfg.mode] });
     cartela();
@@ -430,16 +469,21 @@
     $('cartela-quem').innerHTML = presentes().slice(0, MAX_TELA).map(cara).join('');
     mostra('t-cartela'); titulo('cartela-titulo', NOMES[jogo], 0.86, 0.36);
     som('sfx/whoosh', 0.6);
-    depois(segue || proxima, ms || CARTELA_MS);
+    var fim = Date.now() + (ms || CARTELA_MS), esta = segue || proxima;
+    depois(esta, ms || CARTELA_MS);
+    // a cartela espera a narradora terminar
+    narra(segue || cfg.mode !== 'Misturada' ? 'g_' + jogo : 'comeco', function (dur) {
+      if (fase === 'cartela') depois(esta, Math.max(fim - Date.now(), Math.min(dur, 6000) + 300));
+    });
   }
-  var ultimaSab = 0, vistos = {};
+  var ultimaSab = 0, vistos = {}, ultimo = {};
   function proxima() {
     if (!presentes().length) { depois(proxima, 1000); return; } // ninguém na sala: não gasta rodada
     rodada++;
     if (rodada > perguntas.length) { podio(); return; }
     var q = perguntas[rodada - 1];
     // sozinho não dá para puxar corda nem adivinhar desenho
-    if ((q.jogo === 'Cabo' || q.jogo === 'Desenho') && presentes().length < 2) q = perguntas[rodada - 1] = faz('Pedacos');
+    if ((q.jogo === 'Cabo' || q.jogo === 'Desenho') && presentes().length < 2) q = perguntas[rodada - 1] = faz(sorteia(cfg.jogos.filter(function (x) { return x !== 'Cabo' && x !== 'Desenho'; }))[0] || 'Pedacos');
     atual = q;
     if (cfg.mode !== 'Misturada') { entra(); return; }
     if (rodada === 1) vistos = {};
@@ -478,7 +522,8 @@
       }
       envia('question', enviada);
       falaPergunta();
-      conta(atual.secs * 1000, function () { depois(revela, atual.especial ? 900 : FOLGA_MS); }); // toque ou pintura ainda a caminho
+      if (E.turno) E.turno(); // forca: o tempo é de cada vez
+      else conta(atual.secs * 1000, function () { depois(revela, atual.especial ? 900 : FOLGA_MS); }); // toque ou pintura ainda a caminho
       pintaRespostas();
     });
     var prox = perguntas[rodada]; if (prox && prox.img) new Image().src = prox.img;
@@ -540,6 +585,7 @@
     });
     if (rapido) rapido.first = true;
     res.sort(function (x, y) { return y.pts - x.pts; });
+    ultimo = { certos: atual.jogo === 'Cabo' ? -1 : res.filter(function (r) { return r.correct; }).length, total: res.length };
     envia('reveal', { correct: atual.certa, results: res, jogo: atual.jogo, round: rodada });
     $('t-jogo').className = 'tela r-' + atual.jogo + (res.length > 6 ? ' cheio' : '');
     remede();
@@ -550,7 +596,7 @@
     else if (atual.jogo === 'Pedacos') { var tp = document.querySelector('.tapa'); if (tp) tp.className = 'tapa abre'; }
     else if (!atual.img || atual.forma) $('figura').innerHTML = bandeira;
     titulo('certa', atual.titulo || (atual.modo === 'ContinentePorPais' ? c.continente : c.nome), 0.86);
-    $('quem').className = res.length > 6 ? 'muitos' : res.length > 3 ? 'meio' : '';
+    $('quem').className = res.length > 10 ? 'muitos demais' : res.length > 6 ? 'muitos' : res.length > 3 ? 'meio' : '';
     $('quem').innerHTML = res.map(function (r) {
       var p = jogadores[r.pid];
       return '<span class="ficha ' + (r.first ? 'ok primeiro' : r.pts > 0 ? 'ok' : 'nao') + '">' + (E.obra ? E.obra(p) : '') + (r.first ? fig('raio') : '') + ficha(p, r.pts ? ' <b>' + sinal(r.pts) + '</b>' : '') + '</span>';
@@ -580,7 +626,7 @@
     $('pergunta').className = 'faixa-creme fita'; $('pergunta').textContent = 'Quanto vocês apostam?';
     $('figura').className = ''; $('figura').innerHTML = A.fig('cofre'); $('quem').innerHTML = '';
     mostra('t-jogo'); $('t-jogo').className = 'tela j-Aposta'; titulo('certa', atual.modo === 'Mapa' ? 'Formato do país' : atual.modo === 'PaisPorCapital' || atual.modo === 'ContinentePorPais' ? NOMES[atual.modo] : 'Bandeiras');
-    mandaAposta();
+    mandaAposta(); narra('aposta');
     conta(APOSTA_MS, fechaAposta); pintaRespostas();
   }
   function mandaAposta() { envia('aposta', { game: partida, round: rodada, tema: NOMES[atual.modo], pontos: presentes().map(function (p) { return { pid: p.pid, score: p.score }; }) }); }
@@ -680,11 +726,11 @@
         a.desenhos = (a.desenhos || 0) + 1; atual.artista = a.pid;
         enviada.artista = a.pid; enviada.quem = a.name; enviada.cod = atual.pais.codigo; enviada.nome = atual.pais.nome;
         $('pergunta').textContent = a.name + ' está desenhando. De que país é?';
-        $('figura').innerHTML = '<div class="tela-papel"><canvas id="quadro" width="720" height="480"></canvas></div>';
+        $('figura').innerHTML = '<div class="tela-papel"><canvas id="quadro" width="720" height="600"></canvas></div>';
         this.g = $('quadro').getContext('2d'); this.g.lineCap = this.g.lineJoin = 'round';
         this.limpa('#ffffff');
       },
-      limpa: function (cor) { this.g.fillStyle = cor; this.g.fillRect(0, 0, 720, 480); },
+      limpa: function (cor) { this.g.fillStyle = cor; this.g.fillRect(0, 0, 720, 600); },
       chegouGente: function () { // pode ser só a internet piscando: dá uns segundos antes de encerrar
         var q = atual;
         function foi() { return !jogadores[q.artista] || !jogadores[q.artista].on; }
@@ -699,24 +745,107 @@
           else if (o[0] === 'f') eu.limpa(cor);
           else if (o[0] === 'l') {
             g.strokeStyle = cor; g.lineWidth = Math.max(4, Math.min(120, +o[2] || 20)) * 0.72;
-            g.beginPath(); g.moveTo(o[3] * 0.72, o[4] * 0.48);
-            for (i = 5; i < o.length - 1; i += 2) g.lineTo(o[i] * 0.72, o[i + 1] * 0.48);
-            if (o.length < 7) g.lineTo(o[3] * 0.72 + 0.1, o[4] * 0.48);
+            g.beginPath(); g.moveTo(o[3] * 0.72, o[4] * 0.6);
+            for (i = 5; i < o.length - 1; i += 2) g.lineTo(o[i] * 0.72, o[i + 1] * 0.6);
+            if (o.length < 7) g.lineTo(o[3] * 0.72 + 0.1, o[4] * 0.6);
             g.stroke();
           }
         });
       },
       nota: function (p, max) {
-        var x = respostas[p.pid], k, melhor = null;
+        var x = respostas[p.pid], soma = 0, n = 0;
+        function vale(r) { return r ? 100 + Math.round(50 * (1 - r.ms / max)) : 0; }
         if (p.pid === atual.artista) {
-          for (k in respostas) if (melhor === null || respostas[k].ms < melhor) melhor = respostas[k].ms;
-          return { correct: melhor !== null, fora: true, artista: true, ms: null, pts: melhor === null ? 0 : 100 + Math.round(50 * (1 - melhor / max)) };
+          // em dupla, metade de quem descobriu (os dois desenham o mesmo tanto de vezes);
+          // com mais gente, a média dos outros: vale a pena desenhar para todo mundo entender
+          lista().forEach(function (q) { if (q !== p && (q.on || respostas[q.pid])) { n++; soma += vale(respostas[q.pid]); } });
+          return { correct: soma > 0, fora: true, artista: true, ms: null, pts: Math.round(soma / Math.max(2, n)) };
         }
-        return { correct: !!x, ms: x ? x.ms : null, pts: x ? 100 + Math.round(50 * (1 - x.ms / max)) : 0 };
+        return { correct: !!x, ms: x ? x.ms : null, pts: vale(x) };
       },
       frase: function (r) { return atual.saiu ? 'Quem desenhava saiu da sala' : r ? jogadores[r.pid].name + ' descobriu em ' + segundos(r.ms) : 'Ninguém descobriu'; },
       revela: function (b) { var q = $('quadro'); $('figura').className = 'dupla'; $('figura').innerHTML = b; if (q) { var d = document.createElement('div'); d.className = 'tela-papel'; d.appendChild(q); $('figura').insertBefore(d, $('figura').firstChild); } }
     }
+  };
+  // Forca: seis balões seguram o cesto. Cada um na sua vez diz uma letra ou arrisca o país
+  var BALOES = 6, VEZ_MS = 15000, LETRA = 20, FECHOU = 50;
+  function semAcento(s) { return s.toLowerCase().split('').map(function (c) { var i = 'áàâãäéèêëíìîïóòôõöúùûüçñ'.indexOf(c); return i < 0 ? c : 'aaaaaeeeeiiiiooooouuuucn'.charAt(i); }).join('').toUpperCase(); }
+  ESPECIAIS.Forca = {
+    ouve: 'letra', semFim: true, semFila: true, verbo: '-', revelaMs: 5000,
+    prepara: function (q) { q.texto = ''; },
+    mostra: function () {
+      var f = atual.f = { letras: semAcento(atual.pais.nome), usadas: [], erros: 0, n: 1, pts: {}, fim: null };
+      f.ordem = sorteia(presentes()).sort(function (a, b) { return a.score - b.score; }).map(function (p) { return p.pid; }); // quem está atrás começa
+      f.vez = f.ordem[0];
+      $('figura').innerHTML = '<div class="forca"><div class="voo">' + A.baloes() + '<div class="cesto">' + A.cesto + '</div><div class="passageiro"></div></div><div class="dica"></div></div>';
+      this.pinta();
+    },
+    faltam: function () { var f = atual.f, v = {}; f.letras.split('').forEach(function (c) { if (/[A-Z]/.test(c) && f.usadas.indexOf(c) < 0) v[c] = 1; }); return Object.keys(v).length; },
+    pinta: function (l) {
+      var f = atual.f, nome = atual.pais.nome, casas = f.letras.split('').map(function (c, i) { return !/[A-Z]/.test(c) || f.usadas.indexOf(c) >= 0 ? nome.charAt(i) : '_'; });
+      enviada.forca = { game: partida, round: rodada, vez: f.vez, quem: (jogadores[f.vez] || {}).name, n: f.n, usadas: f.usadas, certas: f.usadas.filter(function (c) { return f.letras.indexOf(c) >= 0; }), casas: casas.join(''), erros: f.erros, baloes: BALOES, secs: VEZ_MS / 1000, fim: !!f.fim };
+      if (!f.fim) $('pergunta').textContent = 'Fica na ' + atual.pais.continente + '. Vez de ' + enviada.forca.quem + '!';
+      var bs = document.querySelectorAll('.voo > i'), i;
+      for (i = 0; i < bs.length; i++) if (i < f.erros) bs[i].className = 'pop';
+      document.querySelector('.voo').style.transform = 'translateY(' + f.erros * 0.8 + 'vh)';
+      document.querySelector('.passageiro').innerHTML = jogadores[f.vez] ? cara(jogadores[f.vez]) : '';
+      var d = document.querySelector('.dica');
+      if (f.erros >= 4 && !d.firstChild) d.innerHTML = '<div class="selo"><img alt="" src="/assets/flags/' + atual.pais.codigo + '.png"></div>'; // quase no fim: ajuda
+      $('certa').innerHTML = '<div class="casas" style="font-size:' + Math.min(7, 82 / casas.length).toFixed(2) + 'vh">' + casas.map(function (c, i) {
+        return c === ' ' ? '<s></s>' : '<b class="' + (c === '_' ? '' : 'tem' + (l && f.letras.charAt(i) === l ? ' nova' : '')) + '">' + (c === '_' ? '' : esc(c)) + '</b>';
+      }).join('') + '</div><div class="erradas">' + f.usadas.filter(function (c) { return f.letras.indexOf(c) < 0; }).join(' ') + '</div>';
+    },
+    turno: function () {
+      var q = atual, eu = this;
+      conta(VEZ_MS, function () {
+        if (atual !== q || fase !== 'pergunta' || q.f.fim) return;
+        if (!presentes().length) { eu.turno(); return; }
+        eu.erra(); // demorou: perde um balão e a vez
+      });
+    },
+    passa: function (l) {
+      var f = atual.f, k = f.ordem.indexOf(f.vez), i, pid;
+      for (i = 1; i <= f.ordem.length; i++) { pid = f.ordem[(k + i) % f.ordem.length]; if (jogadores[pid] && jogadores[pid].on) break; }
+      f.vez = pid; f.n++;
+      this.pinta(l); envia('forca', enviada.forca); this.turno();
+    },
+    erra: function () {
+      var f = atual.f;
+      f.erros++; som('sfx/ice_break', 0.6); narra('nao');
+      if (f.erros >= BALOES) this.acaba('caiu'); else this.passa();
+    },
+    acaba: function (como, l) {
+      var f = atual.f;
+      f.fim = como; clearInterval(relogio);
+      if (como === 'fechou') { f.quem = f.vez; f.letras.split('').forEach(function (c) { if (f.usadas.indexOf(c) < 0) f.usadas.push(c); }); }
+      this.pinta(l); envia('forca', enviada.forca);
+      fase = 'fechando'; depois(revela, 1300);
+    },
+    ganha: function (pid, n) { atual.f.pts[pid] = (atual.f.pts[pid] || 0) + n; },
+    recebe: function (j, p) {
+      var f = atual.f, l = String(p.l || ''), falta;
+      if (f.fim || j.pid !== f.vez || p.n !== f.n) return;
+      if (p.cod) { // arriscou o país inteiro
+        if (p.cod !== atual.certa) { this.erra(); return; }
+        this.ganha(j.pid, FECHOU + this.faltam() * LETRA / 2); som('sfx/coin', 0.6); this.acaba('fechou'); return;
+      }
+      if (!/^[A-Z]$/.test(l) || f.usadas.indexOf(l) >= 0) return;
+      f.usadas.push(l);
+      if (f.letras.indexOf(l) < 0) { this.erra(); return; }
+      this.ganha(j.pid, LETRA); som('sfx/coin', 0.6); narra('tem');
+      falta = this.faltam();
+      if (!falta) { this.ganha(j.pid, FECHOU); this.acaba('fechou', l); } else this.passa(l);
+    },
+    chegouGente: function () {
+      var f = atual.f, q = atual, n = f.n, eu = this;
+      presentes().forEach(function (p) { if (f.ordem.indexOf(p.pid) < 0) f.ordem.push(p.pid); });
+      this.pinta();
+      // era a vez de quem saiu: espera um pouco e passa, sem perder balão
+      if (jogadores[f.vez] && !jogadores[f.vez].on) setTimeout(function () { if (atual === q && fase === 'pergunta' && f.n === n && !jogadores[f.vez].on && presentes().length) eu.passa(); }, 4000);
+    },
+    nota: function (p) { var n = atual.f.pts[p.pid] || 0; return { correct: n > 0, pts: Math.min(200, n), ms: null, fechou: atual.f.quem === p.pid }; },
+    frase: function () { var f = atual.f; return f.quem ? jogadores[f.quem].name + ' completou o nome!' : 'Os balões acabaram!'; },
+    revela: function (b) { $('figura').innerHTML = b; }
   };
   function palpite(j, p) {
     if (fase !== 'pergunta' || atual.jogo !== 'Desenho' || p.round !== rodada || p.game !== partida || j.pid === atual.artista || respostas[j.pid]) return;
@@ -815,6 +944,20 @@
     $('placar-rodape').textContent = 'Rodada ' + rodada + ' de ' + perguntas.length + ' · Sala ' + codigo;
     tema('petroleo'); mostra('t-placar'); titulo('placar-titulo', 'Corrida das bandeiras', 0.8); corrida(l);
     depois(proxima, PLACAR_MS);
+    var fala1 = comenta(l);
+    if (fala1) setTimeout(function () { if (fase === 'placar') narra(fala1, function (dur) { if (fase === 'placar') depois(proxima, Math.max(PLACAR_MS - 900, dur + 300)); }); }, 900);
+  }
+  // um comentário por placar, no máximo; sem novidade, silêncio
+  function comenta(l) {
+    var a = l.map(function (p) { return jogadores[p.pid]; }), topo, antes;
+    if (a.length < 2) return null;
+    topo = a.filter(function (p) { return p.score === a[0].score; });
+    antes = Math.max.apply(null, a.map(function (p) { return p.antes; }));
+    if (rodada > 1 && topo.length === 1 && a[0].antes < antes) return 'virada';
+    if (ultimo.certos === 0) return 'ninguem';
+    if (topo.length > 1 && a[0].score) return 'empate';
+    if (ultimo.certos === ultimo.total) return 'todos';
+    return null;
   }
   function podio() {
     fase = 'podio';
@@ -825,6 +968,7 @@
     $('placar-rodape').textContent = '';
     tema('roxo podio'); mostra('t-placar'); pintaPodio(l); titulo('placar-titulo', frase, 0.86);
     if (l.length && venceu[0].score) { confete(); som('sfx/victory', 0.7); }
+    setTimeout(function () { if (fase === 'podio' && l.length && venceu[0].score) narra(venceu.length > 1 ? 'fimempate' : 'fim'); }, 1500);
     $('fim').className = ''; $('denovo').focus();
   }
 
@@ -837,7 +981,7 @@
     $('pergunta').className = 'faixa-creme fita';
     $('pergunta').textContent = 'No celular: quem vocês vão atrapalhar?';
     $('figura').className = ''; $('figura').innerHTML = A.fig('capeta'); $('quem').innerHTML = ''; $('quem').className = '';
-    mostra('t-jogo'); titulo('certa', 'Sabotagem!'); som('sfx/defeat', 0.45);
+    mostra('t-jogo'); titulo('certa', 'Sabotagem!'); som('sfx/defeat', 0.45); narra('sabotagem');
     conta(SABOTA_MS, mostraSabotagem);
   }
   function todosSabotaram() { if (presentes().every(function (p) { return jogadas[p.pid]; })) mostraSabotagem(); }
@@ -959,8 +1103,11 @@
     };
     setTimeout(function () { if (barrado()) avisaSom(true); else if (ctx && !ctx.state) confereRelogio(1); }, 1000); // descobre já na sala se o som está barrado
     ['sfx/coin', 'sfx/streak', 'sfx/victory', 'sfx/whoosh'].forEach(function (n) { baixa('effects/' + n + '.mp3'); });
+    // as falas curtas da forca e do placar têm que sair na hora
+    ['tem', 'nao', 'virada', 'ninguem', 'todos', 'fim', 'comeco'].forEach(function (n) { for (var i = 1; i <= VARIAS[n]; i++) baixa('tv/' + n + i + '.mp3'); });
     // saiu do navegador da TV: a Web Audio não para sozinha
     document.addEventListener('visibilitychange', function () { if (document.hidden) { para('voz'); para('efeito'); } });
   } else som('ui/tap', 0.01);
+  try { ajusta(JSON.parse(localStorage.getItem('dg_tv_cfg')) || {}); pintaSala(); } catch (e) {}
   conecta();
 })();

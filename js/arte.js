@@ -92,7 +92,8 @@
     chegada: p('M16 6H25V94H16Z', COR.kraft) + p('M25 12H90V60H25Z', COR.creme) + p('M25 12H41V28H25ZM57 12H73V28H57ZM41 28H57V44H41ZM73 28H90V44H73ZM25 44H41V60H25ZM57 44H73V60H57Z', T),
     gelo: p('M16 28L46 10L86 24L90 68L58 92L14 76Z', COR.ceu) + p('M16 28L46 10L86 24L54 40Z', '#d9f4ff') + p('M54 40L86 24L90 68L58 92Z', '#3fa9d8') + linha('M26 44V62M35 48V56', 5, '#ffffff'),
     gosma: p('M50 12C74 6 90 24 86 42C95 48 92 60 86 62V78C86 88 74 88 74 78V68H66V84C66 95 52 95 52 84V70H44V76C44 86 31 86 31 76V66C15 69 7 54 15 42C10 24 30 8 50 12Z', '#8bc926') + bola(37, 38, 10, '#ffffff') + bola(62, 38, 10, '#ffffff') + bola(39, 40, 5, T) + bola(60, 40, 5, T) + linha('M38 56C46 62 54 62 62 56', 4),
-    embaralha: linha('M10 30H30L64 72H82', 11, COR.roxo) + linha('M10 72H30L64 30H82', 11, COR.rosa) + p('M78 14L98 30L78 46Z', COR.rosa) + p('M78 56L98 72L78 88Z', COR.roxo),
+    sabonete: p('M20 40H76C88 40 94 48 94 60C94 74 88 84 76 84H24C12 84 6 74 6 60C6 48 10 40 20 40Z', COR.rosa) + p('M26 50H72C78 50 81 53 81 59H19C19 53 21 50 26 50Z', '#ffc2d4') + bola(30, 24, 12, COR.ceu) + bola(54, 16, 8, COR.ceu) + bola(74, 27, 10, COR.ceu) + bola(26, 20, 3.5, '#ffffff') + bola(71, 23, 3, '#ffffff'),
+    balao: p('M50 6C74 6 88 24 86 44C84 62 66 76 50 80C34 76 16 62 14 44C12 24 26 6 50 6Z', COR.coral) + p('M43 80H57L61 88H39Z', '#c93a26') + p('M28 30C32 20 40 16 46 16C42 24 34 28 30 40Z', '#ff8a75') + linha('M50 88C46 92 54 94 50 98', 4),
     capeta: p('M18 36L10 6L38 20ZM82 36L90 6L62 20Z', COR.tinta) + carinha(COR.roxo, linha('M28 36L43 43M72 36L57 43', 5) + bola(38, 49, 5, T) + bola(62, 49, 5, T) + p('M28 60H72C70 80 30 80 28 60Z', COR.creme) + linha('M39 60V72M50 60V75M61 60V72', 3)),
     anjo: '<ellipse cx="50" cy="10" rx="24" ry="6" fill="none" stroke="#ffb52e" stroke-width="6"/>' + carinha(COR.ceu, linha('M30 46C34 40 40 40 43 46M57 46C60 40 66 40 70 46') + linha('M36 62C44 70 56 70 64 62')),
     raio: p('M58 4L16 56H44L34 96L84 38H54Z', COR.manga),
@@ -165,7 +166,17 @@
   window.DG_ARTE = { letras: letras, cabe: cabe, fig: fig, adesivo: adesivo, COR: COR, CLARAS: CLARAS,
     // cor do papel de cada jogo: a mesma na TV e no celular
     TEMA: { NomePorBandeira: 'azul', BandeiraPorPais: 'coral', Mapa: 'verde', PaisPorCapital: 'roxo', ContinentePorPais: 'manga',
-      Misturada: 'petroleo', Pedacos: 'ceu', Pintar: 'rosa', Cabo: 'kraft', Desenho: 'verde', TudoNada: 'tinta' },
+      Misturada: 'petroleo', Pedacos: 'ceu', Pintar: 'rosa', Cabo: 'kraft', Desenho: 'verde', Forca: 'ceu', TudoNada: 'tinta' },
     ICONE: { NomePorBandeira: 'bandeira', BandeiraPorPais: 'lupa', Mapa: 'mapa', PaisPorCapital: 'predio', ContinentePorPais: 'globo',
-      Misturada: 'dado', Pedacos: 'pedacos', Pintar: 'pincel', Cabo: 'corda', Desenho: 'lapis', TudoNada: 'cofre' } };
+      Misturada: 'dado', Pedacos: 'pedacos', Pintar: 'pincel', Cabo: 'corda', Desenho: 'lapis', Forca: 'balao', TudoNada: 'cofre' },
+    // forca: seis balões seguram o cesto; cada um é uma camada, para estourar sozinho
+    baloes: function () {
+      var pos = [[22, 40], [50, 24], [78, 40], [34, 66], [66, 66], [50, 54]], cor = ['coral', 'manga', 'azul', 'verde', 'rosa', 'roxo'];
+      return pos.map(function (q, i) {
+        var x = q[0], y = q[1];
+        return '<i style="-webkit-transform-origin:' + x + '% ' + (y / 1.6) + '%;transform-origin:' + x + '% ' + (y / 1.6) + '%"><svg viewBox="0 0 100 160" xmlns="http://www.w3.org/2000/svg">' + linha('M' + x + ' ' + (y + 18) + 'L50 118', 1.2) +
+          '<g stroke="#fff" stroke-width="2.5">' + p('M' + x + ' ' + (y - 18) + 'c10 0 16 8 15 17c-1 9-9 16-15 18c-6-2-14-9-15-18c-1-9 5-17 15-17Z', COR[cor[i]]) + '</g>' + p('M' + (x - 9) + ' ' + (y - 5) + 'c1-5 5-8 8-8c-2 4-6 5-7 10Z', '#ffffff') + '</svg></i>';
+      }).join('');
+    },
+    cesto: '<svg viewBox="0 0 100 160" xmlns="http://www.w3.org/2000/svg">' + linha('M50 116L34 132M50 116L66 132', 1.6) + '<g stroke="#fff" stroke-width="2.5">' + p('M30 131H70L65 156H35Z', COR.kraft) + '</g>' + linha('M33 139H67M35 147H65', 1.6, '#8a5a2b') + '</svg>' };
 })();

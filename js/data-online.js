@@ -790,7 +790,7 @@
         handlers.onPresence && handlers.onPresence(list);
       });
       const EVENTS = ['lobby', 'start', 'question', 'reveal',
-        'sabotage-open', 'sabotage-hit', 'scoreboard', 'gameover', 'cartela', 'aposta', 'palpite'];
+        'sabotage-open', 'sabotage-hit', 'scoreboard', 'gameover', 'cartela', 'aposta', 'palpite', 'forca'];
       EVENTS.forEach((ev) => ch.on('broadcast', { event: ev }, ({ payload }) => {
         handlers.onMsg && handlers.onMsg(ev, payload || {});
       }));
@@ -812,6 +812,8 @@
           const st = ch.presenceState() || {};
           return Object.keys(st).map((k) => ({ pid: k, ...((st[k] && st[k][0]) || {}) }));
         },
+        // novo nome vale só nesta sala; `me` também muda para a reconexão não trazer o antigo
+        rename: (name) => { me.name = name; try { ch.track({ name: me.name, avatar: me.avatar, role: me.role, pid }); } catch (e) {} },
         leave: () => { try { cli.removeChannel(ch); } catch (e) {} },
       };
     },
