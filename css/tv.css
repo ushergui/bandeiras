@@ -2,6 +2,11 @@
    antiga não tem. Papéis, letras e adesivos vêm de js/arte.js. Só transform/opacity se movem. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { font-size: 1.6vw; }
+/* barra do navegador aberta: a tela fica baixa, então tudo segue a altura */
+@media (min-aspect-ratio: 180/100) {
+  html { font-size: 2.84vh; }
+  .sala-esq .cartaz { width: 44vh; padding: 3.8vh 3.5vh 2.4vh; } .sala-esq #qr { width: 37vh; height: 37vh; }
+}
 body { background: #12808a; color: #fff8e7; font-family: 'Baloo 2', Nunito, 'LG Smart UI', Roboto, Arial, sans-serif; font-weight: 600; overflow: hidden; }
 b { font-weight: 800; }
 body.azul { background: #2b59c3; } body.coral { background: #e9492f; } body.verde { background: #1a8f59; } body.roxo { background: #6b3fa0; }
@@ -85,7 +90,7 @@ button[disabled] { opacity: .55; }
 
 /* pergunta */
 .topo { overflow: hidden; font-size: 1.5rem; line-height: 1.2; }
-#rodada { float: left; } #respostas { float: right; }
+#sala-cod { opacity: .75; } #rodada { float: left; } #respostas { float: right; }
 .tempo { position: relative; height: 7vh; margin: 0 0 1.5vh; }
 .rota { position: absolute; left: 0; right: 7rem; top: 3.3vh; border-top: .32rem dashed; opacity: .55; }
 #tempo { position: absolute; left: 0; right: 10rem; top: 0; height: 7vh; -webkit-transition: -webkit-transform .12s linear; transition: transform .12s linear; }

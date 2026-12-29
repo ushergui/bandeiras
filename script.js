@@ -635,6 +635,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     window.DG_onSignedOut = () => {
         if (!currentUser) return;
+        if (_kp && _kp.phase !== 'join') { _kp.semConta = true; return; } // termina a partida primeiro
         leaveSession();
         showAuthError('Sua sessão terminou. Entre de novo para continuar salvando.');
     };
@@ -1692,10 +1693,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function showScreen(key) {
+        // no meio da sala da TV só se sai pelo botão de sair
+        if (_kp && _kp.phase !== 'join' && key !== 'kpCtrl' && key !== 'kpJoin') return;
         const prev = showScreen._current;
         Object.values(screens).forEach(s => s.classList.add('hidden'));
         screens[key].classList.remove('hidden');
         showScreen._current = key;
+        document.documentElement.classList.toggle('na-sala', key === 'kpCtrl'); // puxar a tela não recarrega
         if (key !== 'kpJoin' && key !== 'kpCtrl') delete document.body.dataset.papel;
         else if (!document.body.dataset.papel) kpTema('petroleo');
         if (!showScreen._navlock && key !== prev) {
@@ -1708,7 +1712,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // "gameOver" numa tela que o jogador já tinha deixado.
         if (key !== 'game') clearTTTimer();
         if (key !== 'game') setTimeout(flushAchievementQueue, 350);
-        if (key === 'main') refreshHub();
+        if (key === 'main') { refreshHub(); kpBotaoSala(); }
         if (key === 'album' && typeof renderAlbum === 'function') renderAlbum();
         if (showScreen._ready && window.SFX) window.SFX.play('whoosh');
         showScreen._ready = true;
@@ -1739,6 +1743,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const dest = BACK_TO[cur];
             // sair de uma sala "Conhecimento é Poder" pelo voltar do navegador
             if (cur === 'kpCtrl' || cur === 'kpJoin') {
+                if (cur === 'kpCtrl' && _kp) { // dedo na borda da tela também conta como "voltar"
+                    kpFica();
+                    try { history.pushState({ screen: cur }, ''); } catch (e) {}
+                    return;
+                }
                 showScreen._navlock = true;
                 kpLeave(true);
                 showScreen._navlock = false;
@@ -4334,7 +4343,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ---------- CONTROLE (celular) ----------
-    function openKpJoin(code) {
+    function openKpJoin(code, auto) {
         if (!(window.DG_ONLINE && window.OnlineParty)) { showToast('Precisa de internet.', 'info'); return; }
         kpCleanup();
         if (!_kpFontes) { // letras de revista: só baixa quem entra na sala da TV
@@ -4348,11 +4357,13 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('kpj-name-row').hidden = logged;
         let nome = '';
         try { nome = sessionStorage.getItem('dg_guestname') || ''; } catch (e) {}
+        const volta = kpGuardada();
+        if (!nome && volta) nome = volta.nome;
         document.getElementById('kpj-name').value = logged ? currentUser : nome;
         document.getElementById('kpj-code').value = code || '';
         kpJoinError('');
         showScreen('kpJoin');
-        if (code && (logged || nome)) { kpJoin(); return; } // veio do QR: entra direto
+        if (code && (logged || nome)) { kpJoin(auto === true); return; } // veio do QR: entra direto
         setTimeout(() => document.getElementById(code ? 'kpj-name' : 'kpj-code').focus(), 80);
     }
     function kpJoinError(m) {
@@ -4366,8 +4377,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('kpj-code').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
     document.getElementById('kpj-back').addEventListener('click', () => kpLeave(true));
-    document.getElementById('kpj-go').addEventListener('click', kpJoin);
-    function kpJoin() {
+    document.getElementById('kpj-go').addEventListener('click', () => kpJoin());
+    function kpJoin(auto) {
         const code = document.getElementById('kpj-code').value.trim().toUpperCase();
         const logged = OnlineParty.isLogged();
         const name = logged ? currentUser : document.getElementById('kpj-name').value.trim();
@@ -4380,8 +4391,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const bichos = ['🦊', '🐼', '🐸', '🦁', '🐵', '🐙', '🦄', '🐧'];
         const avatar = logged ? (Auth.avatarOf(currentUser) || '🌍') : bichos[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % bichos.length];
+        // voltou para a mesma sala em outra aba: continua sendo a mesma pessoa, com os pontos
+        const volta = kpGuardada();
+        if (volta && volta.code === code && volta.nome === name) {
+            try { ['dg_tab', 'dg_guestpid'].forEach(k => { if (volta[k] && !sessionStorage.getItem(k)) sessionStorage.setItem(k, volta[k]); }); } catch (e) {}
+        }
         const sala = _kp = { code, name, avatar, phase: 'join', answered: false, room: null };
-        const naoAchou = () => { if (_kp === sala && sala.phase === 'join') { kpCleanup(); kpJoinError('Não achei essa sala. Confira o código na TV.'); } };
+        const naoAchou = () => { if (_kp === sala && sala.phase === 'join') { kpCleanup(); kpEsquece(); if (auto) kpHome(); else kpJoinError('Não achei essa sala. Confira o código na TV.'); } };
         sala.tvTimer = setTimeout(naoAchou, 9000);
         sala.room = OnlineParty.joinChannel(code, { name, avatar, role: 'player' }, {
             onPresence: (list) => {
@@ -4412,6 +4428,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('kpc-lead').hidden = true;
         document.getElementById('kpc-lead-hint').hidden = true;
         kpJoinError('');
+        kpGuarda();
         showScreen('kpCtrl');
         kpv('kpc-wait');
         kpWakeLock();
@@ -4562,7 +4579,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (_kp) _kp.room.send('go', { pid: _kp.myPid });
     }));
     document.getElementById('kpc-leave').addEventListener('click', () => kpLeave(true));
-    document.getElementById('kpc-done-leave').addEventListener('click', () => kpLeave(true));
+    document.getElementById('kpc-done-leave').addEventListener('click', () => { if (_kp && !['over', 'semtv'].includes(_kp.phase)) kpFica(); else kpLeave(true); });
     document.getElementById('kpc-sab-skip').addEventListener('click', () => kpCastSabotage(null, null));
 
     function renderKpCtrlPlayers(list, leader) {
@@ -4595,10 +4612,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function kpCtrlMsg(ev, p) {
         if (!_kp) return;
         if (_kp.phase === 'join') return;
+        kpGuarda();
         if (ev !== 'gameover' && ev !== 'lobby') ['kpc-again', 'kpc-other', 'kpc-next'].forEach(id => { document.getElementById(id).hidden = true; });
         if (ev === 'lobby') {
             // a TV ainda não tem o meu bichinho (acabei de entrar, ou ela recarregou)
             const eu = (p.players || []).find(x => x.pid === _kp.myPid);
+            if (eu) _kp.pontos = eu.score || 0; // voltou no meio: os pontos continuam
             if (eu && eu.cara !== undefined && eu.cara !== kpFace().v) kpSendFace();
             if (p.phase === 'lobby' && _kp.phase !== 'wait') kpEnterRoom(); // "Jogar de novo"
             if (p.phase === 'podio') { // recarregou no pódio, ou quem mandava saiu
@@ -5151,11 +5170,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ---------- comum ----------
+    // a sala fica anotada no aparelho: se a página recarregar, o celular volta sozinho
+    function kpGuardada() {
+        try {
+            const s = JSON.parse(localStorage.getItem('dg_sala'));
+            return s && Date.now() - s.t < 3 * 3600e3 ? s : null;
+        } catch (e) { return null; }
+    }
+    function kpGuarda(saiu) {
+        if (!_kp || _kp.phase === 'join') return;
+        const s = { code: _kp.code, nome: _kp.name, t: Date.now(), saiu: !!saiu };
+        try {
+            ['dg_tab', 'dg_guestpid'].forEach(k => { s[k] = sessionStorage.getItem(k); });
+            localStorage.setItem('dg_sala', JSON.stringify(s));
+        } catch (e) {}
+    }
+    function kpEsquece() { try { localStorage.removeItem('dg_sala'); } catch (e) {} }
+    function kpBotaoSala() {
+        const s = kpGuardada();
+        document.getElementById('kp-join-tx').textContent = s ? `Voltar à sala ${s.code}` : 'Jogar na TV';
+    }
+    let _ficaT = null;
+    function kpFica() {
+        const f = document.getElementById('kpc-fica');
+        f.hidden = false;
+        clearTimeout(_ficaT); _ficaT = setTimeout(() => { f.hidden = true; }, 4000);
+    }
+    document.getElementById('kpc-fica-sair').addEventListener('click', () => kpLeave(true));
     function kpLeave(toMenu) {
+        kpGuarda(true);
+        const semConta = _kp && _kp.semConta;
         kpCleanup();
+        if (semConta) { window.DG_onSignedOut(); return; }
         if (toMenu) kpHome();
     }
     function kpCleanup() {
+        clearTimeout(_ficaT); document.getElementById('kpc-fica').hidden = true;
         if (_kp) {
             kpEndSabotage(); kpFechaJogo(); kpCamOff();
             clearTimeout(_kp.tvTimer);
@@ -5164,17 +5214,21 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         _kp = null;
     }
-    document.getElementById('btn-kp-join').addEventListener('click', () => openKpJoin());
-    document.getElementById('auth-tv').addEventListener('click', () => openKpJoin());
+    document.getElementById('btn-kp-join').addEventListener('click', () => openKpJoin((kpGuardada() || {}).code));
+    document.getElementById('auth-tv').addEventListener('click', () => openKpJoin((kpGuardada() || {}).code));
     document.getElementById('auth-tv').hidden = !window.DG_ONLINE;
 
     // QR da TV abre o jogo com ?sala=ABCD
     let _salaDoLink = (/[?&]sala=([A-Za-z0-9]{4})\b/.exec(location.search) || [])[1];
     function kpFromLink() {
-        if (!_salaDoLink || !window.DG_ONLINE) return;
-        const code = _salaDoLink.toUpperCase();
-        _salaDoLink = null;
-        openKpJoin(code);
+        if (!window.DG_ONLINE) return;
+        const s = kpGuardada();
+        if (_salaDoLink) {
+            const code = _salaDoLink.toUpperCase();
+            _salaDoLink = null;
+            try { history.replaceState(history.state, '', location.pathname); } catch (e) {}
+            openKpJoin(code);
+        } else if (s && !s.saiu && Date.now() - s.t < 10 * 60e3) openKpJoin(s.code, true); // a página caiu no meio do jogo
     }
 
     // ═══════════════ PAINEL DE CONTAS (dono do jogo) ═══════════════

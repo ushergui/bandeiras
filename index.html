@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="style.css?v=20260909d">
     <link rel="stylesheet" href="css/app-shell.css?v=20260912a">
     <link rel="stylesheet" href="css/screens.css?v=20261229a">
-    <link rel="stylesheet" href="css/papel.css?v=20261229d">
+    <link rel="stylesheet" href="css/papel.css?v=20261229e">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="countries.js?v=20261228b"></script>
@@ -30,8 +30,8 @@
     <script src="curiosities_br.js?v=20260909d"></script>
     <script src="js/sfx.js?v=20261228n"></script>
     <script src="js/bichos.js?v=20261229a"></script>
-    <script src="js/arte.js?v=20261229d"></script>
-    <script src="js/pinta.js?v=20261229d"></script>
+    <script src="js/arte.js?v=20261229e"></script>
+    <script src="js/pinta.js?v=20261229e"></script>
     <script src="js/config.js?v=20260909d"></script>
     <script src="js/vendor/supabase.min.js?v=20260909d"></script>
 </head>
@@ -202,7 +202,7 @@
                         <span class="mb-icon">⚔️</span><span>Desafiar amigo</span>
                     </button>
                     <button class="mode-button" id="btn-kp-join">
-                        <span class="mb-icon">📺</span><span>Jogar na TV</span>
+                        <span class="mb-icon">📺</span><span id="kp-join-tx">Jogar na TV</span>
                     </button>
                 </div>
             </section>
@@ -868,6 +868,7 @@
                 <button id="kpc-done-leave" class="kp-link">Sair</button>
             </div>
 
+            <div id="kpc-fica" class="kpc-fica" role="status" hidden><span>Você continua na sala</span><button type="button" id="kpc-fica-sair">Sair da sala</button></div>
             <div id="kpc-emotes" class="kpc-emotes" aria-label="Mandar reação para a TV"></div>
         </div>
 
@@ -1060,8 +1061,8 @@
     </div>
 
     <script src="js/vendor/gsap.min.js?v=20260911a"></script>
-    <script src="script.js?v=20261229d"></script>
-    <script src="js/data-online.js?v=20261229d"></script>
+    <script src="script.js?v=20261229e"></script>
+    <script src="js/data-online.js?v=20261229e"></script>
 </body>
 
 </html>
