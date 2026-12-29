@@ -27,7 +27,7 @@ FALAS = {
     "q_desenho": "Valendo! Que país é esse?",
     "q_cabo": "Um, dois, três, puxem!",
     "q_forca": "Que país é esse? Escolha uma letra!",
-    "tem1": "Tem!", "tem2": "Boa letra!", "tem3": "Essa tem!",
+    "tem1": "Acertou a letra!", "tem2": "Muito bem, essa letra tem!", "tem3": "Isso! Boa escolha!",
     "nao1": "Essa não tem!", "nao2": "Ih, estourou um balão!", "nao3": "Não foi dessa vez!",
     "ultimos": "Últimos segundos!",
     "virada1": "Que virada! Temos uma nova liderança!",
