@@ -28,7 +28,7 @@ body[data-papel] .main-container { position: relative; background: none; border:
 .fita { position: relative; }
 .fita::before { content: ''; position: absolute; z-index: 1; top: -13px; left: 50%; width: 82px; height: 25px; margin-left: -41px; transform: rotate(-3deg); }
 .ad, .bicho { display: block; width: 100%; height: 100%; overflow: visible; }
-.fig { display: inline-block; width: 1.6em; height: 1.6em; margin: -.3em 0; vertical-align: middle; flex: none; }
+.kp-fig { display: inline-block; width: 1.6em; height: 1.6em; margin: -.3em 0; vertical-align: middle; flex: none; }
 .kp-letras { text-align: center; }
 
 /* botões de papel */
@@ -110,7 +110,7 @@ button.kpc-pchip { cursor: pointer; }
 .kpc-marca { position: absolute; right: 12px; top: 50%; width: 42px; height: 42px; margin-top: -23px; }
 .is-flags .kpc-marca { right: 50%; margin: -32px -32px 0 0; width: 64px; height: 64px; }
 .kpc-feedback { min-height: 62px; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; font-weight: 800; font-size: 1.2rem; line-height: 1.15; }
-.kpc-feedback .fig { width: 46px; height: 46px; margin: 0; }
+.kpc-feedback .kp-fig { width: 46px; height: 46px; margin: 0; }
 .kpc-feedback big { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 2.6rem; line-height: 1; }
 
 /* jogos da Misturada */
@@ -216,7 +216,7 @@ html.na-sala, html.na-sala body { overscroll-behavior: none; }
 .kpc-jogos { flex: 1 1 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .kpc-jogos-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
 .kpc-jogos-lista button { display: flex; align-items: center; gap: 8px; min-height: 62px; padding: 7px 10px 11px; border: 0; font: inherit; font-size: .98rem; line-height: 1.12; text-align: left; color: #1d1a2b; cursor: pointer; }
-.kpc-jogos-lista .fig { width: 34px; height: 34px; margin: 0; }
+.kpc-jogos-lista .kp-fig { width: 34px; height: 34px; margin: 0; }
 .kpc-jogos-lista .fora { opacity: .5; } .kpc-jogos-lista .fora b { text-decoration: line-through; }
 .kpc-jogos-lista [data-m=TudoNada], .kpc-jogos-lista p { grid-column: 1 / 3; }
 /* forca */
@@ -231,9 +231,9 @@ html.na-sala, html.na-sala body { overscroll-behavior: none; }
 @media (max-height: 690px) { .kpj-teclas button { height: 44px; } .kpc-jogo .kpj-arrisca { min-height: 50px; } }
 /* bomba-relógio: o campo fica no alto, o teclado cobre o resto */
 .kpj-bomba { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; } .kpj-bomba .kp-bt { width: 100%; margin: 0; }
-.kpc-jogo > .fig { width: 130px; height: 130px; margin: 0; } .kpc-jogo.comigo > .fig { animation: kpjTreme .4s ease-in-out infinite; } .kpc-jogo.fim > .fig { display: none; }
+.kpc-jogo > .kp-fig { width: 130px; height: 130px; margin: 0; } .kpc-jogo.comigo > .kp-fig { animation: kpjTreme .4s ease-in-out infinite; } .kpc-jogo.fim > .kp-fig { display: none; }
 @keyframes kpjTreme { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) scale(1.06); } }
-@media (prefers-reduced-motion: reduce) { .kpc-jogo.comigo > .fig { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .kpc-jogo.comigo > .kp-fig { animation: none; } }
 /* memória */
 .kpj-mesa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
 .kpj-mesa button { height: 88px; padding: 0 0 6px; border: 0; font: inherit; font-weight: 800; font-size: 1.8rem; color: #1d1a2b; cursor: pointer; touch-action: manipulation; }
@@ -248,5 +248,5 @@ html.na-sala, html.na-sala body { overscroll-behavior: none; }
 .kpj-fita img { max-width: 94px; max-height: 66px; box-shadow: 0 0 0 1px rgba(29,26,43,.25); }
 .kpj-fita .boa::after, .kpj-fita .ruim::after { content: 'OK'; position: absolute; inset: 14px 24px; display: flex; align-items: center; justify-content: center; border: 4px solid #1f9d63; border-radius: 8px; color: #1f9d63; background: rgba(255,255,255,.85); font-weight: 800; font-size: 1.5rem; transform: rotate(-12deg); } .kpj-fita .ruim::after { content: 'NÃO'; color: #c22; border-color: #c22; }
 .kpj-mira { position: absolute; left: 50%; top: 14px; width: 128px; height: 118px; margin-left: -64px; border: 4px dashed #ffb52e; border-radius: 10px; pointer-events: none; }
-.kpj-bate { width: 100%; flex: 1; min-height: 130px; max-height: 210px; border: 0; font: inherit; font-weight: 800; font-size: 1.6rem; color: #1d1a2b; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; cursor: pointer; } .kpj-bate .fig { width: 74px; height: 74px; margin: 0; } .kpj-bate.bateu .fig { animation: kpjBate .18s ease-out; } .kpj-bate:disabled { opacity: .5; }
+.kpj-bate { width: 100%; flex: 1; min-height: 130px; max-height: 210px; border: 0; font: inherit; font-weight: 800; font-size: 1.6rem; color: #1d1a2b; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; cursor: pointer; } .kpj-bate .kp-fig { width: 74px; height: 74px; margin: 0; } .kpj-bate.bateu .kp-fig { animation: kpjBate .18s ease-out; } .kpj-bate:disabled { opacity: .5; }
 @keyframes kpjBate { 40% { transform: translateY(14px) scale(1.1, .85); } }

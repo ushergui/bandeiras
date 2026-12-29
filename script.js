@@ -4298,7 +4298,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let _kp = null;
     const KP_POWER = { borrao: ['gosma', 'gosma'], sabonete: ['sabonete', 'sabonete'], congela: ['gelo', 'gelo'] }; // nome, desenho
     const ARTE = window.DG_ARTE;
-    const kpFig = n => `<i class="fig">${ARTE.fig(n)}</i>`;
+    const kpFig = n => `<i class="kp-fig">${ARTE.fig(n)}</i>`;
     const KP_COMO = {
         NomePorBandeira: ['De que país é a bandeira?', 'Veja a bandeira na TV e toque aqui no nome do país.'],
         BandeiraPorPais: ['Qual é a bandeira?', 'Veja o país na TV e toque aqui na bandeira dele.'],
