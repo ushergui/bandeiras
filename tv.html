@@ -7,35 +7,45 @@
 <meta name="robots" content="noindex">
 <title>Detetive Global na TV</title>
 <link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/css/tv.css?v=20261228n">
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alfa+Slab+One&family=Baloo+2:wght@600;800&family=Bowlby+One&family=Chango&family=Lilita+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/tv.css?v=20261229a">
 </head>
-<body>
+<body class="petroleo">
+<div id="fundo"><div class="morro m1"></div><div class="morro m2"></div><div id="raios"></div><div id="cena" class="cena"></div></div>
 <div id="aviso"></div>
 
 <div class="tela" id="t-carregando">
-  <h1>Detetive Global</h1>
+  <h1 data-letras="Detetive Global">Detetive Global</h1>
   <p class="sub" id="carregando-msg">Abrindo a sala…</p>
 </div>
 
 <div class="tela some" id="t-sala">
   <div class="sala-esq">
-    <h1>Peguem os celulares!</h1>
-    <div id="qr"></div>
-    <p class="sub">Aponte a câmera para o quadrado</p>
+    <div class="cartaz bloco-creme fita">
+      <div id="qr"></div>
+      <p>Aponte a câmera aqui</p>
+    </div>
   </div>
   <div class="sala-dir">
-    <p class="sub">ou toque em <b>Jogar na TV</b> e digite</p>
-    <div id="codigo"></div>
+    <h1 data-letras="Detetive Global">Detetive Global</h1>
+    <div class="entra">ou toque em <b>Jogar na TV</b> e digite <span id="codigo"></span></div>
     <div id="modos"></div>
     <p id="cfg"></p>
-    <div id="jogadores"></div>
-    <button id="comecar" disabled>Esperando jogadores</button>
+    <button id="comecar" class="botao-manga" disabled>Esperando jogadores</button>
   </div>
+  <div id="jogadores"></div>
+</div>
+
+<div class="tela some" id="t-cartela">
+  <div id="cartela-icone"></div>
+  <div id="cartela-titulo"></div>
+  <p id="cartela-como" class="faixa-creme fita"></p>
+  <div id="cartela-quem"></div>
 </div>
 
 <div class="tela some" id="t-jogo">
   <div class="topo"><span id="rodada"></span><span id="respostas"></span></div>
-  <div class="tempo"><div id="tempo"></div></div>
+  <div class="tempo"><div class="rota"></div><div id="tempo"></div><b id="segundos"></b></div>
   <h2 id="pergunta"></h2>
   <div id="figura"></div>
   <div id="certa"></div>
@@ -46,17 +56,19 @@
   <h2 id="placar-titulo"></h2>
   <div id="placar"></div>
   <p class="sub" id="placar-rodape"></p>
-  <div id="fim" class="some"><button id="denovo">Jogar de novo</button> <button id="outro">Escolher outro jogo</button></div>
+  <div id="fim" class="some"><button id="denovo" class="botao-manga">Jogar de novo</button> <button id="outro" class="botao-creme">Escolher outro jogo</button></div>
   <div id="confete"></div>
 </div>
 
 <div id="emotes"></div>
-<button id="som" class="some">🔇 Sem som. Aperte OK aqui para ligar</button>
+<button id="som" class="some botao-coral">Sem som. Aperte OK aqui para ligar</button>
+<div id="grao"></div>
 
 <noscript>Este navegador está com o JavaScript desligado.</noscript>
 <script src="/js/config.js"></script>
 <script src="/countries.js?v=20261228b"></script>
-<script src="/js/bichos.js?v=20261228n"></script>
-<script src="/js/tv.js?v=20261228o"></script>
+<script src="/js/bichos.js?v=20261229a"></script>
+<script src="/js/arte.js?v=20261229a"></script>
+<script src="/js/tv.js?v=20261229a"></script>
 </body>
 </html>

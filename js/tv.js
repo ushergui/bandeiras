@@ -11,12 +11,16 @@
     NomePorBandeira: 'De que país é a bandeira?', BandeiraPorPais: 'Qual é a bandeira?',
     Mapa: 'De que país é o formato?', PaisPorCapital: 'Capitais', ContinentePorPais: 'Continentes'
   };
-  var PODERES = { borrao: '👾 Gosma', embaralha: '🔀 Embaralha', congela: '❄️ Gelo' };
-  var MEDALHA = { 1: '🥇', 2: '🥈', 3: '🥉' };
+  var COMO = {
+    NomePorBandeira: 'A bandeira aparece aqui. Toque no nome do país no celular!', BandeiraPorPais: 'O país aparece aqui. Ache a bandeira dele no celular!',
+    Mapa: 'Olhe o contorno e descubra o país!', PaisPorCapital: 'De qual país é esta capital?', ContinentePorPais: 'Em qual continente fica o país?'
+  };
+  var PODERES = { borrao: 'gosma', embaralha: 'embaralha', congela: 'gelo' }; // desenhos em js/arte.js
+  var A = window.DG_ARTE;
   var B = window.DG_BICHOS, MAX_TELA = 12;
   var SEM_CONTORNO = ['mh', 'fm', 'tv', 'ug'];     // sem desenho em assets/shapes
   var IGUAIS = { id: 'mc', mc: 'id', td: 'ro', ro: 'td' }; // bandeiras que ninguém distingue
-  var REVELA_MS = 2500, PLACAR_MS = 3000, SABOTA_MS = 12000;
+  var REVELA_MS = 2500, PLACAR_MS = 3000, CARTELA_MS = 3600, SABOTA_MS = 12000;
   // acertou = 100; na hora ganha mais 50, que vão caindo até o tempo acabar
   var PONTOS = 100, RAPIDEZ = 50;
   var FOLGA_MS = 400, ATRASO_MAX = 1500; // resposta a caminho / o quanto a internet pode atrasar
@@ -24,7 +28,7 @@
   var cfg = { mode: 'NomePorBandeira', difficulty: 2, rounds: 10, secs: 10, sab: false };
   var jogadores = {}, ordem = 0, fase = 'sala', partida = '', rodada = 0;
   var perguntas = [], atual = null, enviada = null, respostas = {}, jogadas = {}, sabotados = {}, usados = {};
-  var t0 = 0, relogio = null, espera = null, vazio = null, chefe = null, codigo;
+  var t0 = 0, relogio = null, espera = null, vazio = null, chefe = null, codigo, corTela = 'petroleo';
 
   // ───────── utilidades ─────────
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -40,6 +44,10 @@
   function dono() { if (chefe && jogadores[chefe] && jogadores[chefe].on) return chefe; var p = presentes()[0]; return p ? p.pid : null; }
   function resumo(p) { return { pid: p.pid, name: p.name, avatar: p.avatar, score: p.score, bicho: p.bicho, cara: p.cara || 0 }; }
   function cara(p) { return '<i class="cara">' + B.svg(p.bicho, p.foto) + '</i>'; }
+  function fig(n) { return '<i class="fig">' + A.fig(n) + '</i>'; }
+  function tema(cor) { corTela = cor; document.body.className = cor + (A.CLARAS[cor] ? ' claro' : ''); }
+  // título em letras recortadas, do tamanho que couber
+  function titulo(id, texto, larg, alt) { $(id).innerHTML = A.letras(texto, corTela); A.cabe($(id), window.innerWidth * (larg || 0.88), alt && window.innerHeight * alt); }
   function ficha(p, extra) { return cara(p) + ' ' + esc(p.name) + (extra || ''); }
   function classificacao() {
     var l = lista().map(resumo).sort(function (a, b) { return b.score - a.score; });
@@ -47,14 +55,16 @@
     return l;
   }
   function mostra(id) {
-    ['t-carregando', 't-sala', 't-jogo', 't-placar'].forEach(function (t) { $(t).className = 'tela' + (t === id ? '' : ' some'); });
+    ['t-carregando', 't-sala', 't-cartela', 't-jogo', 't-placar'].forEach(function (t) { $(t).className = 'tela' + (t === id ? '' : ' some'); });
   }
   function depois(fn, ms) { clearTimeout(espera); espera = setTimeout(fn, ms); }
   function conta(ms, fim) { // barra de tempo
     clearInterval(relogio); t0 = Date.now();
     relogio = setInterval(function () {
       var falta = Math.max(0, ms - (Date.now() - t0));
-      $('tempo').style.transform = 'scaleX(' + (falta / ms) + ')';
+      $('tempo').style.transform = 'translateX(' + ((1 - falta / ms) * 100).toFixed(1) + '%)'; // o avião voa até o destino
+      var sg = String(Math.ceil(falta / 1000));
+      if ($('segundos').textContent !== sg) { $('segundos').textContent = sg; $('segundos').className = falta <= 3000 ? 'pouco' : ''; }
       if (!falta) { clearInterval(relogio); fim(); }
     }, 100);
   }
@@ -72,7 +82,7 @@
   // https://webostv.developer.lge.com/develop/guides/multi-sound-playback
   var AC = window.AudioContext || window.webkitAudioContext, ctx = null, sons = {}, tocando = {}, pedido = {}, tag = null;
   try { ctx = AC ? new AC() : null; } catch (e) {}
-  function avisaSom(barrado) { $('som').className = barrado ? '' : 'some'; }
+  function avisaSom(barrado) { $('som').className = (barrado ? '' : 'some ') + 'botao-coral'; }
   function baixa(src, pronto) {
     var s = sons[src];
     if (s && s.buf) { if (pronto) pronto(s.buf); return; }
@@ -121,7 +131,7 @@
   function arquivo(pasta, nome) { return pasta + '/' + encodeURIComponent(nome.toLowerCase().replace(/ /g, '_').replace(/\./g, '')) + '.mp3'; }
   function fala(pasta, nome) { toca('voz', arquivo(pasta, nome), 1); }
   function liberaSom() {
-    if ($('som').className === 'some') return;
+    if ($('som').className.indexOf('some') === 0) return;
     if (!ctx) { som('sfx/coin', 0.6); return; }
     ctx.resume();
   }
@@ -225,8 +235,9 @@
     } else if (ev === 'face') { // bichinho e foto: ficam só na memória desta página
       if (B.lista.indexOf(p.bicho) >= 0) j.bicho = p.bicho;
       j.foto = B.fotoOk(p.foto) ? p.foto : null; j.cara = +p.v || 0;
-      pintaSala();
-    } else if (ev === 'emote') { emote(j, B.EMOTES[p.e]);
+      pintaSala(); if (fase === 'sala') avisaSala();
+    } else if (ev === 'pula') { pulo(j);
+    } else if (ev === 'emote') { emote(j, p.e | 0);
     } else if (p.pid === dono()) {
       if (ev === 'config' && fase === 'sala') { ajusta(p.cfg || {}); pintaSala(); avisaSala(); }
       else if (ev === 'go') { if (fase === 'sala' || fase === 'podio') comeca(); }
@@ -243,26 +254,30 @@
   }
 
   // ───────── sala ─────────
+  var naTela = {}; // quem já entrou pulando
   function pintaSala() {
     if (fase !== 'sala') return;
     var l = lista(), d = jogadores[dono()];
-    $('jogadores').className = l.length > 4 ? 'muitos' : '';
-    $('jogadores').innerHTML = l.map(function (p) { return '<span class="ficha">' + ficha(p, p === d ? ' 👑' : '') + '</span>'; }).join('');
+    $('jogadores').className = l.length > 6 ? 'muitos' : '';
+    $('jogadores').innerHTML = l.map(function (p) {
+      var nova = !naTela[p.pid]; naTela[p.pid] = 1;
+      return '<span class="gente' + (nova ? ' chega' : '') + '" data-pid="' + esc(p.pid) + '">' + (p === d ? '<span class="coroinha">' + A.fig('coroa') + '</span>' : '') + cara(p) + '<b>' + esc(p.name) + '</b></span>';
+    }).join('');
     var bs = $('modos').children;
-    for (var i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute('data-m') === cfg.mode ? 'sel' : '';
+    for (var i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute('data-m') === cfg.mode ? 'sel botao-manga' : 'botao-creme';
     $('cfg').textContent = 'Nível ' + cfg.difficulty + ' · ' + cfg.rounds + ' rodadas' + (cfg.sab ? ' · com sabotagem' : '');
     var b = $('comecar'), eraDesligado = b.disabled;
     b.disabled = !l.length;
     b.textContent = l.length ? 'Começar' : 'Esperando jogadores';
     if (l.length && eraDesligado) b.focus(); // o OK do controle já começa
-    if (d) $('cfg').textContent += ' · ' + '👑 ' + d.name + ' escolhe no celular';
+    if (d) $('cfg').textContent += ' · ' + d.name + ' escolhe no celular';
   }
   function voltaSala() {
     clearTimeout(espera); clearInterval(relogio); clearTimeout(vazio); vazio = null; para('voz');
     fase = 'sala'; $('fim').className = 'some'; $('confete').innerHTML = '';
     Object.keys(jogadores).forEach(function (k) { if (!jogadores[k].on) delete jogadores[k]; });
     $('comecar').disabled = true;
-    mostra('t-sala'); pintaSala(); avisaSala();
+    tema('petroleo'); naTela = {}; mostra('t-sala'); pintaSala(); avisaSala();
   }
 
   // ───────── perguntas ─────────
@@ -313,8 +328,20 @@
     $('fim').className = 'some'; $('confete').innerHTML = '';
     for (var k in sons) if (sons[k].buf && k.indexOf('effects/')) delete sons[k]; // solta as vozes da partida anterior
     perguntas = monta(); rodada = 0; sabotados = {};
-    envia('start', { mode: cfg.mode, rounds: perguntas.length, game: partida });
-    proxima();
+    envia('start', { mode: cfg.mode, rounds: perguntas.length, game: partida, how: COMO[cfg.mode] });
+    cartela();
+  }
+  // abertura: o nome do jogo em letras recortadas, na cor dele
+  function cartela() {
+    fase = 'cartela'; clearInterval(relogio);
+    tema(A.TEMA[cfg.mode]);
+    $('cartela-icone').innerHTML = A.fig(A.ICONE[cfg.mode]);
+    $('cartela-como').textContent = COMO[cfg.mode];
+    $('cartela-quem').className = presentes().length > 8 ? 'cheia' : '';
+    $('cartela-quem').innerHTML = presentes().slice(0, MAX_TELA).map(cara).join('');
+    mostra('t-cartela'); titulo('cartela-titulo', MODOS[cfg.mode], 0.86, 0.36);
+    som('sfx/whoosh', 0.6);
+    depois(proxima, CARTELA_MS);
   }
   function proxima() {
     rodada++;
@@ -330,13 +357,14 @@
       respostas = {}; fase = 'pergunta';
       $('rodada').textContent = 'Rodada ' + rodada + ' de ' + perguntas.length;
       $('pergunta').textContent = atual.texto;
-      $('pergunta').className = atual.img ? '' : 'sozinha'; // só texto: ocupa a tela
-      $('figura').innerHTML = ''; $('certa').textContent = ''; $('quem').innerHTML = '';
+      $('pergunta').className = 'faixa-creme fita' + (atual.img ? '' : ' sozinha'); // só texto: ocupa a tela
+      $('figura').innerHTML = ''; $('certa').textContent = ''; $('quem').innerHTML = ''; $('quem').className = 'fila';
       $('figura').className = atual.img ? '' : 'menor';
-      if (img) { img.className = atual.forma ? 'forma' : ''; $('figura').appendChild(img); }
+      if (img) $('figura').appendChild(selo(img, atual.forma));
+      tema(A.TEMA[cfg.mode]);
       mostra('t-jogo');
       // sem a imagem nem a resposta certa: o celular só leva as opções
-      enviada = { game: partida, round: rodada, total: perguntas.length, instruction: 'Olhe para a TV 📺', opts: atual.opts, sabotages: sabotados };
+      enviada = { game: partida, round: rodada, total: perguntas.length, instruction: 'Olhe para a TV', mode: cfg.mode, opts: atual.opts, sabotages: sabotados };
       sabotados = {};
       envia('question', enviada);
       pintaRespostas(); falaPergunta();
@@ -344,7 +372,24 @@
     });
     var prox = perguntas[rodada]; if (prox && prox.img) new Image().src = prox.img;
   }
-  function pintaRespostas() { $('respostas').textContent = Object.keys(respostas).length + ' de ' + presentes().length + ' responderam'; }
+  // a bandeira vira selo; o contorno do mapa, um recorte em cima do papel
+  function selo(img, forma) {
+    var d = document.createElement('div');
+    d.className = forma ? 'carta bloco-creme' : 'selo';
+    if (forma) img.className = 'forma';
+    d.appendChild(img); return d;
+  }
+  // embaixo da pergunta: cada um acende quando responde
+  function pintaRespostas() {
+    var l = presentes(), q = $('quem'), i, k;
+    $('respostas').textContent = l.filter(function (p) { return respostas[p.pid]; }).length + ' de ' + l.length + ' responderam';
+    if (fase !== 'pergunta') return;
+    l = l.slice(0, MAX_TELA);
+    q.className = 'fila' + (l.length > 8 ? ' cheia' : '');
+    k = l.map(function (p) { return p.pid; }).join();
+    if (q.getAttribute('data-k') !== k || !q.children.length) { q.setAttribute('data-k', k); q.innerHTML = l.map(cara).join(''); }
+    for (i = 0; i < l.length; i++) q.children[i].className = 'cara' + (respostas[l[i].pid] ? ' pronto' : '');
+  }
   function todosResponderam() {
     var p = presentes();
     if (p.length && p.every(function (x) { return respostas[x.pid]; })) { clearInterval(relogio); fase = 'fechando'; depois(revela, 250); }
@@ -364,14 +409,14 @@
     if (rapido) rapido.first = true;
     res.sort(function (x, y) { return y.pts - x.pts; });
     envia('reveal', { correct: atual.certa, results: res });
-    $('pergunta').className = '';
-    $('pergunta').textContent = rapido ? '⚡ ' + jogadores[rapido.pid].name + ' acertou primeiro: ' + segundos(rapido.ms) : 'Ninguém acertou desta vez';
-    $('certa').textContent = cfg.mode === 'ContinentePorPais' ? c.continente : c.nome;
-    if (!atual.img || atual.forma) $('figura').innerHTML = '<img src="/assets/flags/' + c.codigo + '.png" alt="">';
+    $('pergunta').className = 'faixa-creme fita';
+    $('pergunta').textContent = rapido ? jogadores[rapido.pid].name + ' acertou primeiro: ' + segundos(rapido.ms) : 'Ninguém acertou desta vez';
+    if (!atual.img || atual.forma) $('figura').innerHTML = '<div class="selo"><img src="/assets/flags/' + c.codigo + '.png" alt=""></div>';
+    titulo('certa', cfg.mode === 'ContinentePorPais' ? c.continente : c.nome, 0.86);
     $('quem').className = res.length > 6 ? 'muitos' : '';
     $('quem').innerHTML = res.map(function (r) {
       var p = jogadores[r.pid];
-      return '<span class="ficha ' + (r.first ? 'ok primeiro' : r.correct ? 'ok' : 'nao') + '">' + ficha(p, r.pts ? ' <b>+' + r.pts + '</b>' : '') + '</span>';
+      return '<span class="ficha ' + (r.first ? 'ok primeiro' : r.correct ? 'ok' : 'nao') + '">' + (r.first ? fig('raio') : '') + ficha(p, r.pts ? ' <b>+' + r.pts + '</b>' : '') + '</span>';
     }).join('');
     if (cfg.mode === 'ContinentePorPais') para('voz'); else fala('nomes_paises', c.nome);
     depois(placar, REVELA_MS);
@@ -385,7 +430,7 @@
     $('t-placar').className = 'tela' + (l.length > 6 ? ' muitos' : l.length < 4 ? ' poucos' : '');
     box.className = 'corrida';
     box.innerHTML = js.map(function (p, i) {
-      return '<div class="linha' + (l[i].place === 1 ? ' lider' : '') + '"><span class="pos">' + (p.score && MEDALHA[l[i].place] || l[i].place + 'º') + '</span><span class="nome">' + esc(p.name) +
+      return '<div class="linha ' + (l[i].place === 1 ? 'lider tira-manga' : 'tira-creme') + '"><span class="pos">' + (p.score && l[i].place < 4 ? fig('medalha' + l[i].place) : l[i].place + 'º') + '</span><span class="nome">' + esc(p.name) +
         '</span><div class="pista"><div class="rastro"></div><div class="corredor">' + cara(p) + '</div></div><b class="pontos">' + p.antes + '</b>' +
         '<em>' + (p.score > p.antes ? '+' + (p.score - p.antes) : '') + '</em></div>';
     }).join('');
@@ -416,10 +461,10 @@
   function pintaPodio(l) {
     var tres = l.slice(0, 3), ordemTela = tres.length === 3 ? [1, 0, 2] : tres.length === 2 ? [1, 0] : [0];
     $('t-placar').className = 'tela';
-    $('placar').className = 'podio';
+    $('placar').className = 'podio' + (l.length > 3 ? ' cheio' : '');
     $('placar').innerHTML = (l.length ? ordemTela : []).map(function (i) {
       var p = l[i], v = p.place === 1 && p.score > 0;
-      return '<div class="degrau d' + p.place + (v ? ' campeao' : '') + '"><div class="topo-p">' + (v ? '<span class="coroa">👑</span>' : '') + cara(jogadores[p.pid]) + '<div class="nome-p">' + esc(p.name) + '</div></div><div class="bloco"><span>' + (p.score ? MEDALHA[p.place] : p.place + 'º') + '</span><b>' + p.score + '</b></div></div>';
+      return '<div class="degrau d' + p.place + (v ? ' campeao' : '') + '"><div class="topo-p">' + (v ? '<span class="coroa">' + A.fig('coroa') + '</span>' : '') + cara(jogadores[p.pid]) + '<div class="nome-p">' + esc(p.name) + '</div></div><div class="bloco bloco-' + ['manga', 'ceu', 'rosa'][p.place - 1] + '"><span>' + (p.score ? fig('medalha' + p.place) : p.place + 'º') + '</span><b>' + p.score + '</b></div></div>';
     }).join('') + '<div class="resto">' + l.slice(3, MAX_TELA).map(function (p) {
       return '<span class="ficha">' + p.place + 'º ' + ficha(jogadores[p.pid], ' <b>' + p.score + '</b>') + '</span>';
     }).join('') + '</div>';
@@ -432,14 +477,22 @@
     }
     $('confete').innerHTML = h;
   }
+  // na sala, o bichinho pula quando o dono toca nele no celular
+  function pulo(j) {
+    if (fase === 'sala') [].forEach.call($('jogadores').children, function (x) {
+      if (x.getAttribute('data-pid') === j.pid) { x.className = 'gente'; x.offsetWidth; x.className = 'gente pula'; }
+    });
+  }
   // reação mandada do celular: sobe pela lateral, sem tapar a pergunta
   function emote(j, e) {
+    if (!B.EMOTES[e]) return;
     var agora = Date.now(), box = $('emotes');
-    if (!e || agora - (j.emoteEm || 0) < 600 || box.children.length > 11) return;
+    if (agora - (j.emoteEm || 0) < 600 || box.children.length > 11) return;
     j.emoteEm = agora;
+    pulo(j);
     var d = document.createElement('div'), esq = Math.random() < 0.5;
     d.className = 'emote'; d.style[esq ? 'left' : 'right'] = (0.5 + Math.random() * 4) + 'vw';
-    d.innerHTML = '<span>' + e + '</span>' + cara(j);
+    d.innerHTML = '<span>' + A.fig('e' + e) + '</span>' + cara(j);
     box.appendChild(d);
     setTimeout(function () { if (d.parentNode) box.removeChild(d); }, 2800);
   }
@@ -448,19 +501,18 @@
     fase = 'placar';
     var l = classificacao();
     envia('scoreboard', { list: l, round: rodada, total: perguntas.length });
-    $('placar-titulo').textContent = '🏁 Corrida das bandeiras';
     $('placar-rodape').textContent = 'Rodada ' + rodada + ' de ' + perguntas.length;
-    mostra('t-placar'); corrida(l);
+    tema('petroleo'); mostra('t-placar'); titulo('placar-titulo', 'Corrida das bandeiras', 0.8); corrida(l);
     depois(proxima, PLACAR_MS);
   }
   function podio() {
     fase = 'podio';
     var l = classificacao(), venceu = l.filter(function (p) { return p.place === 1; });
     envia('gameover', { rank: l, game: partida, leader: dono() });
-    $('placar-titulo').textContent = !l.length || !venceu[0].score ? 'Fim de jogo!'
-      : venceu.length > 1 ? 'Empate: ' + venceu.map(function (p) { return p.name; }).join(' e ') + '!' : '🏆 ' + venceu[0].name + ' venceu!';
+    var frase = !l.length || !venceu[0].score ? 'Fim de jogo!'
+      : venceu.length > 1 ? 'Empate: ' + venceu.map(function (p) { return p.name; }).join(' e ') + '!' : venceu[0].name + ' venceu!';
     $('placar-rodape').textContent = '';
-    mostra('t-placar'); pintaPodio(l);
+    tema('roxo podio'); mostra('t-placar'); pintaPodio(l); titulo('placar-titulo', frase, 0.86);
     if (l.length && venceu[0].score) { confete(); som('sfx/victory', 0.7); }
     $('fim').className = ''; $('denovo').focus();
   }
@@ -470,10 +522,11 @@
     fase = 'sabotagem'; jogadas = {};
     envia('sabotage-open', { players: presentes().map(resumo) });
     $('rodada').textContent = 'Antes da rodada ' + rodada; $('respostas').textContent = '';
-    $('pergunta').className = '';
-    $('pergunta').textContent = 'Sabotagem! Escolham no celular quem atrapalhar';
-    $('figura').innerHTML = ''; $('certa').textContent = '😈'; $('quem').innerHTML = '';
-    mostra('t-jogo'); som('sfx/defeat', 0.45);
+    tema('tinta');
+    $('pergunta').className = 'faixa-creme fita';
+    $('pergunta').textContent = 'No celular: quem vocês vão atrapalhar?';
+    $('figura').className = ''; $('figura').innerHTML = A.fig('capeta'); $('quem').innerHTML = ''; $('quem').className = '';
+    mostra('t-jogo'); titulo('certa', 'Sabotagem!'); som('sfx/defeat', 0.45);
     conta(SABOTA_MS, mostraSabotagem);
   }
   function todosSabotaram() { if (presentes().every(function (p) { return jogadas[p.pid]; })) mostraSabotagem(); }
@@ -489,8 +542,9 @@
     });
     envia('sabotage-hit', { hits: golpes });
     $('pergunta').textContent = golpes.length ? 'Olha o que vem aí…' : 'Ninguém sabotou ninguém';
-    $('certa').textContent = golpes.length ? '😈' : '😇';
-    $('quem').innerHTML = golpes.map(function (h) { return '<span class="ficha">' + esc(h.from) + ' ▸ ' + PODERES[h.power] + ' ▸ ' + esc(h.to) + '</span>'; }).join('');
+    $('figura').innerHTML = A.fig(golpes.length ? 'capeta' : 'anjo'); $('certa').textContent = '';
+    $('quem').className = golpes.length > 4 ? 'muitos' : '';
+    $('quem').innerHTML = golpes.map(function (h) { return '<span class="ficha">' + esc(h.from) + ' ' + fig(PODERES[h.power]) + ' ' + esc(h.to) + '</span>'; }).join('');
     if (golpes.length) som('sfx/ice_break', 0.6);
     depois(pergunta, golpes.length ? 3500 : 1500);
   }
@@ -570,11 +624,13 @@
   if (!window.WebSocket) { $('carregando-msg').textContent = 'O navegador desta TV é antigo demais para o jogo.'; return; }
   try { codigo = sessionStorage.getItem('dg_tv'); } catch (e) {} // recarregou a página: mesma sala
   if (!codigo) { codigo = sorteiaCodigo(); try { sessionStorage.setItem('dg_tv', codigo); } catch (e) {} }
-  $('codigo').textContent = codigo;
+  $('codigo').innerHTML = A.letras(codigo, 'petroleo', true);
+  [].forEach.call(document.querySelectorAll('[data-letras]'), function (e) { e.innerHTML = A.letras(e.getAttribute('data-letras'), 'petroleo'); });
+  $('tempo').innerHTML = A.fig('aviao'); $('som').innerHTML = fig('mudo') + ' ' + $('som').innerHTML;
   desenhaQR(location.protocol + '//' + location.host + '/?sala=' + codigo);
   Object.keys(MODOS).forEach(function (m) { // escolher o jogo também pela tela grande
     var b = document.createElement('button');
-    b.textContent = MODOS[m]; b.setAttribute('data-m', m);
+    b.innerHTML = fig(A.ICONE[m]) + ' ' + MODOS[m]; b.setAttribute('data-m', m);
     b.onclick = function () { if (fase === 'sala') { cfg.mode = m; pintaSala(); avisaSala(); } };
     $('modos').appendChild(b);
   });
@@ -586,10 +642,10 @@
   document.addEventListener('click', liberaSom, true);
   if (ctx) {
     ctx.onstatechange = function () {
-      if (ctx.state === 'running' && $('som').className !== 'some') { avisaSom(false); som('sfx/coin', 0.6); }
+      if (ctx.state === 'running' && $('som').className.indexOf('some') !== 0) { avisaSom(false); som('sfx/coin', 0.6); }
     };
     setTimeout(function () { if (ctx.state !== 'running') avisaSom(true); }, 1000); // descobre já na sala se o som está barrado
-    ['sfx/coin', 'sfx/streak', 'sfx/victory'].forEach(function (n) { baixa('effects/' + n + '.mp3'); });
+    ['sfx/coin', 'sfx/streak', 'sfx/victory', 'sfx/whoosh'].forEach(function (n) { baixa('effects/' + n + '.mp3'); });
     // saiu do navegador da TV: a Web Audio não para sozinha
     document.addEventListener('visibilitychange', function () { if (document.hidden) { para('voz'); para('efeito'); } });
   } else som('ui/tap', 0.01);

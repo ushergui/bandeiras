@@ -1696,6 +1696,8 @@ document.addEventListener('DOMContentLoaded', () => {
         Object.values(screens).forEach(s => s.classList.add('hidden'));
         screens[key].classList.remove('hidden');
         showScreen._current = key;
+        if (key !== 'kpJoin' && key !== 'kpCtrl') delete document.body.dataset.papel;
+        else if (!document.body.dataset.papel) kpTema('petroleo');
         if (!showScreen._navlock && key !== prev) {
             try { history.pushState({ screen: key }, ''); } catch (e) {}
         }
@@ -4284,7 +4286,40 @@ document.addEventListener('DOMContentLoaded', () => {
     //  celular: entrar na sala, responder, sabotar)
     // ═══════════════════════════════════════════════════════════════════
     let _kp = null;
-    const KP_POWER_LABEL = { borrao: 'gosma 👾', embaralha: 'o embaralha 🔀', congela: 'gelo ❄️' };
+    const KP_POWER = { borrao: ['gosma', 'gosma'], embaralha: ['o embaralha', 'embaralha'], congela: ['gelo', 'gelo'] }; // nome, desenho
+    const ARTE = window.DG_ARTE;
+    const kpFig = n => `<i class="fig">${ARTE.fig(n)}</i>`;
+    const KP_COMO = {
+        NomePorBandeira: ['De que país é a bandeira?', 'Veja a bandeira na TV e toque aqui no nome do país.'],
+        BandeiraPorPais: ['Qual é a bandeira?', 'Veja o país na TV e toque aqui na bandeira dele.'],
+        Mapa: ['De que país é o formato?', 'Veja o contorno na TV e toque aqui no nome do país.'],
+        PaisPorCapital: ['Capitais', 'Veja a capital na TV e toque aqui no país.'],
+        ContinentePorPais: ['Continentes', 'Veja o país na TV e toque aqui no continente dele.'],
+    };
+    let _kpFontes = false;
+    function kpTema(cor) { document.body.dataset.papel = cor; }
+    function kpLetras(el, texto, fundo) {
+        el.innerHTML = texto ? ARTE.letras(texto, fundo || document.body.dataset.papel) : '';
+        if (texto) ARTE.cabe(el, el.clientWidth);
+    }
+    // tela de recado: desenho, letras grandes e frase
+    function kpRecado(msg, letras, fig) {
+        kpv('kpc-done');
+        const c = kpFace();
+        document.getElementById('kpc-done-fig').innerHTML = fig ? ARTE.fig(fig) : BICHOS.svg(c.bicho, c.foto);
+        document.getElementById('kpc-done-msg').textContent = msg;
+        kpLetras(document.getElementById('kpc-done-letras'), letras);
+    }
+    function kpCartela(modo) {
+        const c = KP_COMO[modo];
+        if (!c) return;
+        kpTema(ARTE.TEMA[modo]);
+        kpv('kpc-cartela');
+        document.getElementById('kpc-cartela-i').innerHTML = ARTE.fig(ARTE.ICONE[modo]);
+        document.getElementById('kpc-cartela-c').textContent = c[1];
+        kpLetras(document.getElementById('kpc-cartela-t'), c[0]);
+    }
+    document.querySelectorAll('[data-fig]').forEach(e => { e.innerHTML = ARTE.fig(e.dataset.fig); });
 
     function kpv(id) { // mostra uma sub-view do controle
         document.querySelectorAll('#kp-ctrl > .kpc-view').forEach(v => v.classList.toggle('hidden', v.id !== id));
@@ -4296,6 +4331,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function openKpJoin(code) {
         if (!(window.DG_ONLINE && window.OnlineParty)) { showToast('Precisa de internet.', 'info'); return; }
         kpCleanup();
+        if (!_kpFontes) { // letras de revista: só baixa quem entra na sala da TV
+            _kpFontes = true;
+            document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alfa+Slab+One&family=Baloo+2:wght@600;800&family=Bowlby+One&family=Chango&family=Lilita+One&display=swap">');
+            document.querySelectorAll('.kp-join [data-letras], .kp-ctrl [data-letras]').forEach(e => { e.innerHTML = ARTE.letras(e.dataset.letras, e.dataset.fundo || 'petroleo'); });
+        }
+        kpTema('petroleo');
         const logged = OnlineParty.isLogged();
         document.getElementById('kpj-url').textContent = location.host + '/tv';
         document.getElementById('kpj-name-row').hidden = logged;
@@ -4348,8 +4389,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     sala.tvTimer = setTimeout(() => {
                         if (_kp !== sala) return;
                         sala.tvTimer = null; sala.phase = 'semtv';
-                        kpv('kpc-done');
-                        document.getElementById('kpc-done-msg').textContent = 'A TV saiu da sala. Se ela voltar, você continua daqui.';
+                        kpRecado('A TV saiu da sala. Se ela voltar, você continua daqui.');
                     }, 12000);
                 }
             },
@@ -4359,6 +4399,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function kpEnterRoom() {
         _kp.phase = 'wait';
+        kpTema('petroleo');
         kpPaintFace();
         document.getElementById('kpc-me-name').textContent = _kp.name;
         document.getElementById('kpc-wait-msg').textContent = 'Você está na sala! Olhe para a TV.';
@@ -4396,9 +4437,16 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('kpc-me-av').innerHTML = BICHOS.svg(c.bicho, c.foto);
         const box = document.getElementById('kpc-bichos');
         box.innerHTML = BICHOS.lista.map(b => `<button type="button" data-b="${b}" class="${b === c.bicho ? 'sel' : ''}" aria-label="${b}">${BICHOS.svg(b, c.foto)}</button>`).join('');
-        document.getElementById('kpc-foto').textContent = c.foto ? '📷 Trocar a foto' : '📷 Pôr meu rosto no bichinho';
+        document.getElementById('kpc-foto').innerHTML = kpFig('camera') + (c.foto ? ' Trocar a foto' : ' Pôr meu rosto');
         document.getElementById('kpc-foto-x').hidden = !c.foto;
     }
+    document.getElementById('kpc-me-av').addEventListener('click', e => {
+        if (!_kp || !_kp.room || Date.now() - (_kp.puloEm || 0) < 700) return;
+        _kp.puloEm = Date.now();
+        _kp.room.send('pula', { pid: _kp.myPid });
+        const b = e.currentTarget;
+        b.classList.remove('pula'); void b.offsetWidth; b.classList.add('pula');
+    });
     document.getElementById('kpc-bichos').addEventListener('click', e => {
         const b = e.target.closest('button');
         if (b) kpSetFace({ bicho: b.dataset.b });
@@ -4457,7 +4505,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('kpc-foto-x').addEventListener('click', () => kpSetFace({ foto: null }));
 
     const kpEmotes = document.getElementById('kpc-emotes');
-    kpEmotes.innerHTML = BICHOS.EMOTES.map((e, i) => `<button type="button" data-e="${i}">${e}</button>`).join('');
+    kpEmotes.innerHTML = BICHOS.EMOTES.map((e, i) => `<button type="button" data-e="${i}" aria-label="${e}">${ARTE.fig('e' + i)}</button>`).join('');
     kpEmotes.addEventListener('click', e => {
         const b = e.target.closest('button');
         if (!b || !_kp || Date.now() - (_kp.emoteEm || 0) < 700) return;
@@ -4494,7 +4542,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const kpModeBtns = [...document.querySelectorAll('#kpc-modes button')];
     function kpPaintMode() {
         const m = document.getElementById('kpc-mode').value;
-        kpModeBtns.forEach(b => { b.classList.toggle('sel', b.dataset.mode === m); b.setAttribute('aria-pressed', b.dataset.mode === m); });
+        kpModeBtns.forEach(b => { b.classList.toggle('sel', b.dataset.mode === m); b.classList.toggle('botao-manga', b.dataset.mode === m); b.classList.toggle('botao-creme', b.dataset.mode !== m); b.setAttribute('aria-pressed', b.dataset.mode === m); });
     }
     kpModeBtns.forEach(b => b.addEventListener('click', () => {
         const el = document.getElementById('kpc-mode');
@@ -4515,7 +4563,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const mando = leader === _kp.myPid;
         const box = document.getElementById('kpc-players');
         box.innerHTML = list.map(p => {
-            const dentro = `<i class="kpc-mini">${BICHOS.svg(p.bicho || BICHOS.padrao(p.pid))}</i> ${esc(p.name)}${p.pid === leader ? ' 👑' : ''}`;
+            const dentro = `<i class="kpc-mini">${BICHOS.svg(p.bicho || BICHOS.padrao(p.pid))}</i> ${esc(p.name)}${p.pid === leader ? kpFig('coroa') : ''}`;
             return mando && p.pid !== _kp.myPid
                 ? `<button type="button" class="kpc-pchip" data-pid="${esc(p.pid)}" data-nome="${esc(p.name)}">${dentro}</button>`
                 : `<span class="kpc-pchip">${dentro}</span>`;
@@ -4525,7 +4573,7 @@ document.addEventListener('DOMContentLoaded', () => {
         box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
             if (b.classList.contains('certeza')) { _kp.room.send('lead', { pid: _kp.myPid, to: b.dataset.pid }); return; }
             b.classList.add('certeza');
-            b.textContent = `Passar 👑 para ${b.dataset.nome}?`;
+            b.textContent = `Passar a coroa para ${b.dataset.nome}?`;
         }));
     }
     // fim da partida: quem manda escolhe; os outros sabem quem é
@@ -4535,7 +4583,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('kpc-other').hidden = !mando;
         const prox = document.getElementById('kpc-next');
         prox.hidden = mando || !chefe;
-        prox.textContent = chefe ? `${chefe.name} 👑 escolhe a próxima partida.` : '';
+        prox.textContent = chefe ? `${chefe.name} escolhe a próxima partida.` : '';
     }
 
     function kpCtrlMsg(ev, p) {
@@ -4550,8 +4598,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (p.phase === 'podio') { // recarregou no pódio, ou quem mandava saiu
                 if (_kp.phase === 'wait') {
                     _kp.phase = 'over';
-                    kpv('kpc-done');
-                    document.getElementById('kpc-done-msg').textContent = 'A partida acabou. O placar está na TV.';
+                    kpRecado('A partida acabou. O placar está na TV.');
                 }
                 kpEndButtons(p.leader, p.players);
             }
@@ -4571,8 +4618,9 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (ev === 'start') {
             _kp.phase = 'playing';
             document.getElementById('kpc-lead').hidden = true;
-            document.getElementById('kpc-wait-msg').textContent = 'Começou! Preparado? 🔥';
-            document.getElementById('kpc-done-msg').textContent = 'Começou! Preparado? 🔥';
+            document.getElementById('kpc-wait-msg').textContent = 'Começou! Olhe para a TV.';
+            _kp.pontos = 0;
+            kpCartela(p.mode);
             document.getElementById('kpc-lead-hint').hidden = true;
             kpCamOff();
         } else if (ev === 'question') {
@@ -4580,23 +4628,25 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (ev === 'reveal') {
             kpCtrlReveal(p);
         } else if (ev === 'scoreboard') {
-            if (_kp.phase !== 'sabotage') { kpv('kpc-done'); document.getElementById('kpc-done-msg').textContent = kpMyBoardLine(p); }
+            if (_kp.phase !== 'sabotage') kpPlacar(p);
         } else if (ev === 'sabotage-open') {
             kpCtrlSabotage(p);
         } else if (ev === 'sabotage-hit') {
             const mine = (p.hits || []).find(h => h.toPid === _kp.myPid);
             if (mine && _kp.phase !== 'question') {
-                kpv('kpc-done');
-                document.getElementById('kpc-done-msg').textContent = `😱 ${mine.from} te jogou ${KP_POWER_LABEL[mine.power] || 'uma sabotagem'}! Prepara…`;
+                const pw = KP_POWER[mine.power] || ['uma sabotagem', 'capeta'];
+                kpRecado(`${mine.from} te jogou ${pw[0]}! Cuidado…`, '', pw[1]);
             }
         } else if (ev === 'gameover') {
             kpCtrlGameover(p);
         }
     }
 
-    function kpMyBoardLine(p) {
+    function kpPlacar(p) {
         const me = (p.list || []).find(x => x.pid === _kp.myPid);
-        return me ? `Você está em ${me.place}º com ${me.score} pontos` : 'Placar na TV…';
+        kpTema('petroleo');
+        if (me && me.score) kpRecado(`${me.score} pontos`, `${me.place}º lugar`);
+        else if (me) kpRecado('Ainda dá tempo de virar!', 'Vamos lá!'); else kpRecado('Olhe o placar na TV');
     }
 
     function kpCtrlQuestion(p) {
@@ -4605,14 +4655,20 @@ document.addEventListener('DOMContentLoaded', () => {
         _kp.qual = qual; _kp.round = p.round;
         _kp.phase = 'question'; _kp.answered = false;
         _kp.qStart = performance.now();
+        const tema = ARTE.TEMA[p.mode] || 'petroleo', eu = kpFace();
+        kpTema(tema);
         kpv('kpc-answer');
+        document.getElementById('kpc-topo-av').innerHTML = BICHOS.svg(eu.bicho, eu.foto);
+        document.getElementById('kpc-topo-nome').textContent = _kp.name;
+        document.getElementById('kpc-topo-pts').textContent = _kp.pontos || 0;
         document.getElementById('kpc-feedback').textContent = '';
-        document.getElementById('kpc-q').textContent = p.instruction || 'Responde aí! 👇';
+        document.getElementById('kpc-q').textContent = p.instruction || 'Responda aqui';
         const wrap = document.getElementById('kpc-options');
         wrap.className = 'kpc-options' + (p.opts[0] && p.opts[0].img ? ' is-flags' : ' is-text');
-        wrap.innerHTML = p.opts.map(o => o.img
-            ? `<button class="kpc-opt" data-k="${esc(o.k)}"><img src="${esc(o.img)}" alt=""></button>`
-            : `<button class="kpc-opt kpc-opt-text" data-k="${esc(o.k)}">${esc(o.label)}</button>`).join('');
+        const cores = ['coral', 'azul', 'manga', 'verde', 'rosa', 'roxo', 'ceu', 'creme'].filter(c => c !== tema);
+        wrap.innerHTML = p.opts.map((o, i) => o.img
+            ? `<button class="kpc-opt bloco-creme" data-k="${esc(o.k)}"><img src="${esc(o.img)}" alt=""></button>`
+            : `<button class="kpc-opt kpc-opt-text botao-${cores[i % cores.length]}" data-k="${esc(o.k)}">${esc(o.label)}</button>`).join('');
         wrap.querySelectorAll('.kpc-opt').forEach(b => b.addEventListener('click', () => { if (kpLivre(b)) kpAnswer(b.dataset.k); }));
         // opções com bandeira: o tempo conta de quando todas apareceram
         wrap.querySelectorAll('img').forEach(i => i.addEventListener('load', () => {
@@ -4627,7 +4683,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!_kp || _kp.answered) return;
         _kp.answered = true;
         document.querySelectorAll('#kpc-options .kpc-opt').forEach(b => { b.disabled = true; b.classList.toggle('picked', b.dataset.k === k); });
-        document.getElementById('kpc-feedback').textContent = 'Resposta enviada ✓ — olhe para a TV';
+        document.getElementById('kpc-options').classList.add('enviou');
+        document.getElementById('kpc-feedback').textContent = 'Resposta enviada! Olhe para a TV';
         if (window.SFX) window.SFX.play('tap');
         _kp.room.send('answer', { pid: _kp.myPid, choice: k, round: _kp.round, ms: Math.round(performance.now() - _kp.qStart) });
         kpStopShuffle();
@@ -4689,11 +4746,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (power === 'embaralha') {
             if (window.SFX) SFX.play('shuffle');
             if (!opts[0].querySelector('img')) {
-                dica.textContent = '🔀 Bagunçaram as letras!';
+                dica.textContent = 'Bagunçaram as letras!';
                 opts.forEach(b => { b.dataset.certo = b.textContent; b.textContent = kpBaralhaNome(b.textContent); });
                 return;
             }
-            dica.textContent = '🔀 Embaralhando! Seja rápido';
+            dica.textContent = 'Embaralhando! Seja rápido';
             // bandeiras trocam de lugar a cada meio segundo; responde ao encostar,
             // porque a opção pode mudar de lugar antes de soltar o dedo
             let ordem = opts.map((_, i) => i);
@@ -4708,7 +4765,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const gelo = power === 'congela';
-        dica.textContent = gelo ? '❄️ Quebre o gelo: 3 batidas em cada' : '👾 Esfregue o dedo para limpar a gosma';
+        dica.textContent = gelo ? 'Quebre o gelo: 3 batidas em cada' : 'Esfregue o dedo para limpar a gosma';
         opts.forEach(b => {
             b.classList.add('coberta'); b.dataset.nosfx = '';
             if (gelo) {
@@ -4802,27 +4859,36 @@ document.addEventListener('DOMContentLoaded', () => {
     function kpCtrlReveal(p) {
         const r = (p.results || []).find(x => x.pid === _kp.myPid);
         kpEndSabotage();
-        document.getElementById('kpc-q').textContent = 'Olhe para a TV 📺';
+        document.getElementById('kpc-q').textContent = 'Olhe para a TV';
         if (_kp.phase === 'question') _kp.phase = 'playing';
         kpEmoteBar();
         document.querySelectorAll('#kpc-options .kpc-opt').forEach(b => {
             b.disabled = true;
-            b.classList.toggle('kpc-right', b.dataset.k === p.correct);
+            const certa = b.dataset.k === p.correct;
+            b.classList.toggle('kpc-right', certa);
+            if (certa || b.classList.contains('picked')) b.insertAdjacentHTML('beforeend', `<span class="kpc-marca">${ARTE.fig(certa ? 'certo' : 'errado')}</span>`);
         });
+        document.getElementById('kpc-options').classList.add('enviou');
         const fb = document.getElementById('kpc-feedback');
-        if (!r) fb.textContent = '';
-        else if (r.correct) { fb.textContent = `${r.first ? '⚡ Acertou primeiro!' : '✅ Acertou!'} +${r.pts} em ${(r.ms / 1000).toFixed(1).replace('.', ',')} s  ·  total ${r.score}`; fb.style.color = '#4ade80'; if (window.SFX) window.SFX.play('correct'); }
-        else { fb.textContent = `${r.ms == null ? '⏰ Acabou o tempo' : '❌ Errou'}  ·  total ${r.score}`; fb.style.color = '#f87171'; }
+        if (!r) { fb.textContent = ''; return; }
+        _kp.pontos = r.score;
+        document.getElementById('kpc-topo-pts').textContent = r.score;
+        if (r.correct) {
+            fb.innerHTML = `${kpFig(r.first ? 'raio' : 'certo')}<big>+${+r.pts}</big><span>${r.first ? 'Acertou primeiro!' : 'Acertou!'}<br>em ${(r.ms / 1000).toFixed(1).replace('.', ',')} s</span>`;
+            if (window.SFX) window.SFX.play('correct');
+        } else fb.innerHTML = `${kpFig(r.ms == null ? 'relogio' : 'errado')}<span>${r.ms == null ? 'O tempo acabou' : 'Não foi dessa vez'}</span>`;
     }
 
     function kpCtrlSabotage(p) {
         _kp.phase = 'sabotage';
+        kpTema('tinta');
         kpv('kpc-sabotage');
+        ARTE.cabe(document.getElementById('kpc-sab-t'), document.getElementById('kpc-sab-t').clientWidth);
         const targets = (p.players || []).filter(x => x.pid !== _kp.myPid);
         _kp.sabTarget = null; _kp.sabPickedPower = null;
         const tbox = document.getElementById('kpc-sab-targets');
-        tbox.innerHTML = targets.map(t => `<button class="kpc-sab-t" data-pid="${esc(t.pid)}">${esc(t.avatar || '🙂')} ${esc(t.name)}</button>`).join('')
-            || '<p class="kpc-sab-hint">Sem ninguém pra sabotar 🤷</p>';
+        tbox.innerHTML = targets.map(t => `<button class="kpc-sab-t" data-pid="${esc(t.pid)}"><i class="kpc-mini">${BICHOS.svg(t.bicho || BICHOS.padrao(t.pid))}</i>${esc(t.name)}</button>`).join('')
+            || '<p class="kpc-sab-hint">Não tem ninguém para atrapalhar</p>';
         tbox.querySelectorAll('.kpc-sab-t').forEach(b => b.addEventListener('click', () => {
             _kp.sabTarget = b.dataset.pid;
             tbox.querySelectorAll('.kpc-sab-t').forEach(x => x.classList.toggle('sel', x === b));
@@ -4830,7 +4896,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('#kpc-sab-powers button').forEach(b => {
             b.disabled = false;
             b.onclick = () => {
-                if (!_kp.sabTarget) { showToast('Escolhe quem primeiro 👆', 'info', 1800); return; }
+                if (!_kp.sabTarget) { showToast('Escolha primeiro quem você quer atrapalhar', 'info', 1800); return; }
                 kpCastSabotage(_kp.sabTarget, b.dataset.power);
             };
         });
@@ -4839,20 +4905,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!_kp || _kp.phase !== 'sabotage') return;
         _kp.phase = 'playing';
         _kp.room.send('sabotage-cast', { pid: _kp.myPid, target, power, skip: !target });
-        kpv('kpc-done');
-        document.getElementById('kpc-done-msg').textContent = target ? 'Sabotagem armada 😈 — olhe para a TV' : 'Você passou. Olhe para a TV.';
+        if (target) kpRecado('Sabotagem armada! Olhe para a TV.', '', KP_POWER[power][1]);
+        else kpRecado('Você passou. Olhe para a TV.', '', 'anjo');
     }
 
     function kpCtrlGameover(p) {
         _kp.phase = 'over';
         const me = (p.rank || []).find(x => x.pid === _kp.myPid);
         const place = me && me.score > 0 ? me.place : null;
-        kpv('kpc-done');
+        kpTema('roxo');
+        if (place) kpRecado(place === 1 ? `Você ganhou com ${me.score} pontos!` : `Você fez ${me.score} pontos`, place === 1 ? 'Campeão!' : `${place}º lugar`);
+        else kpRecado('O placar está na TV.', 'Fim de jogo!');
         kpEndButtons(p.leader, p.rank);
-        const msg = document.getElementById('kpc-done-msg');
-        if (place === 1) msg.textContent = `🥇 Você ganhou! ${me.score} pontos`;
-        else if (place) msg.textContent = `${['🥈', '🥉'][place - 2] || '👏'} ${place}º lugar com ${me.score} pontos`;
-        else msg.textContent = 'Fim de jogo! O placar está na TV.';
         if (me && currentUser && OnlineParty.isLogged()) {
             grantBonusPack('online', 1, 'Jogou uma partida online!');
             // pódio paga uma vez por dia, e só valendo contra alguém
