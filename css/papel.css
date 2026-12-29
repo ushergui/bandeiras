@@ -122,8 +122,8 @@ button.kpc-pchip { cursor: pointer; }
 .kpj-obra { width: 100%; padding: 16px; }
 .kpj-obra .pintura { display: block; width: 100%; max-height: 42vh; touch-action: manipulation; }
 .kpj-obra path { cursor: pointer; }
-.kpj-tintas { display: flex; justify-content: center; gap: 7px; width: 100%; }
-.kpj-tintas button { flex: 0 1 48px; min-width: 0; height: auto; aspect-ratio: 1; border: 3px solid #1d1a2b; border-radius: 50%; padding: 0; cursor: pointer; touch-action: manipulation; }
+.kpj-tintas { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; }
+.kpj-tintas button { flex: 0 1 48px; min-width: 0; height: auto; min-height: 0; aspect-ratio: 1; border: 3px solid #1d1a2b; border-radius: 50%; padding: 0; cursor: pointer; touch-action: manipulation; }
 .kpj-tintas button.sel { transform: scale(1.18); box-shadow: 0 0 0 4px #fff8e7, 0 0 0 7px #1d1a2b; }
 .kpj-time { display: flex; align-items: center; gap: 12px; padding: 14px 20px 18px; font-size: 1.2rem; line-height: 1.15; }
 .kpj-time img { width: 74px; box-shadow: 0 0 0 1px rgba(29,26,43,.3); }
