@@ -4312,6 +4312,11 @@ document.addEventListener('DOMContentLoaded', () => {
         Desenho: ['Desenhe e adivinhem', 'Um desenha com o dedo. Os outros escrevem o nome do país.'],
         Forca: ['Forca', 'Na sua vez, escolha uma letra ou arrisque o país.'],
         Bomba: ['Bomba-relógio', 'Escreva um país do continente e passe a bomba antes que ela exploda!'],
+        Intrusa: ['Ache a intrusa', 'Uma das bandeiras é de outro continente. Toque nela!'],
+        Memoria: ['Memória', 'Decore as cartas na TV. Na sua vez, vire duas pelo número.'],
+        Leilao: ['Leilão de pistas', 'Peça pistas e escreva o país. Quanto menos pistas, mais pontos!'],
+        Falsa: ['Certa ou falsificada?', 'Veja na TV se as cores da bandeira estão certas.'],
+        Carimbo: ['Carimbo certeiro', 'Carimbe só a bandeira pedida, bem no meio!'],
         TudoNada: ['Tudo ou nada', 'Última pergunta: aposte seus pontos!'],
     };
     let _kpFontes = false;
@@ -4586,7 +4591,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // quem entrou primeiro escolhe as opções e dá a largada
     const KP_CFG = { mode: 'kpc-mode', difficulty: 'kpc-diff', rounds: 'kpc-rounds', secs: 'kpc-secs', sab: 'kpc-sab' };
-    const KP_MINI = ['Pedacos', 'Pintar', 'Cabo', 'Desenho', 'Forca', 'Bomba', 'NomePorBandeira', 'BandeiraPorPais', 'Mapa', 'PaisPorCapital', 'ContinentePorPais'];
+    const KP_MINI = ['Pedacos', 'Pintar', 'Cabo', 'Desenho', 'Forca', 'Bomba', 'Intrusa', 'Memoria', 'Leilao', 'Falsa', 'Carimbo', 'NomePorBandeira', 'BandeiraPorPais', 'Mapa', 'PaisPorCapital', 'ContinentePorPais'];
     let _mini = new Set(KP_MINI), _miniFinal = true, _miniEm = 0;
     function kpMandaCfg() {
         if (!_kp) return;
@@ -4599,7 +4604,7 @@ document.addEventListener('DOMContentLoaded', () => {
     Object.values(KP_CFG).forEach(id => document.getElementById(id).addEventListener('change', kpMandaCfg));
     // quais minigames entram na Misturada
     const miniBox = document.getElementById('kpc-jogos-lista'), miniBtn = document.getElementById('kpc-jogos-btn');
-    miniBox.innerHTML = [...KP_MINI, 'TudoNada'].map(m => `<button type="button" data-m="${m}">${kpFig(ARTE.ICONE[m])}<b>${m === 'TudoNada' ? 'Tudo ou nada no final' : KP_COMO[m][0]}</b></button>`).join('') + '<p class="kpc-dica" id="kpc-jogos-sab" hidden>A sabotagem só entra antes de perguntas. Marque uma delas ou a Bandeira aos poucos.</p>';
+    miniBox.innerHTML = [...KP_MINI, 'TudoNada'].map(m => `<button type="button" data-m="${m}">${kpFig(ARTE.ICONE[m])}<b>${m === 'TudoNada' ? 'Tudo ou nada no final' : KP_COMO[m][0]}</b></button>`).join('') + '<p class="kpc-dica" id="kpc-jogos-sab" hidden>A sabotagem só entra antes de perguntas. Marque uma delas, a Bandeira aos poucos, a Intrusa ou a Falsificada.</p>';
     miniBtn.addEventListener('click', () => { miniBox.hidden = !miniBox.hidden; kpPaintMini(); });
     miniBox.addEventListener('click', e => {
         const b = e.target.closest('button'), m = b && b.dataset.m;
@@ -4720,6 +4725,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (_kp.jogo && _kp.jogo.forca && p.round === _kp.round) _kp.jogo.forca(p);
         } else if (ev === 'bomba') {
             if (_kp.jogo && _kp.jogo.bomba && p.round === _kp.round) _kp.jogo.bomba(p);
+        } else if (ev === 'memoria') {
+            if (_kp.jogo && _kp.jogo.memoria && p.round === _kp.round) _kp.jogo.memoria(p);
         } else if (ev === 'palpite') {
             if (_kp.jogo && _kp.jogo.palpite && p.pid === _kp.myPid && p.round === _kp.round) _kp.jogo.palpite(p);
         } else if (ev === 'question') {
@@ -4965,6 +4972,9 @@ document.addEventListener('DOMContentLoaded', () => {
             : p.jogo === 'Cabo' ? (r.correct ? 'Seu time venceu!' : p.correct === -1 ? 'Deu empate!' : 'O outro time venceu')
             : p.jogo === 'Forca' ? (r.fechou ? 'Você completou!' : pts > 0 ? 'Boas letras!' : 'Não pontuou')
             : p.jogo === 'Bomba' ? (r.explodiu ? 'A bomba explodiu com você!' : r.correct ? 'Você escapou!' : 'A bomba apagou')
+            : p.jogo === 'Memoria' ? (r.pares ? `Você achou ${r.pares} ${r.pares > 1 ? 'pares' : 'par'}!` : 'Nenhum par desta vez')
+            : p.jogo === 'Leilao' ? (r.correct ? `Descobriu com ${r.pistas} ${r.pistas > 1 ? 'pistas' : 'pista'}!` : r.pistas ? 'Não foi dessa vez' : 'O tempo acabou')
+            : p.jogo === 'Carimbo' ? (r.pts ? `${r.carimbos} ${r.carimbos > 1 ? 'carimbos certos' : 'carimbo certo'}!` : 'Nenhum carimbo valeu')
             : r.artista ? (r.correct ? 'Descobriram seu desenho!' : 'Ninguém descobriu')
             : r.correct ? (r.first ? 'Acertou primeiro!' : 'Acertou!') + seg
             : r.ms == null ? 'O tempo acabou' : 'Não foi dessa vez';
@@ -5056,6 +5066,9 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         Forca(box, p, jogo) { kpForca(box, p, jogo); },
         Bomba(box, p, jogo) { kpBomba(box, p, jogo); },
+        Memoria(box, p, jogo) { kpMemoria(box, p, jogo); },
+        Leilao(box, p, jogo) { kpLeilao(box, p, jogo); },
+        Carimbo(box, p, jogo) { kpCarimbo(box, p, jogo); },
         Desenho(box, p, jogo) { (p.artista === _kp.myPid ? kpDesenha : kpAdivinha)(box, p, jogo); },
     };
     function kpDesenha(box, p, jogo) {
@@ -5165,6 +5178,114 @@ document.addEventListener('DOMContentLoaded', () => {
         sug.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { fora.push(b.dataset.k); manda({ cod: b.dataset.k }); } });
         jogo.fecha = () => campo.blur();
         if (p.forca) jogo.forca(p.forca);
+    }
+    // Memória: as cartas ficam na TV; aqui só os números
+    function kpMemoria(box, p, jogo) {
+        const sala = _kp, id = { pid: sala.myPid, game: p.game, round: p.round }, barra = document.getElementById('kpc-barra'), q = document.getElementById('kpc-q');
+        box.innerHTML = `<div class="kpj-mesa">${Array.from({ length: 12 }, (_, i) => `<button type="button" class="botao-creme" data-k="${i}">${i + 1}</button>`).join('')}</div>`;
+        const mesa = box.firstElementChild;
+        let m = null, mandei = -1, solta = null;
+        const livre = () => !!m && !m.fim && !m.decora && m.vez === sala.myPid && m.abertas.length < 2 && mandei !== m.n;
+        const pinta = () => {
+            const minha = !m.fim && !m.decora && m.vez === sala.myPid, ach = new Map(m.achadas);
+            q.textContent = m.fim ? 'Olhe para a TV' : m.decora ? 'Decore as cartas na TV!' : !minha ? `Vez de ${m.quem}` : m.abertas.length === 1 ? 'Agora vire o par!' : m.abertas.length ? 'Olhe para a TV' : 'Sua vez! Vire duas cartas';
+            box.classList.toggle('esperando', !minha);
+            mesa.querySelectorAll('button').forEach((b, i) => {
+                const cod = ach.get(i);
+                b.disabled = !livre() || !!cod || m.abertas.includes(i);
+                b.classList.toggle('virada', m.abertas.includes(i)); b.classList.toggle('achada', !!cod);
+                if (cod && !b.firstElementChild) b.innerHTML = kpBand(cod);
+            });
+            sala.answered = !minha; kpEmoteBar();
+        };
+        jogo.memoria = novo => {
+            if (m && novo.n < m.n) return;
+            const antes = m; m = novo; clearTimeout(solta);
+            if (!antes || antes.vez !== m.vez || antes.decora !== m.decora || (antes.abertas.length && !m.abertas.length)) {
+                barra.innerHTML = `<i style="animation-duration:${+m.secs || 12}s"></i>`;
+                if (!m.fim && !m.decora && m.vez === sala.myPid && navigator.vibrate) navigator.vibrate(90);
+            }
+            pinta();
+        };
+        mesa.addEventListener('click', e => {
+            const b = e.target.closest('button');
+            if (!b || b.disabled || !livre()) return;
+            mandei = m.n; b.classList.add('virada');
+            sala.room.sendTv('vira', { ...id, n: m.n, k: +b.dataset.k });
+            mesa.querySelectorAll('button').forEach(x => { x.disabled = true; });
+            solta = setTimeout(() => { mandei = -1; pinta(); }, 2500); // a internet falhou: deixa tentar de novo
+        });
+        jogo.fecha = () => clearTimeout(solta);
+        if (p.memoria) jogo.memoria(p.memoria);
+    }
+    // Leilão de pistas: quem pede menos ganha mais. Errar abre a próxima pista
+    function kpLeilao(box, p, jogo) {
+        const sala = _kp, id = { pid: sala.myPid, game: p.game, round: p.round }, c = countries.find(x => x.codigo === p.cod);
+        const letras = c.nome.replace(/[^A-Za-zÀ-ú]/g, '').length;
+        const pistas = [`Fica na <b>${esc(c.continente)}</b>`, `O formato dele: <img class="forma" src="assets/shapes/${esc(c.codigo)}.svg" alt="contorno">`, `Começa com <b>${esc(c.nome[0])}</b> e tem ${letras} letras`, `A capital é <b>${esc(c.capital)}</b>`, `A bandeira: ${kpBand(c.codigo)}`];
+        let n = Math.min(5, (p.pistas || {})[sala.myPid] || 1), acabou = !!(p.feitos || {})[sala.myPid];
+        document.getElementById('kpc-q').textContent = 'Que país é esse?';
+        box.innerHTML = `<form class="kpj-bomba"><p class="kpj-erros" role="status"></p><input type="text" class="kpj-palpite" placeholder="Escreva o país" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="send" aria-label="Escreva o país"><button type="submit" class="kp-bt botao-manga"></button></form><ol class="kpj-pistas"></ol><button type="button" class="kp-bt botao-creme kpj-mais"></button>`;
+        const campo = box.querySelector('input'), msg = box.querySelector('.kpj-erros'), ok = box.querySelector('[type=submit]'), lista = box.querySelector('ol'), mais = box.querySelector('.kpj-mais');
+        const pinta = () => {
+            while (lista.children.length < n) lista.insertAdjacentHTML('afterbegin', `<li class="bloco-creme">${pistas[lista.children.length]}</li>`);
+            ok.textContent = `Responder valendo ${p.vale[n - 1]}`;
+            mais.hidden = n >= 5 || acabou; mais.textContent = `Mais uma pista (passa a valer ${p.vale[n]})`;
+            ok.disabled = campo.disabled = acabou;
+        };
+        const manda = o => sala.room.sendTv('lance', { ...id, n, ...o });
+        const fim = t => { acabou = true; msg.textContent = t; campo.blur(); sala.answered = true; pinta(); kpEmoteBar(); };
+        mais.addEventListener('click', () => { if (acabou || n >= 5) return; n++; msg.textContent = ''; pinta(); manda({}); if (window.SFX) SFX.play('tap'); });
+        box.querySelector('form').addEventListener('submit', e => {
+            e.preventDefault();
+            if (acabou || !campo.value.trim()) return;
+            const x = DG_NOMES.acha(campo.value, y => y.cod === c.codigo);
+            if (!x) { msg.textContent = 'Não conheço esse país. Confira o nome!'; campo.select(); return; }
+            if (x.cod === c.codigo) { manda({ cod: x.cod }); fim('Resposta enviada! Olhe para a TV'); return; }
+            if (navigator.vibrate) navigator.vibrate(80);
+            if (n >= 5) { manda({ fim: true }); fim(`Não é ${x.nome}. Acabaram as pistas!`); return; }
+            n++; manda({}); campo.value = ''; msg.textContent = `Não é ${x.nome}! Abriu mais uma pista.`; pinta();
+        });
+        jogo.fecha = () => { acabou = true; campo.blur(); pinta(); };
+        pinta();
+        if (acabou) fim('Resposta enviada! Olhe para a TV');
+    }
+    // Carimbo certeiro: a esteira corre aqui e o toque é medido aqui; a TV só recebe o total
+    function kpCarimbo(box, p, jogo) {
+        const sala = _kp, id = { pid: sala.myPid, game: p.game, round: p.round }, GAP = 132, T = 22, l = p.esteira;
+        document.getElementById('kpc-q').textContent = `Carimbe: ${p.nome}`;
+        box.innerHTML = `<div class="kpj-esteira"><div class="kpj-fita">${l.map((c, i) => `<span style="left:${i * GAP}px">${kpBand(c)}</span>`).join('')}</div><i class="kpj-mira"></i></div><p class="kpj-erros" role="status">Lá vêm elas…</p><button type="button" class="kpj-bate botao-manga" data-nosfx>${kpFig('carimbo')}Carimbar!</button>`;
+        const fita = box.querySelector('.kpj-fita'), itens = fita.children, msg = box.querySelector('.kpj-erros'), bt = box.querySelector('.kpj-bate');
+        const t0 = performance.now(), v1 = (l.length + 2.4 - .75 * T) / (T * T); // começa devagar e vai acelerando
+        const lugar = agora => { const t = (agora - t0) / 1000; return -2.4 + .75 * t + v1 * t * t; };
+        let pts = 0, certos = 0, k = 0, vivo = true, quadro = 0;
+        const anda = agora => {
+            if (!vivo) return;
+            const u = lugar(agora);
+            fita.style.transform = `translate3d(${-u * GAP}px,0,0)`;
+            if (u > l.length) { fecha(); return; }
+            quadro = requestAnimationFrame(anda);
+        };
+        const manda = () => sala.room.sendTv('carimba', { ...id, k: ++k, pts, certos });
+        const fecha = () => { if (!vivo) return; vivo = false; cancelAnimationFrame(quadro); bt.disabled = true; msg.textContent = `${certos} de ${l.filter(c => c === p.cod).length} carimbos`; sala.answered = true; kpEmoteBar(); };
+        bt.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            if (!vivo) return;
+            const u = lugar(performance.now()), i = Math.round(u), longe = Math.abs(i - u), it = itens[i];
+            bt.classList.remove('bateu'); void bt.offsetWidth; bt.classList.add('bateu');
+            if (!it || it.className || longe > .42) { msg.textContent = 'Carimbou o vazio!'; return; }
+            if (l[i] !== p.cod) {
+                it.className = 'ruim'; pts = Math.max(0, pts - 10); msg.textContent = 'Bandeira errada! −10';
+                if (navigator.vibrate) navigator.vibrate(120); if (window.SFX) SFX.play('wrong');
+            } else {
+                const n = longe < .13 ? 30 : longe < .27 ? 24 : 16;
+                it.className = 'boa'; certos++; pts += n; msg.textContent = `${n === 30 ? 'Perfeito!' : n === 24 ? 'Muito bom!' : 'Quase escapou!'} +${n}`;
+                if (navigator.vibrate) navigator.vibrate(30); if (window.SFX) SFX.play('correct');
+            }
+            manda();
+        });
+        jogo.fecha = fecha;
+        quadro = requestAnimationFrame(anda);
     }
     // Bomba-relógio: o celular entende o nome (mesmo com erro) e avisa na hora; a TV confere e passa
     function kpBomba(box, p, jogo) {

@@ -17,15 +17,17 @@
     Mapa: 'Olhe o contorno e descubra o país!', PaisPorCapital: 'De qual país é esta capital?', ContinentePorPais: 'Em qual continente fica o país?'
   };
   // jogos que só aparecem na Misturada
-  var NOMES = { Pedacos: 'Bandeira aos poucos', Pintar: 'Pinte a bandeira', Cabo: 'Cabo de guerra', Desenho: 'Desenhe e adivinhem', Forca: 'Forca', Bomba: 'Bomba-relógio', TudoNada: 'Tudo ou nada' };
+  var NOMES = { Pedacos: 'Bandeira aos poucos', Pintar: 'Pinte a bandeira', Cabo: 'Cabo de guerra', Desenho: 'Desenhe e adivinhem', Forca: 'Forca', Bomba: 'Bomba-relógio', Intrusa: 'Ache a intrusa', Memoria: 'Memória', Leilao: 'Leilão de pistas', Falsa: 'Certa ou falsificada?', Carimbo: 'Carimbo certeiro', TudoNada: 'Tudo ou nada' };
   var COMO_MIX = {
     Misturada: 'Cada rodada é um jogo diferente. No final, tudo ou nada!',
     Pedacos: 'A bandeira aparece aos poucos. Quem descobre antes ganha mais!', Pintar: 'Pinte de memória no celular. Cada parte certa vale pontos!',
     Cabo: 'Toque na bandeira do seu time, o mais rápido que der!', Desenho: 'Um desenha a bandeira, os outros descobrem o país!', Forca: 'Cada um na sua vez: escolha uma letra ou arrisque o país!', Bomba: 'Escreva um país do continente e passe a bomba. Ela pode explodir a qualquer hora!',
+    Intrusa: 'Uma das quatro bandeiras é de outro continente. Toque nela!', Memoria: 'Decore as cartas. Na sua vez, vire duas no celular e ache os pares!',
+    Leilao: 'Peça pistas no celular e escreva o país. Quanto menos pistas, mais pontos!', Falsa: 'As cores estão certas ou alguém trocou?', Carimbo: 'As bandeiras passam no celular. Carimbe só a que a TV pedir!',
     TudoNada: 'Última pergunta: aposte seus pontos. Acertou, ganha. Errou, perde!'
   };
-  var QUIZ = ['NomePorBandeira', 'BandeiraPorPais', 'Mapa', 'PaisPorCapital', 'ContinentePorPais'], NOVOS = ['Pedacos', 'Pintar', 'Cabo', 'Desenho', 'Forca', 'Bomba'];
-  var TEMPO = { Pedacos: 14, Pintar: 30, Cabo: 15, Desenho: 60, Forca: 15, Bomba: 60 }, APOSTA_MS = 15000, k0;
+  var QUIZ = ['NomePorBandeira', 'BandeiraPorPais', 'Mapa', 'PaisPorCapital', 'ContinentePorPais'], NOVOS = ['Pedacos', 'Pintar', 'Cabo', 'Desenho', 'Forca', 'Bomba', 'Intrusa', 'Memoria', 'Leilao', 'Falsa', 'Carimbo'];
+  var TEMPO = { Pedacos: 14, Pintar: 30, Cabo: 15, Desenho: 60, Forca: 15, Bomba: 60, Memoria: 12, Leilao: 60, Carimbo: 23 }, APOSTA_MS = 15000, k0;
   for (k0 in COMO_MIX) COMO[k0] = COMO_MIX[k0];
   for (k0 in MODOS) NOMES[k0] = MODOS[k0];
   var P = window.DG_PINTA, N = window.DG_NOMES;
@@ -195,10 +197,10 @@
     if (atual.modo === 'BandeiraPorPais') fala('bandeiras', c.nome);
     else if (atual.modo === 'PaisPorCapital') fala('capitais', c.capital);
     else if (atual.modo === 'ContinentePorPais') fala('continente_do_pais', c.nome);
-    else if (atual.jogo === 'Pintar') fala('nomes_paises', c.nome);
+    else if (atual.jogo === 'Pintar' || atual.jogo === 'Carimbo') fala('nomes_paises', c.nome);
     else {
-      var q = { NomePorBandeira: 'q_bandeira', Mapa: 'q_mapa', Pedacos: 'q_pedacos', Desenho: 'q_desenho', Cabo: 'q_cabo', Forca: 'q_forca', Bomba: 'b_' + semAcento(atual.tema || '').toLowerCase() }[atual.tudo ? atual.modo : atual.jogo];
-      if (q && (rodada === 1 || cfg.mode === 'Misturada' || atual.jogo === 'Bomba')) narra(q); else para('voz'); // no modo de um jogo só, não repete toda rodada
+      var q = { NomePorBandeira: 'q_bandeira', Mapa: 'q_mapa', Pedacos: 'q_pedacos', Desenho: 'q_desenho', Cabo: 'q_cabo', Forca: 'q_forca', Bomba: 'b_' + semAcento(atual.tema || '').toLowerCase(), Intrusa: 'i_' + semAcento(atual.tema || '').toLowerCase(), Memoria: 'q_memoria', Leilao: 'q_leilao', Falsa: 'q_falsa' }[atual.tudo ? atual.modo : atual.jogo];
+      if (q && (rodada === 1 || cfg.mode === 'Misturada' || atual.tema)) narra(q); else para('voz'); // no modo de um jogo só, não repete toda rodada
     }
     if (ctx && atual.modo !== 'ContinentePorPais') baixa(arquivo('nomes_paises', c.nome)); // já deixa pronto para a resposta
   }
@@ -304,7 +306,7 @@
       respostas[p.pid] = { choice: p.choice, ms: tempoJusto(p.ms) };
       pintaRespostas(); todosResponderam();
     } else if (ev === 'palpite') { palpite(j, p);
-    } else if (ev === 'pintura' || ev === 'puxa' || ev === 'traco' || ev === 'letra' || ev === 'passa') {
+    } else if (ev === 'pintura' || ev === 'puxa' || ev === 'traco' || ev === 'letra' || ev === 'passa' || ev === 'vira' || ev === 'lance' || ev === 'carimba') {
       // só vale para a rodada que está na tela: toque atrasado não vaza para a próxima
       if (fase === 'pergunta' && p.round === rodada && p.game === partida && esp().ouve === ev) esp().recebe(j, p);
     } else if (ev === 'bet') {
@@ -400,7 +402,7 @@
   var nesta = {}; // países desta partida
   function sorteiaPais(jogo) {
     var base = countries.filter(function (c) {
-      return (jogo !== 'Forca' || c.nome.length <= 18) && (jogo !== 'Mapa' || SEM_CONTORNO.indexOf(c.codigo) < 0) && ((jogo !== 'Pintar' && jogo !== 'Desenho') || P.lista[c.codigo]);
+      return (jogo !== 'Forca' || c.nome.length <= 18) && ((jogo !== 'Mapa' && jogo !== 'Leilao') || SEM_CONTORNO.indexOf(c.codigo) < 0) && ((jogo !== 'Pintar' && jogo !== 'Desenho' && jogo !== 'Falsa') || P.lista[c.codigo]) && (jogo !== 'Intrusa' || !N.duplo(c.codigo));
     });
     var livres = base.filter(function (c) { return !nesta[c.codigo]; });
     if (livres.length) base = livres; // acabaram todos (partida longa de um jogo só): repete
@@ -421,6 +423,8 @@
     var c = sorteiaPais(modo), de = c.artigo + ' ' + c.nome;
     var q = { jogo: jogo, modo: modo, pais: c, certa: c.codigo, secs: TEMPO[jogo] || cfg.secs, especial: !!ESPECIAIS[jogo], tudo: jogo === 'TudoNada' };
     if (q.especial) { ESPECIAIS[jogo].prepara(q, de); return q; }
+    if (modo === 'Intrusa') { intrusa(q); return q; }
+    if (modo === 'Falsa') { falsa(q, de); return q; }
     if (modo === 'ContinentePorPais') {
       var conts = [];
       countries.forEach(function (x) { if (conts.indexOf(x.continente) < 0) conts.push(x.continente); });
@@ -441,6 +445,35 @@
     }
     q.opts = sorteia(q.opts);
     return q;
+  }
+  function conhecidos() { return countries.filter(function (x) { return x.nivel <= Math.max(2, cfg.difficulty); }); }
+  function selinho(cod) { return '<div class="selo"><img alt="" src="/assets/flags/' + cod + '.png"></div>'; }
+  // três bandeiras de um continente e uma de fora (países de dois continentes não entram)
+  function intrusa(q) {
+    var c = q.pais, meu = N.pega(c.codigo).cont, outros;
+    q.tema = sorteia(['Europa', 'América', 'Ásia', 'África'].filter(function (t) { return t !== meu; }))[0];
+    outros = sorteia(conhecidos().filter(function (x) { return !N.duplo(x.codigo) && N.pega(x.codigo).cont === q.tema; })).slice(0, 3);
+    q.opts = sorteia(outros.concat(c)).map(function (x) { return { k: x.codigo, label: x.nome, img: 'assets/flags/' + x.codigo + '.png' }; });
+    q.texto = q.instr = 'Qual delas não é da ' + q.tema + '?';
+    q.quadro = '<div class="quatro">' + q.opts.map(function (o) { return selinho(o.k); }).join('') + '</div>';
+    q.fecho = 'Fica na ' + meu + '! ';
+  }
+  // metade das vezes uma cor é trocada; as duas versões usam o mesmo desenho, para não dar pista
+  var PARECIDAS = { azul: 'celeste', celeste: 'azul', vermelho: 'laranja', laranja: 'vermelho amarelo', amarelo: 'laranja' };
+  function falsa(q, de) {
+    var cod = q.pais.codigo, r = P.lista[cod].r.map(function (x) { return x[0]; }), tem = r.filter(function (x, i) { return r.indexOf(x) === i; });
+    var ok = Math.random() < 0.5, a = sorteia(tem)[0], b, troca;
+    if (!ok) {
+      b = tem.length > 1 && Math.random() < 0.5 ? sorteia(tem.filter(function (x) { return x !== a && (PARECIDAS[a] || '').indexOf(x) < 0; }))[0] : null;
+      troca = !!b;
+      if (!b) b = sorteia(Object.keys(P.TINTA).filter(function (x) { return tem.indexOf(x) < 0 && (PARECIDAS[a] || '').indexOf(x) < 0; }))[0];
+      r = r.map(function (x) { return x === a ? b : troca && x === b ? a : x; });
+    }
+    q.img = 'data:image/svg+xml,' + encodeURIComponent(P.svg(cod, r));
+    q.texto = 'Esta é a bandeira ' + de + '?'; q.instr = 'Olhe na TV: a bandeira ' + de + ' está certa?';
+    q.certa = ok ? 'certa' : 'falsa'; q.opts = [{ k: 'certa', label: 'Certa!' }, { k: 'falsa', label: 'Falsificada!' }];
+    q.fecho = ok ? 'Estava certinha! ' : 'Era falsificada! ';
+    if (!ok) q.depois = '<div class="dupla"><div class="selo falso"><img alt="" src="' + q.img + '"><i class="visto">' + A.fig('errado') + '</i></div> ' + selinho(cod).replace('</div>', '<i class="visto">' + A.fig('certo') + '</i></div>') + '</div>';
   }
   function carrega(src, pronto) { // o tempo só corre com a figura na tela
     if (!src) { pronto(null); return; }
@@ -509,15 +542,16 @@
       respostas = {}; fase = 'pergunta'; clearInterval(pecas);
       $('rodada').textContent = 'Rodada ' + rodada + ' de ' + perguntas.length;
       $('pergunta').textContent = atual.texto;
-      $('pergunta').className = 'faixa-creme fita' + (atual.img || E.mostra ? '' : ' sozinha'); // só texto: ocupa a tela
-      $('figura').innerHTML = ''; $('certa').innerHTML = ''; $('certa').style.fontSize = ''; $('quem').innerHTML = ''; $('quem').className = 'fila';
+      $('pergunta').className = 'faixa-creme fita' + (atual.img || atual.quadro || E.mostra ? '' : ' sozinha'); // só texto: ocupa a tela
+      $('figura').innerHTML = ''; $('certa').innerHTML = ''; $('certa').style.fontSize = ''; $('certa').className = ''; $('quem').innerHTML = ''; $('quem').className = 'fila';
       $('figura').className = atual.img ? '' : 'menor';
       tema(A.TEMA[atual.jogo]);
       mostra('t-jogo'); $('t-jogo').className = 'tela j-' + atual.jogo;
       // sem a imagem nem a resposta certa: o celular só leva as opções
-      enviada = { game: partida, round: rodada, total: perguntas.length, instruction: 'Olhe para a TV', mode: atual.jogo, secs: atual.secs, opts: atual.opts, sabotages: sabotados };
+      enviada = { game: partida, round: rodada, total: perguntas.length, instruction: atual.instr || 'Olhe para a TV', mode: atual.jogo, secs: atual.secs, opts: atual.opts, sabotages: sabotados };
       sabotados = {};
       if (E.mostra) E.mostra();
+      else if (atual.quadro) $('figura').innerHTML = atual.quadro;
       else if (img) {
         var s = selo(img, atual.forma);
         if (atual.jogo === 'Pedacos') cobre(s);
@@ -525,7 +559,7 @@
       }
       envia('question', enviada);
       falaPergunta();
-      if (E.turno) E.turno(); // forca: o tempo é de cada vez
+      if (E.turno) E.turno(true); // forca: o tempo é de cada vez
       else conta(atual.secs * 1000, function () { depois(revela, atual.especial ? 900 : FOLGA_MS); }); // toque ou pintura ainda a caminho
       pintaRespostas();
     });
@@ -589,23 +623,25 @@
     if (rapido) rapido.first = true;
     res.sort(function (x, y) { return y.pts - x.pts; });
     // -1 = sem comentário. Na forca, ponto por letra não é acertar o país
-    ultimo = { certos: atual.jogo === 'Cabo' || atual.jogo === 'Bomba' || atual.saiu ? -1 : atual.jogo === 'Forca' ? (atual.f.quem ? -1 : 0) : res.filter(function (r) { return r.correct; }).length, total: res.length };
+    ultimo = { certos: atual.jogo === 'Cabo' || atual.jogo === 'Bomba' || atual.jogo === 'Memoria' || atual.jogo === 'Carimbo' || atual.saiu ? -1 : atual.jogo === 'Forca' ? (atual.f.quem ? -1 : 0) : res.filter(function (r) { return r.correct; }).length, total: res.length };
     envia('reveal', { correct: atual.certa, results: res, jogo: atual.jogo, round: rodada });
     $('t-jogo').className = 'tela r-' + atual.jogo + (res.length > 6 ? ' cheio' : '');
     remede();
     $('pergunta').className = 'faixa-creme fita';
-    $('pergunta').textContent = E.frase ? E.frase(rapido, res) : rapido ? jogadores[rapido.pid].name + ' acertou primeiro: ' + segundos(rapido.ms) : 'Ninguém acertou desta vez';
+    $('pergunta').textContent = E.frase ? E.frase(rapido, res) : (atual.fecho || '') + (rapido ? jogadores[rapido.pid].name + ' acertou primeiro: ' + segundos(rapido.ms) : atual.fecho ? 'Ninguém acertou' : 'Ninguém acertou desta vez');
     var bandeira = '<div class="selo"><img src="/assets/flags/' + c.codigo + '.png" alt=""></div>';
     if (E.revela) E.revela(bandeira);
+    else if (atual.depois) $('figura').innerHTML = atual.depois;
+    else if (atual.jogo === 'Falsa') { /* estava certa: fica como está */ }
     else if (atual.jogo === 'Pedacos') { var tp = document.querySelector('.tapa'); if (tp) tp.className = 'tapa abre'; }
     else if (!atual.img || atual.forma) $('figura').innerHTML = bandeira;
-    titulo('certa', atual.titulo || (atual.modo === 'ContinentePorPais' ? c.continente : c.nome), 0.86);
+    if (E.semTitulo) $('certa').innerHTML = ''; else titulo('certa', atual.titulo || (atual.modo === 'ContinentePorPais' ? c.continente : c.nome), 0.86);
     $('quem').className = res.length > 10 ? 'muitos demais' : res.length > 6 ? 'muitos' : res.length > 3 ? 'meio' : '';
     $('quem').innerHTML = res.map(function (r) {
       var p = jogadores[r.pid];
       return '<span class="ficha ' + (r.first ? 'ok primeiro' : r.pts > 0 ? 'ok' : 'nao') + '">' + (E.obra ? E.obra(p) : '') + (r.first ? fig('raio') : '') + ficha(p, r.pts ? ' <b>' + sinal(r.pts) + '</b>' : '') + '</span>';
     }).join('');
-    if (atual.jogo === 'Bomba') { /* o "Bum!" ainda está tocando */ }
+    if (atual.jogo === 'Bomba' || atual.jogo === 'Memoria') { /* a última fala ainda está tocando */ }
     else if (atual.modo === 'ContinentePorPais' || atual.titulo) para('voz'); else fala('nomes_paises', c.nome);
     depois(placar, atual.tudo ? 5500 : E.revelaMs || REVELA_MS);
   }
@@ -851,6 +887,145 @@
     nota: function (p) { var n = atual.f.pts[p.pid] || 0; return { correct: n > 0, pts: Math.min(200, n), ms: null, fechou: atual.f.quem === p.pid }; },
     frase: function () { var f = atual.f; return f.quem ? jogadores[f.quem].name + ' completou o nome!' : 'Os balões acabaram!'; },
     revela: function (b) { $('figura').innerHTML = b; }
+  };
+  // quem é o próximo da fila que ainda está na sala
+  function seguinte(f) {
+    var k = f.ordem.indexOf(f.vez), i, pid;
+    for (i = 1; i <= f.ordem.length; i++) { pid = f.ordem[(k + i) % f.ordem.length]; if (jogadores[pid] && jogadores[pid].on) return pid; }
+    return f.vez;
+  }
+  // Memória: seis pares na TV; o celular só tem os números. No nível 1 o par é a mesma
+  // bandeira; do 2 em diante é a bandeira com o nome do país
+  var DECORA_MS = 8000, VIRA_MS = 12000, PAR = 40;
+  ESPECIAIS.Memoria = {
+    ouve: 'vira', evento: 'memoria', semFim: true, semFila: true, semTitulo: true, verbo: '-', revelaMs: 5500,
+    prepara: function (q) {
+      var l = [q.pais], c;
+      while (l.length < 6) { c = sorteiaPais('Memoria'); if (l.indexOf(c) < 0 && !l.some(function (x) { return IGUAIS[x.codigo] === c.codigo; })) l.push(c); }
+      q.texto = '';
+      q.cartas = sorteia(l.map(function (x) { return { c: x }; }).concat(l.map(function (x) { return { c: x, nome: cfg.difficulty >= 2 }; })));
+    },
+    mostra: function () {
+      var f = atual.f = { ordem: sorteia(presentes()).sort(function (a, b) { return a.score - b.score; }).map(function (p) { return p.pid; }), n: 0, abertas: [], achou: {}, pares: {}, falta: 6, decora: true, seguidas: 0, limite: Date.now() + 105000 };
+      f.vez = f.ordem[0];
+      $('figura').innerHTML = '<div class="mesa">' + atual.cartas.map(function (x, i) {
+        return '<div class="cm"><b class="costas">' + (i + 1) + '</b><i class="face">' + (x.nome ? '<u' + (x.c.nome.length > 13 ? ' class="longo"' : '') + '>' + esc(x.c.nome) + '</u>' : '<img alt="" src="/assets/flags/' + x.c.codigo + '.png">') + '</i></div>';
+      }).join('') + '</div>';
+      this.pinta();
+    },
+    pinta: function () {
+      var f = atual.f, k = document.querySelectorAll('.cm'), i, d = jogadores[f.vez];
+      for (i = 0; i < k.length; i++) k[i].className = 'cm' + (f.achou[i] ? ' achada' : f.decora || f.fim || f.abertas.indexOf(i) >= 0 ? ' aberta' : '');
+      $('pergunta').innerHTML = f.fim ? '' : f.decora ? 'Decorem as cartas!' : '<span class="na-vez">' + cara(d) + '</span> Vez de ' + esc(d.name);
+      enviada.memoria = { game: partida, round: rodada, vez: f.vez, quem: d.name, n: f.n, abertas: f.abertas, decora: f.decora, fim: !!f.fim, secs: (f.decora ? DECORA_MS : VIRA_MS) / 1000,
+        achadas: Object.keys(f.achou).map(function (x) { return [+x, atual.cartas[x].c.codigo]; }) };
+    },
+    manda: function () { atual.f.n++; this.pinta(); envia('memoria', enviada.memoria); },
+    turno: function (comeco) {
+      var q = atual, f = q.f, eu = this;
+      if (comeco) { conta(DECORA_MS, function () { if (atual === q && fase === 'pergunta') { f.decora = false; som('sfx/shuffle', 0.6); eu.manda(); eu.turno(); } }); return; }
+      conta(VIRA_MS, function () {
+        if (atual !== q || fase !== 'pergunta' || f.fim) return;
+        if (!presentes().length) { eu.turno(); return; }
+        eu.passa();
+      });
+    },
+    passa: function () {
+      var f = atual.f;
+      f.abertas = []; f.trava = false; f.seguidas = 0;
+      if (Date.now() > f.limite) { this.acaba(); return; }
+      f.vez = seguinte(f); this.manda(); this.turno();
+    },
+    acaba: function () { var f = atual.f; f.fim = true; f.abertas = []; clearInterval(relogio); this.manda(); fase = 'fechando'; depois(revela, 900); },
+    recebe: function (j, p) {
+      var f = atual.f, q = atual, eu = this, a, b;
+      if (f.fim || f.decora || f.trava || j.pid !== f.vez || p.n !== f.n || !atual.cartas[p.k] || f.achou[p.k] || f.abertas.indexOf(p.k) >= 0) return;
+      f.abertas.push(p.k); som('sfx/sticker_paste', 0.5);
+      if (f.abertas.length < 2) { this.manda(); return; }
+      f.trava = true; clearInterval(relogio); this.manda();
+      a = atual.cartas[f.abertas[0]].c; b = atual.cartas[f.abertas[1]].c;
+      setTimeout(function () {
+        if (atual !== q || f.fim || fase !== 'pergunta') return;
+        if (a !== b) { eu.passa(); return; }
+        f.abertas.forEach(function (k) { f.achou[k] = 1; });
+        f.pares[j.pid] = (f.pares[j.pid] || 0) + 1; f.falta--; f.seguidas++;
+        som('sfx/coin', 0.6); fala('nomes_paises', a.nome);
+        if (!f.falta) { eu.acaba(); return; }
+        // achou: joga de novo, se a turma for pequena (e no máximo dois pares seguidos)
+        if (presentes().length === 1 || (presentes().length < 4 && f.seguidas < 2 && j.on)) { f.abertas = []; f.trava = false; eu.manda(); eu.turno(); } else eu.passa();
+      }, a === b ? 700 : 1900);
+    },
+    chegouGente: function () {
+      var f = atual.f, q = atual, eu = this;
+      presentes().forEach(function (p) { if (f.ordem.indexOf(p.pid) < 0) f.ordem.push(p.pid); });
+      if (jogadores[f.vez].on || f.decora) return;
+      var vez = f.vez;
+      setTimeout(function () { if (atual === q && fase === 'pergunta' && !f.trava && f.vez === vez && !jogadores[vez].on && presentes().length) eu.passa(); }, 4000);
+    },
+    nota: function (p) { var n = atual.f.pares[p.pid] || 0; return { correct: n > 0, pts: Math.min(160, n * PAR), ms: null, pares: n }; },
+    frase: function (r, res) {
+      var n = res[0].pares, l = res.filter(function (x) { return x.pares === n; });
+      return !n ? 'Ninguém achou um par' : l.length > 1 ? 'Empate: ' + n + (n > 1 ? ' pares' : ' par') + ' cada!' : jogadores[res[0].pid].name + ' achou ' + n + (n > 1 ? ' pares!' : ' par!');
+    },
+    revela: function () {}
+  };
+  // o que cada um está fazendo, ao vivo, enquanto joga no próprio celular
+  function aoVivo(texto) {
+    $('certa').innerHTML = presentes().map(function (p) { return '<span class="ficha' + (respostas[p.pid] ? ' ok' : '') + '">' + cara(p) + ' ' + esc(p.name) + ' <b>' + texto(p) + '</b></span>'; }).join('');
+    $('certa').className = presentes().length > 6 ? 'aperto' : '';
+  }
+  // Leilão de pistas: as cinco pistas ficam no celular; quem pede menos ganha mais
+  var VALE = [150, 120, 90, 60, 30];
+  ESPECIAIS.Leilao = {
+    ouve: 'lance', semFila: true, verbo: ' terminaram', revelaMs: 5500,
+    prepara: function (q) { q.texto = 'Fica na ' + q.pais.continente + '. Que país é esse?'; },
+    mostra: function () {
+      atual.pistas = {}; enviada.cod = atual.pais.codigo; enviada.vale = VALE; enviada.pistas = atual.pistas; enviada.feitos = {};
+      $('figura').innerHTML = '<div class="leilao">' + A.fig('martelo') + '</div><div class="precos">' + VALE.map(function (v, i) { return '<span><small>' + (i + 1) + (i ? ' pistas' : ' pista') + '</small>' + v + '</span>'; }).join('') + '</div>';
+      this.chegouGente();
+    },
+    chegouGente: function () { aoVivo(function (p) { var n = atual.pistas[p.pid] || 1; return respostas[p.pid] ? 'pronto!' : n + (n > 1 ? ' pistas' : ' pista'); }); },
+    recebe: function (j, p) {
+      if (respostas[j.pid]) return;
+      var n = atual.pistas[j.pid] = Math.max(atual.pistas[j.pid] || 1, Math.min(5, Math.max(1, p.n | 0)));
+      if (p.cod === atual.certa || p.fim) { respostas[j.pid] = { ok: p.cod === atual.certa, n: n, ms: 0 }; enviada.feitos[j.pid] = 1; som('sfx/coin', 0.5); }
+      this.chegouGente(); pintaRespostas(); todosResponderam();
+    },
+    nota: function (p) { var x = respostas[p.pid], ok = !!x && x.ok; return { correct: ok, pts: ok ? VALE[x.n - 1] : 0, ms: null, pistas: x ? x.n : null }; },
+    frase: function (r, res) {
+      var b = res[0]; if (!b.correct) return 'Ninguém descobriu';
+      return res[1] && res[1].pts === b.pts ? 'Descobriram com ' + b.pistas + (b.pistas > 1 ? ' pistas!' : ' pista só!') : jogadores[b.pid].name + ' descobriu com ' + b.pistas + (b.pistas > 1 ? ' pistas!' : ' pista só!');
+    },
+    revela: function (b) { $('figura').innerHTML = b; $('certa').className = ''; }
+  };
+  // Carimbo certeiro: a esteira corre no celular e ele mesmo mede o toque; a internet não atrapalha
+  var ALVOS = 5, ESTEIRA = 20;
+  ESPECIAIS.Carimbo = {
+    ouve: 'carimba', semFim: true, semFila: true, verbo: '-', revelaMs: 5000,
+    prepara: function (q, de) {
+      var i, l = [], vagas = [], out = sorteia(conhecidos().filter(function (x) { return x !== q.pais && IGUAIS[x.codigo] !== q.pais.codigo; })).slice(0, 9).map(function (x) { return x.codigo; });
+      for (i = 0; i < ALVOS; i++) vagas.push(i * 4 + 1 + Math.floor(Math.random() * 3)); // um alvo a cada quatro, nunca colados
+      for (i = 0; i < ESTEIRA; i++) l.push(vagas.indexOf(i) >= 0 ? q.pais.codigo : out[(i * 7 + (i >> 3)) % 9]);
+      q.esteira = l; q.texto = 'Carimbem a bandeira ' + de;
+    },
+    mostra: function () {
+      atual.feito = {}; enviada.cod = atual.pais.codigo; enviada.nome = atual.pais.nome; enviada.esteira = atual.esteira;
+      $('figura').innerHTML = '<div class="bate">' + A.fig('carimbo') + '</div>';
+      this.chegouGente();
+    },
+    chegouGente: function () { aoVivo(function (p) { return (atual.feito[p.pid] || {}).pts || 0; }); },
+    recebe: function (j, p) {
+      var x = atual.feito[j.pid] || { pts: 0, certos: 0 }, n = Math.max(0, Math.min(ALVOS, p.certos | 0));
+      if (!(p.k > (x.k || 0))) return;
+      atual.feito[j.pid] = { k: p.k, certos: n, pts: Math.max(0, Math.min(n * 30, p.pts | 0)) };
+      this.chegouGente();
+    },
+    nota: function (p) { var x = atual.feito[p.pid] || { pts: 0, certos: 0 }; return { correct: x.pts > 0, pts: x.pts, ms: null, carimbos: x.certos }; },
+    frase: function (r, res) {
+      var b = res[0]; if (!b.pts) return 'Ninguém carimbou certo';
+      return res[1] && res[1].pts === b.pts ? 'Empate no carimbo!' : jogadores[b.pid].name + ' carimbou melhor: ' + b.carimbos + ' de ' + ALVOS;
+    },
+    revela: function (b) { $('figura').innerHTML = b; $('certa').className = ''; }
   };
   // Bomba-relógio: quem está com ela diz um país do continente e passa adiante. Ninguém
   // vê o tempo; quem recebe tem sempre uns segundos antes de ela poder explodir

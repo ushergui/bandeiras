@@ -258,3 +258,24 @@ button[disabled] { opacity: .55; }
 @keyframes estouro { 0% { transform: scale(.3); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
 .r-Bomba #figura { height: 34vh; margin-top: 0; } .r-Bomba .bomba { width: 34vh; height: 34vh; }
 .r-Bomba.cheio #figura { height: 26vh; } .r-Bomba.cheio .bomba { width: 26vh; height: 26vh; } .r-Bomba.cheio #certa { height: 10vh; margin-top: 1vh; font-size: 2.6rem; }
+/* ache a intrusa / certa ou falsificada */
+.quatro { height: 44vh; white-space: nowrap; } .quatro .selo { height: 25vh; margin: 7vh .7rem 0; padding: 1rem; } .quatro .selo img { max-width: 19vw; }
+.dupla .falso { margin-right: 4vw; } .visto { position: absolute; right: -4vh; bottom: -3vh; width: 11vh; height: 11vh; } .dupla .selo img { max-width: 34vw; } #figura .dupla { height: 100%; }
+/* memória */
+.j-Memoria #figura { height: 68vh; margin-top: 1vh; } .j-Memoria #certa { display: none; }
+.mesa { width: 116vh; margin: 0 auto; }
+.cm { position: relative; float: left; width: 27vh; height: 20.6vh; margin: 1vh; }
+.cm .costas, .cm .face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; text-align: center; -webkit-transition: -webkit-transform .18s ease-in, opacity .18s; transition: transform .18s ease-in, opacity .18s; box-shadow: 0 .3rem 0 rgba(0, 0, 0, .25); }
+.costas { background: #fff8e7; color: #1f4fa3; font: 400 9vh/20.6vh 'Lilita One', sans-serif; }
+.face { background: #fff; opacity: 0; -webkit-transform: scaleX(.1); transform: scaleX(.1); font-style: normal; }
+.aberta .face, .achada .face { opacity: 1; -webkit-transform: none; transform: none; } .aberta .costas, .achada .costas { opacity: 0; -webkit-transform: scaleX(.1); transform: scaleX(.1); }
+.face img { height: 15.6vh; max-width: 24vh; margin-top: 2.5vh; box-shadow: 0 0 0 1px rgba(29, 26, 43, .2); }
+.face u { display: table-cell; width: 27vh; height: 20.6vh; padding: 0 1vh; vertical-align: middle; text-decoration: none; color: #1d1a2b; font-size: 4vh; line-height: 1.05; font-weight: 800; white-space: normal; } .face .longo { font-size: 3.1vh; }
+.achada .face { background: #ffb52e; } .na-vez .cara { width: 3.4rem; height: 3.7rem; margin: -.8rem .4rem -.6rem 0; vertical-align: middle; }
+.r-Memoria #certa { display: none; } .r-Memoria #figura { height: 46vh; margin-top: 1vh; } .r-Memoria .mesa { -webkit-transform-origin: 50% 0; transform-origin: 50% 0; -webkit-transform: scale(.68); transform: scale(.68); }
+/* leilão e carimbo: a turma ao vivo */
+.j-Leilao #figura, .j-Carimbo #figura { height: 37vh; } .j-Leilao #certa, .j-Carimbo #certa { height: auto; font-size: 1rem; line-height: 1.5; white-space: normal; }
+.j-Leilao #certa .cara, .j-Carimbo #certa .cara { width: 2.4rem; height: 2.6rem; vertical-align: middle; } .j-Leilao #certa b, .j-Carimbo #certa b { font-family: 'Lilita One', sans-serif; font-weight: 400; margin-left: .4rem; }
+#certa.aperto .ficha { font-size: 1.1rem; margin: .12rem; padding: .2rem .8rem .25rem .5rem; } #certa.aperto .cara { width: 1.8rem; height: 2rem; }
+.leilao, .bate { width: 22vh; height: 22vh; margin: 0 auto; } .bate { width: 34vh; height: 34vh; } .leilao .ad, .bate .ad { width: 100%; height: 100%; }
+.precos { margin-top: 2vh; white-space: nowrap; } .precos span { display: inline-block; min-width: 7.6rem; margin: 0 .3rem; padding: .3rem .8rem .5rem; background: #fff8e7; color: #1d1a2b; font: 400 2.4rem/1.1 'Lilita One', sans-serif; } .precos small { display: block; font: 700 1.1rem/1.3 'Baloo 2', Nunito, sans-serif; }

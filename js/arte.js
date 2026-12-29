@@ -95,6 +95,11 @@
     sabonete: p('M20 40H76C88 40 94 48 94 60C94 74 88 84 76 84H24C12 84 6 74 6 60C6 48 10 40 20 40Z', COR.rosa) + p('M26 50H72C78 50 81 53 81 59H19C19 53 21 50 26 50Z', '#ffc2d4') + bola(30, 24, 12, COR.ceu) + bola(54, 16, 8, COR.ceu) + bola(74, 27, 10, COR.ceu) + bola(26, 20, 3.5, '#ffffff') + bola(71, 23, 3, '#ffffff'),
     bomba: bola(45, 58, 35, COR.tinta) + p('M56 20L74 32L66 44L48 32Z', '#4a4560') + linha('M65 26C70 12 82 12 84 22', 5, COR.kraft) + p('M84 10L88 19L98 20L91 27L94 37L85 32L76 37L79 27L72 20L81 19Z', COR.manga) + bola(85, 24, 4, COR.coral) + p('M20 52C22 40 30 34 38 33C32 40 27 46 27 56Z', '#ffffff'),
     explosao: p('M50 4L60 24L80 10L78 33L98 34L82 50L97 68L75 67L78 90L59 77L49 97L40 77L20 89L24 66L3 66L18 49L4 33L24 33L20 10L40 24Z', COR.coral) + p('M50 20L58 35L72 26L70 42L84 46L71 54L78 68L62 64L60 78L49 68L38 79L38 63L22 66L31 53L18 43L33 42L31 26L43 34Z', COR.manga) + bola(50, 50, 13, COR.creme),
+    intrusa: p('M6 16h40v28h-40z', COR.ceu) + p('M54 16h40v28h-40z', COR.ceu) + p('M6 56h40v28h-40z', COR.ceu) + p('M52 54h44v32h-44z', COR.coral) + p('M57 63C63 59 70 61 74 65C78 61 85 59 91 63C91 73 80 76 74 70C68 76 57 73 57 63Z', T) + bola(66, 67, 3, '#ffffff') + bola(82, 67, 3, '#ffffff'),
+    cartas: p('M12 22L50 12L66 72L28 82Z', COR.azul) + p('M42 24H88V90H42Z', COR.creme) + p('M65 36L70 50L85 50L73 59L77 74L65 65L53 74L57 59L45 50L60 50Z', COR.manga),
+    martelo: p('M44 44L54 34L92 74L82 84Z', COR.kraft) + p('M14 40L40 12L62 34L36 62Z', '#8a5a2b') + p('M8 36L16 28L42 56L34 64Z', COR.manga) + p('M34 10L42 4L68 30L60 38Z', COR.manga) + p('M8 80H56V94H8Z', COR.tinta),
+    falsa: p('M8 18H70V64H8Z', COR.creme) + p('M8 18H29V64H8Z', COR.verde) + p('M49 18H70V64H49Z', COR.roxo) + bola(70, 66, 25, COR.coral) + p('M59 58C59 46 82 46 82 59C82 67 74 67 74 74H66C66 64 73 64 73 59C73 55 67 55 67 59Z', '#ffffff') + bola(70, 81, 4.5, '#ffffff'),
+    carimbo: bola(50, 22, 17, COR.coral) + p('M42 34H58L62 60H38Z', COR.coral) + p('M16 58H84V76H16Z', '#c93a26') + p('M22 80H78V92H22Z', COR.tinta),
     balao: p('M50 6C74 6 88 24 86 44C84 62 66 76 50 80C34 76 16 62 14 44C12 24 26 6 50 6Z', COR.coral) + p('M43 80H57L61 88H39Z', '#c93a26') + p('M28 30C32 20 40 16 46 16C42 24 34 28 30 40Z', '#ff8a75') + linha('M50 88C46 92 54 94 50 98', 4),
     capeta: p('M18 36L10 6L38 20ZM82 36L90 6L62 20Z', COR.tinta) + carinha(COR.roxo, linha('M28 36L43 43M72 36L57 43', 5) + bola(38, 49, 5, T) + bola(62, 49, 5, T) + p('M28 60H72C70 80 30 80 28 60Z', COR.creme) + linha('M39 60V72M50 60V75M61 60V72', 3)),
     anjo: '<ellipse cx="50" cy="10" rx="24" ry="6" fill="none" stroke="#ffb52e" stroke-width="6"/>' + carinha(COR.ceu, linha('M30 46C34 40 40 40 43 46M57 46C60 40 66 40 70 46') + linha('M36 62C44 70 56 70 64 62')),
@@ -168,9 +173,9 @@
   window.DG_ARTE = { letras: letras, cabe: cabe, fig: fig, adesivo: adesivo, COR: COR, CLARAS: CLARAS,
     // cor do papel de cada jogo: a mesma na TV e no celular
     TEMA: { NomePorBandeira: 'azul', BandeiraPorPais: 'coral', Mapa: 'verde', PaisPorCapital: 'roxo', ContinentePorPais: 'manga',
-      Misturada: 'petroleo', Pedacos: 'ceu', Pintar: 'rosa', Cabo: 'kraft', Desenho: 'verde', Forca: 'ceu', Bomba: 'manga', TudoNada: 'tinta' },
+      Misturada: 'petroleo', Pedacos: 'ceu', Pintar: 'rosa', Cabo: 'kraft', Desenho: 'verde', Forca: 'ceu', Bomba: 'manga', Intrusa: 'verde', Memoria: 'azul', Leilao: 'roxo', Falsa: 'rosa', Carimbo: 'coral', TudoNada: 'tinta' },
     ICONE: { NomePorBandeira: 'bandeira', BandeiraPorPais: 'lupa', Mapa: 'mapa', PaisPorCapital: 'predio', ContinentePorPais: 'globo',
-      Misturada: 'dado', Pedacos: 'pedacos', Pintar: 'pincel', Cabo: 'corda', Desenho: 'lapis', Forca: 'balao', Bomba: 'bomba', TudoNada: 'cofre' },
+      Misturada: 'dado', Pedacos: 'pedacos', Pintar: 'pincel', Cabo: 'corda', Desenho: 'lapis', Forca: 'balao', Bomba: 'bomba', Intrusa: 'intrusa', Memoria: 'cartas', Leilao: 'martelo', Falsa: 'falsa', Carimbo: 'carimbo', TudoNada: 'cofre' },
     // forca: seis balões seguram o cesto; cada um é uma camada, para estourar sozinho
     baloes: function () {
       var pos = [[22, 40], [50, 24], [78, 40], [34, 66], [66, 66], [50, 54]], cor = ['coral', 'manga', 'azul', 'verde', 'rosa', 'roxo'];

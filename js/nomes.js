@@ -60,5 +60,5 @@
     });
     return bom;
   }
-  window.DG_NOMES = { acha: acha, vale: vale, todos: todos, pega: function (cod) { return todos().filter(function (p) { return p.cod === cod; })[0]; } };
+  window.DG_NOMES = { acha: acha, duplo: function (cod) { return !!DOIS[cod]; }, vale: vale, todos: todos, pega: function (cod) { return todos().filter(function (p) { return p.cod === cod; })[0]; } };
 })();
