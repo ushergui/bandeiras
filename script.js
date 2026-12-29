@@ -5241,7 +5241,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (acabou || !campo.value.trim()) return;
             const x = DG_NOMES.acha(campo.value, y => y.cod === c.codigo);
             if (!x) { msg.textContent = 'Não conheço esse país. Confira o nome!'; campo.select(); return; }
-            if (x.cod === c.codigo) { manda({ cod: x.cod }); fim('Resposta enviada! Olhe para a TV'); return; }
+            if (x.cod === c.codigo || (x.cod === 'cg' && c.codigo === 'cd')) { manda({ cod: c.codigo }); // "Congo" vale para o Congo do jogo
+                fim('Resposta enviada! Olhe para a TV'); return; }
             if (navigator.vibrate) navigator.vibrate(80);
             if (n >= 5) { manda({ fim: true }); fim(`Não é ${x.nome}. Acabaram as pistas!`); return; }
             n++; manda({}); campo.value = ''; msg.textContent = `Não é ${x.nome}! Abriu mais uma pista.`; pinta();

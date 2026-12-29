@@ -452,7 +452,7 @@
   function intrusa(q) {
     var c = q.pais, meu = N.pega(c.codigo).cont, outros;
     q.tema = sorteia(['Europa', 'América', 'Ásia', 'África'].filter(function (t) { return t !== meu; }))[0];
-    outros = sorteia(conhecidos().filter(function (x) { return !N.duplo(x.codigo) && N.pega(x.codigo).cont === q.tema; })).slice(0, 3);
+    outros = sorteia(conhecidos().filter(function (x) { return !N.duplo(x.codigo) && IGUAIS[c.codigo] !== x.codigo && N.pega(x.codigo).cont === q.tema; })).slice(0, 3);
     q.opts = sorteia(outros.concat(c)).map(function (x) { return { k: x.codigo, label: x.nome, img: 'assets/flags/' + x.codigo + '.png' }; });
     q.texto = q.instr = 'Qual delas não é da ' + q.tema + '?';
     q.quadro = '<div class="quatro">' + q.opts.map(function (o) { return selinho(o.k); }).join('') + '</div>';
@@ -491,6 +491,7 @@
     $('fim').className = 'some'; $('confete').innerHTML = '';
     for (var k in sons) if (sons[k].buf && k.indexOf('effects/') && k.indexOf('tv/')) delete sons[k]; // solta as vozes da partida anterior
     clearInterval(pecas); perguntas = monta(); rodada = 0; sabotados = {}; apostas = {}; ultimaSab = 0; atual = null;
+    adianta(perguntas[0]);
     envia('start', { mode: cfg.mode, rounds: perguntas.length, game: partida, how: COMO[cfg.mode] });
     cartela();
   }
@@ -534,6 +535,10 @@
     else if (cfg.sab && !atual.especial && rodada >= (perguntas.length <= 5 && cfg.mode === 'Misturada' ? 2 : 3) && vez && presentes().length > 1) { ultimaSab = rodada; sabotagem(); }
     else pergunta();
   }
+  function adianta(q) { // deixa baixadas as imagens da rodada que vem
+    if (q) [q.img].concat((q.opts || []).map(function (o) { return o.img && '/' + o.img; }), (q.cartas || []).map(function (x) { return '/assets/flags/' + x.c.codigo + '.png'; }))
+      .forEach(function (s) { if (s) new Image().src = s; });
+  }
   function pergunta() {
     fase = 'preparando';
     var esta = atual = perguntas[rodada - 1], E = esp();
@@ -563,7 +568,7 @@
       else conta(atual.secs * 1000, function () { depois(revela, atual.especial ? 900 : FOLGA_MS); }); // toque ou pintura ainda a caminho
       pintaRespostas();
     });
-    var prox = perguntas[rodada]; if (prox && prox.img) new Image().src = prox.img;
+    adianta(perguntas[rodada]);
   }
   // a bandeira vira selo; o contorno do mapa, um recorte em cima do papel
   function selo(img, forma) {
