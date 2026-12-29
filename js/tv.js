@@ -67,22 +67,63 @@
     return Math.min(cfg.secs * 1000, Math.max(0, chegou - ATRASO_MAX, Math.min(ms, chegou)));
   }
   // ───────── som ─────────
-  var voz = new Audio(), efeito = new Audio(), antecipa = new Audio();
-  function toca(el, src, vol) {
+  // A LG só aguenta UM <audio> por vez (vários brigam pelo decodificador e a voz
+  // some); por isso tudo toca pela Web Audio, e o <audio> fica só de reserva.
+  // https://webostv.developer.lge.com/develop/guides/multi-sound-playback
+  var AC = window.AudioContext || window.webkitAudioContext, ctx = null, sons = {}, tocando = {}, pedido = {}, tag = null;
+  try { ctx = AC ? new AC() : null; } catch (e) {}
+  function avisaSom(barrado) { $('som').className = barrado ? '' : 'some'; }
+  function baixa(src, pronto) {
+    var s = sons[src];
+    if (s && s.buf) { if (pronto) pronto(s.buf); return; }
+    if (s) { if (pronto) s.fila.push(pronto); return; }
+    s = sons[src] = { buf: null, fila: pronto ? [pronto] : [] };
+    function falhou() { delete sons[src]; }
+    var x = new XMLHttpRequest();
+    x.open('GET', '/assets/audio/' + src); x.responseType = 'arraybuffer';
+    x.onerror = falhou;
+    x.onload = function () {
+      if (x.status !== 200) { falhou(); return; }
+      ctx.decodeAudioData(x.response, function (buf) {
+        s.buf = buf;
+        s.fila.forEach(function (f) { f(buf); }); s.fila = [];
+      }, falhou);
+    };
+    x.send();
+  }
+  function para(canal) {
+    pedido[canal] = (pedido[canal] || 0) + 1; // cancela também o que ainda está baixando
+    if (canal === 'voz' && tag) tag.pause();
+    if (tocando[canal]) { try { tocando[canal].stop(); } catch (e) {} tocando[canal] = null; }
+  }
+  function toca(canal, src, vol) {
+    para(canal);
+    if (!ctx) { tocaTag(canal, src, vol); return; }
+    var meu = pedido[canal], quando = Date.now();
+    baixa(src, function (buf) {
+      // barrado: não enfileira, senão tudo tocaria junto quando o som fosse liberado
+      if (meu !== pedido[canal] || Date.now() - quando > 3000 || ctx.state !== 'running') return;
+      var n = ctx.createBufferSource(), g = ctx.createGain();
+      n.buffer = buf; g.gain.value = vol; n.connect(g); g.connect(ctx.destination);
+      tocando[canal] = n; n.start(0);
+    });
+  }
+  function tocaTag(canal, src, vol) {
     try {
-      el.pause(); el.src = '/assets/audio/' + src; el.volume = vol;
-      var p = el.play();
-      if (p && p.then) p.then(function () { $('som').className = 'some'; }, function (e) {
-        if (e && e.name === 'NotAllowedError') $('som').className = ''; // o navegador só libera o som depois de um clique
-      });
+      if (!tag) tag = new Audio();
+      if (canal !== 'voz' && tag.src && !tag.paused && !tag.ended) return; // a voz tem preferência
+      tag.src = '/assets/audio/' + src; tag.volume = vol;
+      var p = tag.play();
+      if (p && p.then) p.then(function () { avisaSom(false); }, function (e) { if (e && e.name === 'NotAllowedError') avisaSom(true); });
     } catch (e) {}
   }
-  function som(nome, vol) { toca(efeito, 'effects/' + nome + '.mp3', vol || 0.6); }
+  function som(nome, vol) { toca('efeito', 'effects/' + nome + '.mp3', vol || 0.6); }
   function arquivo(pasta, nome) { return pasta + '/' + encodeURIComponent(nome.toLowerCase().replace(/ /g, '_').replace(/\./g, '')) + '.mp3'; }
-  function fala(pasta, nome) { toca(voz, arquivo(pasta, nome), 1); }
+  function fala(pasta, nome) { toca('voz', arquivo(pasta, nome), 1); }
   function liberaSom() {
     if ($('som').className === 'some') return;
-    toca(voz, 'effects/ui/tap.mp3', 0.01); som('sfx/coin', 0.6);
+    if (!ctx) { som('sfx/coin', 0.6); return; }
+    ctx.resume();
   }
   // só lê a pergunta quando ela não entrega a resposta
   function falaPergunta() {
@@ -90,8 +131,8 @@
     if (cfg.mode === 'BandeiraPorPais') fala('bandeiras', c.nome);
     else if (cfg.mode === 'PaisPorCapital') fala('capitais', c.capital);
     else if (cfg.mode === 'ContinentePorPais') fala('continente_do_pais', c.nome);
-    else voz.pause();
-    if (cfg.mode !== 'ContinentePorPais') { antecipa.preload = 'auto'; antecipa.src = '/assets/audio/' + arquivo('nomes_paises', c.nome); }
+    else para('voz');
+    if (ctx && cfg.mode !== 'ContinentePorPais') baixa(arquivo('nomes_paises', c.nome)); // já deixa pronto para a resposta
   }
 
   // ───────── conexão (Supabase Realtime, direto no WebSocket) ─────────
@@ -217,7 +258,7 @@
     if (d) $('cfg').textContent += ' · ' + '👑 ' + d.name + ' escolhe no celular';
   }
   function voltaSala() {
-    clearTimeout(espera); clearInterval(relogio); clearTimeout(vazio); vazio = null; voz.pause();
+    clearTimeout(espera); clearInterval(relogio); clearTimeout(vazio); vazio = null; para('voz');
     fase = 'sala'; $('fim').className = 'some'; $('confete').innerHTML = '';
     Object.keys(jogadores).forEach(function (k) { if (!jogadores[k].on) delete jogadores[k]; });
     $('comecar').disabled = true;
@@ -270,6 +311,7 @@
     partida = codigo + '-' + Date.now().toString(36);
     lista().forEach(function (p) { if (p.on) p.score = p.antes = 0; else delete jogadores[p.pid]; });
     $('fim').className = 'some'; $('confete').innerHTML = '';
+    for (var k in sons) if (sons[k].buf && k.indexOf('effects/')) delete sons[k]; // solta as vozes da partida anterior
     perguntas = monta(); rodada = 0; sabotados = {};
     envia('start', { mode: cfg.mode, rounds: perguntas.length, game: partida });
     proxima();
@@ -331,7 +373,7 @@
       var p = jogadores[r.pid];
       return '<span class="ficha ' + (r.first ? 'ok primeiro' : r.correct ? 'ok' : 'nao') + '">' + ficha(p, r.pts ? ' <b>+' + r.pts + '</b>' : '') + '</span>';
     }).join('');
-    if (cfg.mode === 'ContinentePorPais') voz.pause(); else fala('nomes_paises', c.nome);
+    if (cfg.mode === 'ContinentePorPais') para('voz'); else fala('nomes_paises', c.nome);
     depois(placar, REVELA_MS);
   }
   // placar = corrida: o bichinho avança na pista e a chegada é o fim da partida
@@ -542,6 +584,14 @@
   $('outro').onclick = function () { if (fase === 'podio') voltaSala(); };
   document.addEventListener('keydown', liberaSom, true);
   document.addEventListener('click', liberaSom, true);
-  som('ui/tap', 0.01); // descobre já na sala se o som está barrado
+  if (ctx) {
+    ctx.onstatechange = function () {
+      if (ctx.state === 'running' && $('som').className !== 'some') { avisaSom(false); som('sfx/coin', 0.6); }
+    };
+    setTimeout(function () { if (ctx.state !== 'running') avisaSom(true); }, 1000); // descobre já na sala se o som está barrado
+    ['sfx/coin', 'sfx/streak', 'sfx/victory'].forEach(function (n) { baixa('effects/' + n + '.mp3'); });
+    // saiu do navegador da TV: a Web Audio não para sozinha
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { para('voz'); para('efeito'); } });
+  } else som('ui/tap', 0.01);
   conecta();
 })();
