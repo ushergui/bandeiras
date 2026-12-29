@@ -585,7 +585,8 @@
     });
     if (rapido) rapido.first = true;
     res.sort(function (x, y) { return y.pts - x.pts; });
-    ultimo = { certos: atual.jogo === 'Cabo' ? -1 : res.filter(function (r) { return r.correct; }).length, total: res.length };
+    // -1 = sem comentário. Na forca, ponto por letra não é acertar o país
+    ultimo = { certos: atual.jogo === 'Cabo' || atual.saiu ? -1 : atual.jogo === 'Forca' ? (atual.f.quem ? -1 : 0) : res.filter(function (r) { return r.correct; }).length, total: res.length };
     envia('reveal', { correct: atual.certa, results: res, jogo: atual.jogo, round: rodada });
     $('t-jogo').className = 'tela r-' + atual.jogo + (res.length > 6 ? ' cheio' : '');
     remede();
@@ -809,9 +810,9 @@
       f.vez = pid; f.n++;
       this.pinta(l); envia('forca', enviada.forca); this.turno();
     },
-    erra: function () {
+    erra: function (letra) {
       var f = atual.f;
-      f.erros++; som('sfx/ice_break', 0.6); narra('nao');
+      f.erros++; som('sfx/ice_break', 0.6); narra(letra ? 'nao' : f.erros % 2 ? 'nao2' : 'nao3'); // "essa não tem" só vale para letra
       if (f.erros >= BALOES) this.acaba('caiu'); else this.passa();
     },
     acaba: function (como, l) {
@@ -831,7 +832,7 @@
       }
       if (!/^[A-Z]$/.test(l) || f.usadas.indexOf(l) >= 0) return;
       f.usadas.push(l);
-      if (f.letras.indexOf(l) < 0) { this.erra(); return; }
+      if (f.letras.indexOf(l) < 0) { this.erra(true); return; }
       this.ganha(j.pid, LETRA); som('sfx/coin', 0.6); narra('tem');
       falta = this.faltam();
       if (!falta) { this.ganha(j.pid, FECHOU); this.acaba('fechou', l); } else this.passa(l);
