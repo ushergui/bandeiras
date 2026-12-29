@@ -3,6 +3,7 @@
 body[data-papel] { background: var(--papel); color: #fff8e7; --texto: #fff8e7; }
 body[data-papel="petroleo"] { --papel: #12808a; } body[data-papel="azul"] { --papel: #2b59c3; } body[data-papel="coral"] { --papel: #e9492f; }
 body[data-papel="verde"] { --papel: #1a8f59; } body[data-papel="roxo"] { --papel: #6b3fa0; } body[data-papel="tinta"] { --papel: #2c2545; }
+body[data-papel="ceu"] { --papel: #62bfe6; --texto: #1d1a2b; } body[data-papel="rosa"] { --papel: #f77fa4; --texto: #1d1a2b; } body[data-papel="kraft"] { --papel: #c48f5c; --texto: #1d1a2b; }
 body[data-papel="manga"] { --papel: #f9a825; --texto: #1d1a2b; }
 body[data-papel] #papel-fundo { display: block; position: fixed; inset: 0; background: var(--papel); overflow: hidden; pointer-events: none; }
 #papel-fundo .morro { position: absolute; left: -10%; width: 120%; height: 26vh; bottom: 0; opacity: .13; }
@@ -52,7 +53,7 @@ body[data-papel] .main-container { position: relative; background: none; border:
 
 /* sala de espera */
 .kpc-view { flex: 1; display: flex; flex-direction: column; }
-#kpc-wait, #kpc-done, #kpc-cartela, #kpc-sabotage { align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 14px 2px 18px; }
+#kpc-wait, #kpc-done, #kpc-cartela, #kpc-aposta, #kpc-sabotage { align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 14px 2px 18px; }
 .kpc-av { width: 150px; height: 160px; padding: 0; border: 0; background: none; cursor: pointer; }
 .kpc-av.pula { animation: kpcPulo .6s ease-out; }
 @keyframes kpcPulo { 35% { transform: translateY(-34px) rotate(10deg); } 70% { transform: none; } 85% { transform: translateY(-8px); } }
@@ -111,6 +112,40 @@ button.kpc-pchip { cursor: pointer; }
 .kpc-feedback { min-height: 62px; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; font-weight: 800; font-size: 1.2rem; line-height: 1.15; }
 .kpc-feedback .fig { width: 46px; height: 46px; margin: 0; }
 .kpc-feedback big { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 2.6rem; line-height: 1; }
+
+/* jogos da Misturada */
+.kpc-barra { height: 12px; border-radius: 6px; background: rgba(29,26,43,.22); overflow: hidden; }
+.kpc-barra i { display: block; height: 100%; background: #1d1a2b; transform-origin: 0 50%; animation: kpcBarra linear both; }
+@keyframes kpcBarra { to { transform: scaleX(0); } }
+.kpc-jogo { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; user-select: none; -webkit-user-select: none; }
+.kpc-jogo.fim { pointer-events: none; opacity: .55; }
+.kpj-obra { width: 100%; padding: 16px; }
+.kpj-obra .pintura { display: block; width: 100%; max-height: 42vh; touch-action: manipulation; }
+.kpj-obra path { cursor: pointer; }
+.kpj-tintas { display: flex; justify-content: center; gap: 7px; width: 100%; }
+.kpj-tintas button { flex: 0 1 48px; min-width: 0; height: auto; aspect-ratio: 1; border: 3px solid #1d1a2b; border-radius: 50%; padding: 0; cursor: pointer; touch-action: manipulation; }
+.kpj-tintas button.sel { transform: scale(1.18); box-shadow: 0 0 0 4px #fff8e7, 0 0 0 7px #1d1a2b; }
+.kpj-time { display: flex; align-items: center; gap: 12px; padding: 14px 20px 18px; font-size: 1.2rem; line-height: 1.15; }
+.kpj-time img { width: 74px; box-shadow: 0 0 0 1px rgba(29,26,43,.3); }
+.kpj-time big { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 2.2rem; min-width: 1.5em; text-align: center; }
+.kpj-puxa { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; touch-action: none; }
+.kpj-puxa button { height: 132px; padding: 12px 14px 16px; border: 0; cursor: pointer; touch-action: none; }
+.kpj-puxa img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.kpj-puxa.preso { opacity: .35; }
+.kpj-modelo { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 1.15rem; line-height: 1.15; }
+.kpj-modelo img { width: 92px; box-shadow: 0 0 0 3px #fff; }
+.kpj-quadro { width: 100%; aspect-ratio: 3 / 2; background: #fff; border: 5px solid #fff8e7; box-shadow: 0 4px 0 rgba(0,0,0,.3); touch-action: none; cursor: crosshair; }
+.kpj-ferr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+.kpj-ferr button { min-height: 48px; padding: 4px 4px 8px; border: 0; font: inherit; font-weight: 800; font-size: .98rem; cursor: pointer; }
+.kp-ctrl input.kpj-palpite { width: 100%; min-height: 56px; padding: 8px 14px; border: 3px solid #1d1a2b; border-radius: 3px; background: #fff; color: #1d1a2b; font: inherit; font-weight: 800; font-size: 1.2rem; user-select: text; -webkit-user-select: text; }
+.kpj-sug { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.kpj-sug button { min-height: 52px; padding: 6px 16px 10px; border: 0; font: inherit; font-weight: 800; font-size: 1.15rem; cursor: pointer; }
+.kpj-erros { font-size: 1rem; text-align: center; min-height: 1.4em; }
+#kpc-aposta .kp-ic { width: 104px; height: 104px; } #kpc-aposta-t { font-size: 2.6rem; line-height: 1; width: 100%; }
+#kpc-aposta-p { font-size: 1.15rem; }
+.kpc-aposta-b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 380px; }
+.kpc-aposta-b button { min-height: 84px; padding: 8px 10px 14px; border: 0; font: inherit; font-weight: 800; font-size: 1.2rem; line-height: 1.15; cursor: pointer; }
+.kpc-aposta-b small { display: block; font-size: 1rem; font-weight: 600; }
 
 /* sabotagem */
 #kpc-sabotage .kp-ic { width: 104px; height: 104px; }

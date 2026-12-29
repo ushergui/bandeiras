@@ -4295,6 +4295,12 @@ document.addEventListener('DOMContentLoaded', () => {
         Mapa: ['De que país é o formato?', 'Veja o contorno na TV e toque aqui no nome do país.'],
         PaisPorCapital: ['Capitais', 'Veja a capital na TV e toque aqui no país.'],
         ContinentePorPais: ['Continentes', 'Veja o país na TV e toque aqui no continente dele.'],
+        Misturada: ['Misturada', 'Cada rodada é um jogo diferente. No final, tudo ou nada!'],
+        Pedacos: ['Bandeira aos poucos', 'A bandeira aparece aos poucos na TV. Quem descobre antes ganha mais.'],
+        Pintar: ['Pinte a bandeira', 'Escolha a tinta e toque na parte da bandeira. Vale a memória!'],
+        Cabo: ['Cabo de guerra', 'Toque na bandeira do seu time. Ela muda de lugar!'],
+        Desenho: ['Desenhe e adivinhem', 'Um desenha com o dedo. Os outros escrevem o nome do país.'],
+        TudoNada: ['Tudo ou nada', 'Última pergunta: aposte seus pontos!'],
     };
     let _kpFontes = false;
     function kpTema(cor) { document.body.dataset.papel = cor; }
@@ -4515,7 +4521,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     // reagir só quando não atrapalha: nunca com a pergunta aberta
     function kpEmoteBar() {
-        kpEmotes.hidden = !_kp || ['join', 'semtv', 'sabotage'].includes(_kp.phase);
+        kpEmotes.hidden = !_kp || ['join', 'semtv', 'sabotage', 'aposta'].includes(_kp.phase);
         // com a pergunta aberta só guarda o lugar, para as opções não pularem depois
         kpEmotes.classList.toggle('espera', !!_kp && _kp.phase === 'question' && !_kp.answered);
     }
@@ -4623,6 +4629,13 @@ document.addEventListener('DOMContentLoaded', () => {
             kpCartela(p.mode);
             document.getElementById('kpc-lead-hint').hidden = true;
             kpCamOff();
+        } else if (ev === 'cartela') {
+            _kp.phase = 'playing';
+            kpCartela(p.jogo);
+        } else if (ev === 'aposta') {
+            kpCtrlAposta(p);
+        } else if (ev === 'palpite') {
+            if (_kp.jogo && _kp.jogo.palpite && p.pid === _kp.myPid && p.round === _kp.round) _kp.jogo.palpite(p);
         } else if (ev === 'question') {
             kpCtrlQuestion(p);
         } else if (ev === 'reveal') {
@@ -4663,7 +4676,18 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('kpc-topo-pts').textContent = _kp.pontos || 0;
         document.getElementById('kpc-feedback').textContent = '';
         document.getElementById('kpc-q').textContent = p.instruction || 'Responda aqui';
-        const wrap = document.getElementById('kpc-options');
+        const wrap = document.getElementById('kpc-options'), especial = KP_JOGOS[p.mode], barra = document.getElementById('kpc-barra');
+        kpFechaJogo();
+        wrap.hidden = !!especial; barra.hidden = !especial;
+        if (especial) {
+            wrap.innerHTML = '';
+            barra.innerHTML = `<i style="animation-duration:${+p.secs || 30}s"></i>`;
+            const box = document.getElementById('kpc-jogo');
+            box.hidden = false; box.className = 'kpc-jogo'; box.innerHTML = '';
+            _kp.jogo = { box, mode: p.mode };
+            especial(box, p, _kp.jogo);
+            return;
+        }
         wrap.className = 'kpc-options' + (p.opts[0] && p.opts[0].img ? ' is-flags' : ' is-text');
         const cores = ['coral', 'azul', 'manga', 'verde', 'rosa', 'roxo', 'ceu', 'creme'].filter(c => c !== tema);
         wrap.innerHTML = p.opts.map((o, i) => o.img
@@ -4860,6 +4884,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const r = (p.results || []).find(x => x.pid === _kp.myPid);
         kpEndSabotage();
         document.getElementById('kpc-q').textContent = 'Olhe para a TV';
+        document.getElementById('kpc-barra').hidden = true;
+        if (_kp.jogo) { if (_kp.jogo.fecha) _kp.jogo.fecha(); _kp.jogo.fecha = null; _kp.jogo.box.classList.add('fim'); }
         if (_kp.phase === 'question') _kp.phase = 'playing';
         kpEmoteBar();
         document.querySelectorAll('#kpc-options .kpc-opt').forEach(b => {
@@ -4873,10 +4899,200 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!r) { fb.textContent = ''; return; }
         _kp.pontos = r.score;
         document.getElementById('kpc-topo-pts').textContent = r.score;
-        if (r.correct) {
-            fb.innerHTML = `${kpFig(r.first ? 'raio' : 'certo')}<big>+${+r.pts}</big><span>${r.first ? 'Acertou primeiro!' : 'Acertou!'}<br>em ${(r.ms / 1000).toFixed(1).replace('.', ',')} s</span>`;
-            if (window.SFX) window.SFX.play('correct');
-        } else fb.innerHTML = `${kpFig(r.ms == null ? 'relogio' : 'errado')}<span>${r.ms == null ? 'O tempo acabou' : 'Não foi dessa vez'}</span>`;
+        const pts = +r.pts || 0, n = pts ? `<big>${pts > 0 ? '+' : '\u2212'}${Math.abs(pts)}</big>` : '';
+        const seg = r.ms == null ? '' : `<br>em ${(r.ms / 1000).toFixed(1).replace('.', ',')} s`;
+        const frase = p.jogo === 'Pintar' ? (r.correct ? 'Pintura perfeita!' : pts > 0 ? 'Quase lá!' : 'Ficou em branco')
+            : p.jogo === 'Cabo' ? (r.correct ? 'Seu time venceu!' : p.correct === -1 ? 'Deu empate!' : 'O outro time venceu')
+            : r.artista ? (r.correct ? 'Descobriram seu desenho!' : 'Ninguém descobriu')
+            : r.correct ? (r.first ? 'Acertou primeiro!' : 'Acertou!') + seg
+            : r.ms == null ? 'O tempo acabou' : 'Não foi dessa vez';
+        fb.innerHTML = kpFig(r.correct ? (r.first ? 'raio' : 'certo') : pts > 0 ? 'certo' : r.ms == null && !KP_JOGOS[p.jogo] ? 'relogio' : 'errado') + n + `<span>${frase}</span>`;
+        if (window.SFX && r.correct) window.SFX.play('correct');
+    }
+
+    // ---------- jogos da Misturada ----------
+    const PINTA = window.DG_PINTA;
+    const kpBand = cod => `<img src="assets/flags/${esc(cod)}.png" alt="">`;
+    const kpSemAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').trim();
+    function kpFechaJogo() {
+        if (_kp && _kp.jogo) { if (_kp.jogo.fecha) _kp.jogo.fecha(); _kp.jogo = null; }
+        const box = document.getElementById('kpc-jogo');
+        box.hidden = true; box.innerHTML = '';
+    }
+    const kpTintas = (lista, sel) => `<div class="kpj-tintas">${lista.map(c => `<button type="button" data-c="${c}" aria-label="${c}" style="background:${PINTA.TINTA[c]}" class="${c === sel ? 'sel' : ''}"></button>`).join('')}</div>`;
+    function kpEscolheTinta(box, muda) {
+        box.querySelector('.kpj-tintas').addEventListener('click', e => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            box.querySelectorAll('.kpj-tintas button').forEach(x => x.classList.toggle('sel', x === b));
+            muda(b.dataset.c);
+        });
+    }
+    const KP_JOGOS = {
+        Pintar(box, p, jogo) {
+            const sala = _kp, cores = PINTA.lista[p.cod].r.map(() => null), id = { pid: sala.myPid, game: p.game, round: p.round };
+            let tinta = p.tintas[0], espera = null;
+            document.getElementById('kpc-q').textContent = `Pinte: ${p.nome}`;
+            box.innerHTML = `<div class="kpj-obra bloco-creme">${PINTA.svg(p.cod, cores, true)}</div>${kpTintas(p.tintas, tinta)}<button type="button" class="kp-bt botao-manga" disabled>Pronto</button>`;
+            const ok = box.querySelector('.kp-bt');
+            kpEscolheTinta(box, c => { tinta = c; });
+            box.querySelector('.pintura').addEventListener('pointerdown', e => {
+                const parte = e.target.closest('path');
+                if (!parte || sala.answered) return;
+                cores[+parte.dataset.r] = tinta;
+                parte.setAttribute('fill', PINTA.TINTA[tinta]);
+                ok.disabled = cores.includes(null);
+                if (window.SFX) SFX.play('goo');
+                clearTimeout(espera); // se o tempo acabar, vale o que já estava pintado
+                espera = setTimeout(() => sala.room.sendTv('pintura', { ...id, cores }), 350);
+            });
+            ok.addEventListener('click', () => {
+                if (sala.answered) return;
+                sala.answered = true; clearTimeout(espera);
+                sala.room.sendTv('pintura', { ...id, cores, pronto: true, ms: Math.round(performance.now() - sala.qStart) });
+                ok.disabled = true; ok.textContent = 'Enviada!';
+                document.getElementById('kpc-feedback').textContent = 'Olhe para a TV';
+                kpEmoteBar();
+            });
+            jogo.fecha = () => clearTimeout(espera);
+        },
+        Cabo(box, p, jogo) {
+            const sala = _kp, t = p.times[sala.myPid] || 0, meu = p.lados[t], id = { pid: sala.myPid, game: p.game, round: p.round };
+            let n = 0, k = 0, mandou = 0, preso = 0;
+            document.getElementById('kpc-q').textContent = 'Toque só na bandeira do seu time!';
+            box.innerHTML = `<div class="kpj-time bloco-creme">${kpBand(meu.cod)}<span>Seu time:<br><b>${esc(meu.nome)}</b></span><big>0</big></div><div class="kpj-puxa"></div>`;
+            const campo = box.querySelector('.kpj-puxa'), conta = box.querySelector('big');
+            let ordem = [meu.cod, p.lados[1 - t].cod, ...p.outras], lugar = -1;
+            const baralha = () => {
+                do ordem = ordem.map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]); while (ordem.indexOf(meu.cod) === lugar);
+                lugar = ordem.indexOf(meu.cod); // nunca no mesmo lugar duas vezes seguidas
+                campo.querySelectorAll('button').forEach((b, i) => { b.dataset.k = ordem[i]; b.firstChild.src = `assets/flags/${ordem[i]}.png`; });
+            };
+            campo.innerHTML = ordem.map(c => `<button type="button" class="bloco-creme" data-nosfx>${kpBand(c)}</button>`).join('');
+            baralha();
+            campo.addEventListener('pointerdown', e => {
+                const b = e.target.closest('button');
+                if (!b || jogo.acabou || performance.now() < preso) return;
+                e.preventDefault();
+                if (b.dataset.k === meu.cod) { n++; if (window.SFX) SFX.play('tap'); baralha(); }
+                else { // escorregou: perde um puxão e meio segundo
+                    n = Math.max(0, n - 1); preso = performance.now() + 500;
+                    campo.classList.add('preso'); setTimeout(() => campo.classList.remove('preso'), 500);
+                    if (navigator.vibrate) navigator.vibrate(80);
+                }
+                conta.textContent = n;
+            });
+            const manda = () => { if (n !== mandou) { mandou = n; sala.room.sendTv('puxa', { ...id, n, k: ++k }); } };
+            const rel = setInterval(manda, 400);
+            const fim = setTimeout(() => { jogo.acabou = true; manda(); }, p.secs * 1000 + 150);
+            jogo.fecha = () => { clearInterval(rel); clearTimeout(fim); jogo.acabou = true; };
+        },
+        Desenho(box, p, jogo) { (p.artista === _kp.myPid ? kpDesenha : kpAdivinha)(box, p, jogo); },
+    };
+    function kpDesenha(box, p, jogo) {
+        const sala = _kp, id = { pid: sala.myPid, game: p.game, round: p.round };
+        let cor = 'preto', larg = 26, fila = [], traco = null;
+        document.getElementById('kpc-q').textContent = 'Desenhe na tela, sem falar o nome!';
+        box.innerHTML = `<div class="kpj-modelo">${kpBand(p.cod)}<b>${esc(p.nome)}</b></div>
+            <canvas class="kpj-quadro" width="720" height="480"></canvas>${kpTintas(Object.keys(PINTA.TINTA), cor)}
+            <div class="kpj-ferr"><button type="button" class="botao-creme" data-a="fino">Fino</button><button type="button" class="botao-manga" data-a="grosso">Grosso</button><button type="button" class="botao-creme" data-a="fundo">Pintar fundo</button><button type="button" class="botao-creme" data-a="limpa">Apagar tudo</button></div>`;
+        const cv = box.querySelector('canvas'), g = cv.getContext('2d');
+        g.lineCap = g.lineJoin = 'round';
+        const enche = c => { g.fillStyle = c; g.fillRect(0, 0, 720, 480); };
+        enche('#ffffff');
+        kpEscolheTinta(box, c => { cor = c; });
+        larg = 90;
+        box.querySelector('.kpj-ferr').addEventListener('click', e => {
+            const b = e.target.closest('button'), a = b && b.dataset.a;
+            if (!a) return;
+            if (a === 'fundo') { enche(PINTA.TINTA[cor]); fila.push(['f', cor]); }
+            else if (a === 'limpa') { enche('#ffffff'); fila.push(['x']); }
+            else {
+                larg = a === 'fino' ? 26 : 90;
+                box.querySelectorAll('[data-a=fino],[data-a=grosso]').forEach(x => { x.classList.toggle('botao-manga', x === b); x.classList.toggle('botao-creme', x !== b); });
+            }
+        });
+        // coordenadas de 0 a 1000, para caber em qualquer tela
+        const ponto = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left - 5) / (r.width - 10) * 1000), Math.round((e.clientY - r.top - 5) / (r.height - 10) * 1000)]; };
+        const risca = (de, ate) => {
+            g.strokeStyle = PINTA.TINTA[cor]; g.lineWidth = larg * .72;
+            g.beginPath(); g.moveTo(de[0] * .72, de[1] * .48); g.lineTo(ate[0] * .72 + .1, ate[1] * .48); g.stroke();
+        };
+        let ult = null;
+        cv.addEventListener('pointerdown', e => {
+            if (jogo.acabou) return;
+            e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+            ult = ponto(e); traco = ['l', cor, larg, ...ult]; fila.push(traco); risca(ult, ult);
+        });
+        cv.addEventListener('pointermove', e => {
+            if (!ult) return;
+            const a = ponto(e);
+            if (Math.hypot(a[0] - ult[0], a[1] - ult[1]) < 7) return;
+            risca(ult, a);
+            if (!traco) { traco = ['l', cor, larg, ...ult]; fila.push(traco); } // o pedaço anterior já foi enviado
+            traco.push(...a); ult = a;
+        });
+        cv.addEventListener('pointerup', () => { ult = traco = null; });
+        cv.addEventListener('pointercancel', () => { ult = traco = null; });
+        const rel = setInterval(() => {
+            if (!fila.length) return;
+            sala.room.send('traco', { ...id, t: fila.splice(0, 40) }); traco = null;
+        }, 300);
+        jogo.fecha = () => { clearInterval(rel); jogo.acabou = true; ult = null; };
+    }
+    function kpAdivinha(box, p, jogo) {
+        const sala = _kp, id = { pid: sala.myPid, game: p.game, round: p.round }, errados = [];
+        document.getElementById('kpc-q').textContent = `De que país é o desenho de ${p.quem}?`;
+        box.innerHTML = '<input type="text" class="kpj-palpite" placeholder="Escreva o país" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Escreva o país"><div class="kpj-sug"></div><p class="kpj-erros" role="status"></p>';
+        const campo = box.querySelector('input'), sug = box.querySelector('.kpj-sug'), msg = box.querySelector('.kpj-erros');
+        const nomes = countries.map(c => ({ cod: c.codigo, nome: c.nome, busca: kpSemAcento(c.nome) }));
+        const lista = () => {
+            const q = kpSemAcento(campo.value);
+            const acha = q.length < 2 ? [] : nomes.filter(c => !errados.includes(c.cod) && c.busca.includes(q))
+                .sort((a, b) => b.busca.startsWith(q) - a.busca.startsWith(q) || a.nome.localeCompare(b.nome)).slice(0, 4);
+            sug.innerHTML = acha.map(c => `<button type="button" class="botao-creme" data-k="${c.cod}">${esc(c.nome)}</button>`).join('');
+            if (q.length >= 2) msg.textContent = acha.length ? 'Toque no país certo' : 'Não achei esse país';
+        };
+        campo.addEventListener('input', lista);
+        sug.addEventListener('click', e => {
+            const b = e.target.closest('button');
+            if (!b || sala.answered || performance.now() - (jogo.em || 0) < 800) return;
+            jogo.em = performance.now();
+            sala.room.send('palpite', { ...id, cod: b.dataset.k, ms: Math.round(performance.now() - sala.qStart) });
+            msg.textContent = 'Conferindo…';
+        });
+        jogo.palpite = r => { // a TV respondeu
+            if (r.ok) {
+                sala.answered = true; campo.blur(); campo.hidden = true; sug.innerHTML = '';
+                msg.innerHTML = `${kpFig('certo')} <b>Acertou!</b> Espere os outros.`;
+                if (window.SFX) SFX.play('correct');
+                kpEmoteBar();
+                return;
+            }
+            errados.push(r.cod); campo.value = ''; sug.innerHTML = '';
+            msg.textContent = `Não é ${(countries.find(c => c.codigo === r.cod) || {}).nome}. Tente outro!`;
+        };
+    }
+    function kpCtrlAposta(p) {
+        const qual = p.game + '/' + p.round;
+        if (_kp.apostaDe === qual) return; // a TV repete quando alguém entra
+        _kp.apostaDe = qual; _kp.phase = 'aposta';
+        const eu = (p.pontos || []).find(x => x.pid === _kp.myPid), tenho = eu ? eu.score : 0;
+        const vale = parte => parte ? Math.max(parte, Math.round(tenho * parte / 100)) : 0;
+        kpTema('tinta');
+        kpv('kpc-aposta');
+        ARTE.cabe(document.getElementById('kpc-aposta-t'), document.getElementById('kpc-aposta-t').clientWidth);
+        document.getElementById('kpc-aposta-p').innerHTML = `Você tem <b>${tenho} pontos</b>. A pergunta é: <b>${esc(p.tema)}</b>`;
+        const b = document.getElementById('kpc-aposta-b');
+        b.innerHTML = [[0, 'Nada', 'creme'], [25, 'Um pouco', 'ceu'], [50, 'Metade', 'manga'], [100, 'Tudo!', 'coral']]
+            .map(([v, n, cor]) => `<button type="button" class="botao-${cor}" data-v="${v}">${n}<small>${v ? 'vale ' + vale(v) : 'sem risco'}</small></button>`).join('');
+        b.onclick = e => {
+            const x = e.target.closest('button');
+            if (!x || !_kp || _kp.phase !== 'aposta') return;
+            _kp.phase = 'playing';
+            _kp.room.send('bet', { pid: _kp.myPid, round: p.round, parte: +x.dataset.v });
+            kpRecado(+x.dataset.v ? `Você apostou ${vale(+x.dataset.v)}. Segredo, hein!` : 'Você não apostou. Boa sorte!', '', 'cofre');
+        };
     }
 
     function kpCtrlSabotage(p) {
@@ -4934,7 +5150,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function kpCleanup() {
         if (_kp) {
-            kpEndSabotage(); kpCamOff();
+            kpEndSabotage(); kpFechaJogo(); kpCamOff();
             clearTimeout(_kp.tvTimer);
             if (_kp.wake) _kp.wake.release().catch(() => {});
             try { _kp.room && _kp.room.leave(); } catch (e) {}

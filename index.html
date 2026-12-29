@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="style.css?v=20260909d">
     <link rel="stylesheet" href="css/app-shell.css?v=20260912a">
     <link rel="stylesheet" href="css/screens.css?v=20261229a">
-    <link rel="stylesheet" href="css/papel.css?v=20261229a">
+    <link rel="stylesheet" href="css/papel.css?v=20261229c">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="countries.js?v=20261228b"></script>
@@ -30,7 +30,8 @@
     <script src="curiosities_br.js?v=20260909d"></script>
     <script src="js/sfx.js?v=20261228n"></script>
     <script src="js/bichos.js?v=20261229a"></script>
-    <script src="js/arte.js?v=20261229a"></script>
+    <script src="js/arte.js?v=20261229c"></script>
+    <script src="js/pinta.js?v=20261229c"></script>
     <script src="js/config.js?v=20260909d"></script>
     <script src="js/vendor/supabase.min.js?v=20260909d"></script>
 </head>
@@ -793,8 +794,9 @@
                 <p id="kpc-wait-msg">Você está na sala! Olhe para a TV.</p>
                 <div id="kpc-lead" class="kpc-lead" hidden>
                     <h3 class="kpc-lead-t kp-letras" data-letras="Qual jogo?"></h3>
-                    <input type="hidden" id="kpc-mode" value="NomePorBandeira">
+                    <input type="hidden" id="kpc-mode" value="Misturada">
                     <div class="kpc-modes" id="kpc-modes">
+                        <button type="button" class="botao-creme" data-mode="Misturada"><span data-fig="dado"></span><b>Misturada</b><small>Um jogo diferente por rodada: pintar, desenhar, cabo de guerra…</small></button>
                         <button type="button" class="botao-creme" data-mode="NomePorBandeira"><span data-fig="bandeira"></span><b>De que país é a bandeira?</b><small>Bandeira na TV, nomes no celular</small></button>
                         <button type="button" class="botao-creme" data-mode="BandeiraPorPais"><span data-fig="lupa"></span><b>Qual é a bandeira?</b><small>Nome na TV, bandeiras no celular</small></button>
                         <button type="button" class="botao-creme" data-mode="Mapa"><span data-fig="mapa"></span><b>De que país é o formato?</b><small>Mapa na TV, nomes no celular</small></button>
@@ -829,8 +831,18 @@
             <div id="kpc-answer" class="kpc-view hidden">
                 <div class="kpc-topo"><i id="kpc-topo-av"></i><b id="kpc-topo-nome"></b><b id="kpc-topo-pts">0</b></div>
                 <p class="kpc-q" id="kpc-q">A pergunta está na TV</p>
+                <div id="kpc-barra" class="kpc-barra" hidden><i></i></div>
                 <div id="kpc-options" class="kpc-options"></div>
+                <div id="kpc-jogo" class="kpc-jogo" hidden></div>
                 <div class="kpc-feedback" id="kpc-feedback" role="status"></div>
+            </div>
+
+            <div id="kpc-aposta" class="kpc-view hidden">
+                <div class="kp-ic" data-fig="cofre"></div>
+                <h2 id="kpc-aposta-t" class="kp-letras" data-letras="Tudo ou nada" data-fundo="tinta"></h2>
+                <p id="kpc-aposta-p"></p>
+                <div id="kpc-aposta-b" class="kpc-aposta-b"></div>
+                <p class="kpc-dica">Acertou, ganha o que apostou. Errou, perde.</p>
             </div>
 
             <div id="kpc-sabotage" class="kpc-view hidden">
@@ -1048,8 +1060,8 @@
     </div>
 
     <script src="js/vendor/gsap.min.js?v=20260911a"></script>
-    <script src="script.js?v=20261229a"></script>
-    <script src="js/data-online.js?v=20261228c"></script>
+    <script src="script.js?v=20261229c"></script>
+    <script src="js/data-online.js?v=20261229c"></script>
 </body>
 
 </html>

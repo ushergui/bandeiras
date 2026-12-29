@@ -102,6 +102,12 @@
     errado: bola(50, 50, 40, COR.coral) + linha('M35 35L65 65M65 35L35 65', 11, '#ffffff'),
     relogio: p('M22 16L10 30L4 22L16 8ZM78 16L90 30L96 22L84 8Z', COR.manga) + bola(50, 54, 38, COR.coral) + bola(50, 54, 29, COR.creme) + linha('M50 34V54L63 62', 6),
     celular: p('M26 6H74C79 6 82 9 82 14V86C82 91 79 94 74 94H26C21 94 18 91 18 86V14C18 9 21 6 26 6Z', T) + p('M26 16H74V80H26Z', COR.ceu) + p('M32 24H48V44H32Z', COR.coral) + p('M52 24H68V44H52Z', COR.azul) + p('M32 50H48V70H32Z', COR.manga) + p('M52 50H68V70H52Z', COR.verde),
+    dado: p('M16 30L50 14L84 30V70L50 88L16 70Z', COR.coral) + p('M16 30L50 14L84 30L50 47Z', '#ff8a75') + p('M50 47L84 30V70L50 88Z', '#c93a26') + bola(50, 30, 5, COR.creme) + bola(26, 46, 4.5, COR.creme) + bola(40, 68, 4.5, COR.creme) + bola(33, 57, 4.5, COR.creme) + bola(60, 58, 4.5, COR.creme) + bola(74, 62, 4.5, COR.creme),
+    pedacos: p('M10 18H46V48H10Z', COR.coral) + p('M54 14H90V44H54Z', COR.manga) + p('M12 56H48V86H12Z', COR.verde) + p('M58 56L92 50L96 78L62 86Z', COR.azul),
+    pincel: p('M56 46L82 8C88 2 98 10 93 17L68 55Z', COR.kraft) + p('M54 44L70 56L62 66L46 54Z', '#a7b4c4') + p('M45 54L62 67C60 88 34 92 8 88C22 82 18 56 45 54Z', COR.coral) + p('M30 78C24 84 18 87 8 88C34 92 46 90 54 82C46 86 36 84 30 78Z', COR.manga),
+    corda: p('M2 42H98V58H2Z', COR.kraft) + linha('M12 44L20 56M28 44L36 56M64 44L72 56M80 44L88 56', 4, '#8a5a2b') + p('M42 34H58V66H42Z', COR.coral) + p('M44 64L36 92L50 82L64 92L56 64Z', COR.coral),
+    lapis: p('M20 62L66 16L84 34L38 80Z', COR.manga) + p('M66 16L74 8C78 4 82 4 86 8L92 14C96 18 96 22 92 26L84 34Z', COR.rosa) + p('M20 62L38 80L10 90Z', COR.creme) + p('M14 77L23 86L10 90Z', T) + linha('M44 92C58 82 66 98 88 86', 5, COR.azul),
+    cofre: p('M8 48C8 30 28 22 48 22C72 22 86 34 86 52C86 62 80 70 72 75V88H58V80H38V88H24V74C18 71 14 66 12 60H4V48Z', COR.rosa) + p('M22 28L18 14L36 22Z', COR.rosa) + bola(28, 46, 4.5, T) + linha('M46 34C52 32 58 32 64 35', 5) + bola(56, 12, 10, COR.manga) + linha('M84 46C94 44 94 34 88 34', 4, COR.rosa),
     medalha1: medalha(1, COR.manga, '#e58f12'), medalha2: medalha(2, '#dfe6ee', '#a7b4c4'), medalha3: medalha(3, '#e8a56a', '#b8703a'),
     // reações (mesma ordem de DG_BICHOS.EMOTES)
     e0: carinha(COR.manga, linha('M28 47L42 41M28 35L42 41M72 47L58 41M72 35L58 41', 4.5) + p('M27 56H73C72 84 28 84 27 56Z', T) + p('M36 74C42 66 58 66 64 74C56 80 44 80 36 74Z', COR.coral) + p('M18 48C8 58 8 70 17 70C26 70 25 58 18 48ZM82 48C92 58 92 70 83 70C74 70 75 58 82 48Z', COR.ceu)),
@@ -158,6 +164,8 @@
   document.head.insertBefore(st, document.head.firstChild); // o CSS da página pode ajustar por cima
   window.DG_ARTE = { letras: letras, cabe: cabe, fig: fig, adesivo: adesivo, COR: COR, CLARAS: CLARAS,
     // cor do papel de cada jogo: a mesma na TV e no celular
-    TEMA: { NomePorBandeira: 'azul', BandeiraPorPais: 'coral', Mapa: 'verde', PaisPorCapital: 'roxo', ContinentePorPais: 'manga' },
-    ICONE: { NomePorBandeira: 'bandeira', BandeiraPorPais: 'lupa', Mapa: 'mapa', PaisPorCapital: 'predio', ContinentePorPais: 'globo' } };
+    TEMA: { NomePorBandeira: 'azul', BandeiraPorPais: 'coral', Mapa: 'verde', PaisPorCapital: 'roxo', ContinentePorPais: 'manga',
+      Misturada: 'petroleo', Pedacos: 'ceu', Pintar: 'rosa', Cabo: 'kraft', Desenho: 'verde', TudoNada: 'tinta' },
+    ICONE: { NomePorBandeira: 'bandeira', BandeiraPorPais: 'lupa', Mapa: 'mapa', PaisPorCapital: 'predio', ContinentePorPais: 'globo',
+      Misturada: 'dado', Pedacos: 'pedacos', Pintar: 'pincel', Cabo: 'corda', Desenho: 'lapis', TudoNada: 'cofre' } };
 })();

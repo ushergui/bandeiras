@@ -764,7 +764,7 @@
     isLogged: () => !!uid,
 
     // canal de tempo real da sala. handlers: onPresence(list) / onMsg(ev,payload)
-    // da TV (js/tv.js): lobby, start, question, reveal, sabotage-open, sabotage-hit, scoreboard, gameover
+    // da TV (js/tv.js): os da lista EVENTS, logo abaixo
     // do celular: answer, sabotage-cast e, de quem manda na sala, config e go
     joinChannel(code, me, handlers) {
       code = (code || '').trim().toUpperCase();
@@ -790,7 +790,7 @@
         handlers.onPresence && handlers.onPresence(list);
       });
       const EVENTS = ['lobby', 'start', 'question', 'reveal',
-        'sabotage-open', 'sabotage-hit', 'scoreboard', 'gameover'];
+        'sabotage-open', 'sabotage-hit', 'scoreboard', 'gameover', 'cartela', 'aposta', 'palpite'];
       EVENTS.forEach((ev) => ch.on('broadcast', { event: ev }, ({ payload }) => {
         handlers.onMsg && handlers.onMsg(ev, payload || {});
       }));
@@ -803,6 +803,11 @@
       return {
         pid,
         send: (event, payload) => { try { ch.send({ type: 'broadcast', event, payload: payload || {} }); } catch (e) {} },
+        // só a TV recebe: o plano conta cada aparelho que escuta a mensagem
+        sendTv: (event, payload) => fetch(window.DG_CONFIG.SUPABASE_URL + '/realtime/v1/api/broadcast', {
+          method: 'POST', headers: { apikey: window.DG_CONFIG.SUPABASE_ANON_KEY, 'content-type': 'application/json' },
+          body: JSON.stringify({ messages: [{ topic: 'party-' + code + '-tv', event, payload }] }),
+        }).then((r) => { if (!r.ok) throw r.status; }).catch(() => { try { ch.send({ type: 'broadcast', event, payload }); } catch (e) {} }),
         present: () => {
           const st = ch.presenceState() || {};
           return Object.keys(st).map((k) => ({ pid: k, ...((st[k] && st[k][0]) || {}) }));

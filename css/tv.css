@@ -5,7 +5,7 @@ html { font-size: 1.6vw; }
 body { background: #12808a; color: #fff8e7; font-family: 'Baloo 2', Nunito, 'LG Smart UI', Roboto, Arial, sans-serif; font-weight: 600; overflow: hidden; }
 b { font-weight: 800; }
 body.azul { background: #2b59c3; } body.coral { background: #e9492f; } body.verde { background: #1a8f59; } body.roxo { background: #6b3fa0; }
-body.manga { background: #f9a825; } body.tinta { background: #2c2545; } body.claro { color: #1d1a2b; }
+body.ceu { background: #62bfe6; } body.rosa { background: #f77fa4; } body.kraft { background: #c48f5c; } body.manga { background: #f9a825; } body.tinta { background: #2c2545; } body.claro { color: #1d1a2b; }
 #fundo, #grao { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 #grao { z-index: 20; background: url(/assets/papel/grao.png); }
 .morro { position: absolute; left: -2%; width: 104%; height: 34vh; bottom: 0; opacity: .13; }
@@ -53,7 +53,7 @@ button { font: inherit; font-weight: 800; font-size: 1.8rem; color: #1d1a2b; bor
 button:focus, button:hover { outline: .28rem dashed #fff; outline-offset: .1rem; -webkit-transform: scale(1.06); transform: scale(1.06); }
 .claro button:focus, .claro button:hover { outline-color: #1d1a2b; }
 button[disabled] { opacity: .55; }
-#modos button { font-size: 1.12rem; margin: 0 .05rem .2rem; padding: .5rem 1rem .65rem; }
+#modos button { font-size: 1.02rem; margin: 0 0 .2rem; padding: .5rem .85rem .65rem; }
 #cfg { font-size: 1.25rem; margin: .4vh 0 .8vh; }
 #jogadores { position: absolute; left: 2%; width: 96%; bottom: 2.5vh; white-space: nowrap; }
 .gente { position: relative; display: inline-block; width: 8.6rem; margin: 0 .3rem; vertical-align: bottom; }
@@ -117,6 +117,8 @@ button[disabled] { opacity: .55; }
 .verde .ficha.ok, .claro .ficha.primeiro { background: #fff8e7; color: #14613d; }
 #quem.muitos { position: absolute; left: 0; width: 100%; bottom: 1.2vh; }
 #quem.muitos .ficha { font-size: 1.05rem; margin: .12rem; padding: .25rem .9rem .3rem .6rem; }
+
+#quem.meio { position: absolute; left: 0; width: 100%; bottom: 2vh; } #quem.meio .ficha { font-size: 1.3rem; margin: .2rem; padding: .35rem 1rem .4rem .6rem; }
 
 /* corrida (placar entre as rodadas): só transform se move, para não pesar na TV */
 #placar-titulo { font-size: 3.3rem; line-height: 1; }
@@ -186,3 +188,40 @@ button[disabled] { opacity: .55; }
 @keyframes voa { 0% { transform: translateY(8vh) scale(.4); opacity: 0; } 15% { transform: translateY(0) scale(1.15) rotate(-8deg); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-60vh) rotate(10deg); opacity: 0; } }
 
 #som { position: absolute; z-index: 21; left: 2vw; bottom: 1.5vh; font-size: 1.2rem; padding: .6rem 1.6rem .75rem; }
+
+/* ── Misturada ── */
+/* aos poucos: papéis que caem de cima da bandeira */
+.tapa { position: absolute; top: 1.25rem; left: 1.25rem; right: 1.25rem; bottom: 1.25rem; }
+.tapa i { position: absolute; width: 26.4%; height: 34.6%; -webkit-transition: -webkit-transform .6s ease-in, opacity .6s ease-in; transition: transform .6s ease-in, opacity .6s ease-in; }
+.tapa i.cai { -webkit-transform: translateY(130%) rotate(24deg); transform: translateY(130%) rotate(24deg); opacity: 0; }
+.tapa.abre i { opacity: 0; }
+.j-Pedacos #figura { height: 43vh; margin-top: 3vh; }
+.j-Aposta #figura { height: 29vh; }
+/* pinte */
+.j-Pintar #figura { height: 42vh; margin-top: 3vh; }
+.r-Pintar #figura { height: 24vh; margin-top: 1.5vh; } .r-Pintar #certa { height: 12vh; margin-top: 1vh; font-size: 3rem; }
+.r-Pintar .ficha { padding: .6rem .7rem .4rem; text-align: center; }
+.obra { display: block; margin-bottom: .35rem; } .obra img { display: block; width: 8.6rem; margin: 0 auto; }
+.muitos .obra img { width: 5.2rem; } #quem.muitos .obra { margin-bottom: .1rem; }
+/* cabo de guerra */
+.j-Cabo #figura { height: 66vh; margin-top: 2vh; }
+.lados { position: relative; height: 24vh; }
+.lado { position: absolute; top: 0; } .lado .selo { height: 18vh; padding: .8rem; } .lado .selo:before { top: .3rem; left: .3rem; right: .3rem; bottom: .3rem; }
+.lado b { display: block; font-size: 1.7rem; line-height: 1.3; } .l0 { left: 3%; } .l1 { right: 3%; }
+.campo { position: relative; height: 34vh; margin-top: 3vh; }
+.risco { position: absolute; left: 50%; top: 0; height: 100%; border-left: .35rem dashed #1d1a2b; opacity: .5; }
+.corda { position: absolute; left: 0; right: 0; top: 19vh; height: 1.1rem; background: #7a4a1f; border-top: .25rem solid #a8713a; border-radius: .5rem; -webkit-transition: -webkit-transform .45s ease-out; transition: transform .45s ease-out; }
+.time { position: absolute; bottom: -1.5rem; white-space: nowrap; } .t0 { right: 57%; } .t1 { left: 57%; }
+.time .cara { width: 7rem; height: 7.6rem; margin: 0 -.2rem; } .time.varios .cara { width: 4.6rem; height: 5rem; margin: 0 -.35rem; } .t0 .cara { -webkit-transform: rotate(-10deg); transform: rotate(-10deg); } .t1 .cara { -webkit-transform: rotate(10deg); transform: rotate(10deg); }
+.no { position: absolute; left: 50%; top: -3.2rem; width: 7rem; height: 7rem; margin-left: -3.5rem; }
+/* desenhe */
+.j-Desenho #figura { height: 50vh; }
+.tela-papel { display: inline-block; height: 100%; padding: .5rem; background: #fff8e7; box-shadow: 0 .4rem 0 rgba(0, 0, 0, .28); }
+.tela-papel canvas { display: block; height: 100%; }
+.j-Desenho #certa { position: absolute; right: 2.5vw; top: 27vh; width: 21vw; height: auto; margin: 0; font-size: 1rem; line-height: 1.3; white-space: normal; text-align: right; }
+.j-Desenho #certa .ficha { font-size: 1.15rem; padding: .4rem .9rem; }
+.dupla { white-space: nowrap; } .dupla .tela-papel { margin-right: 2.5vw; vertical-align: top; } .dupla .selo { vertical-align: top; }
+.j-Desenho #certa .ficha { max-width: 100%; overflow: hidden; white-space: nowrap; }
+.r-Pintar.cheio #figura { height: 20vh; } .r-Pintar.cheio #certa { height: 9vh; font-size: 2.2rem; }
+.r-Pintar .meio .obra img { width: 6.6rem; }
+.r-Desenho.cheio #figura { height: 32vh; margin-top: 1vh; } .r-Desenho.cheio #certa { height: 10vh; margin-top: 1vh; font-size: 2.6rem; }
