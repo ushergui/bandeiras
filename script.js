@@ -1712,7 +1712,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // "gameOver" numa tela que o jogador já tinha deixado.
         if (key !== 'game') clearTTTimer();
         if (key !== 'game') setTimeout(flushAchievementQueue, 350);
-        if (key === 'main') { refreshHub(); kpBotaoSala(); }
+        if (key === 'main') refreshHub();
+        if (key === 'main' || key === 'profile') kpBotaoSala();
         if (key === 'album' && typeof renderAlbum === 'function') renderAlbum();
         if (showScreen._ready && window.SFX) window.SFX.play('whoosh');
         showScreen._ready = true;
@@ -5189,6 +5190,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function kpBotaoSala() {
         const s = kpGuardada();
         document.getElementById('kp-join-tx').textContent = s ? `Voltar à sala ${s.code}` : 'Jogar na TV';
+        document.getElementById('auth-tv').textContent = s ? `📺 Voltar à sala ${s.code}` : '📺 Só vou jogar na TV (sem conta)';
     }
     let _ficaT = null;
     function kpFica() {

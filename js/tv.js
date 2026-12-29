@@ -146,12 +146,22 @@
   function som(nome, vol) { toca('efeito', 'effects/' + nome + '.mp3', vol || 0.6); }
   function arquivo(pasta, nome) { return pasta + '/' + encodeURIComponent(nome.toLowerCase().replace(/ /g, '_').replace(/\./g, '')) + '.mp3'; }
   function fala(pasta, nome) { toca('voz', arquivo(pasta, nome), 1); }
+  // sem ctx.state, o jeito de saber se o som anda é ver o relógio dele andar
+  function confereRelogio(vez) {
+    var antes = ctx.currentTime;
+    toque();
+    setTimeout(function () {
+      if (!ctx || ctx.currentTime !== antes) return;
+      if (vez < 5) confereRelogio(vez + 1); else ctx = null; // parado há uns 8 s: usa o tocador comum
+    }, 1500);
+  }
+  function toque() { var n = ctx.createBufferSource(); n.buffer = ctx.createBuffer(1, 1, 22050); n.connect(ctx.destination); n.start(0); }
   function liberaSom() {
     if ($('som').className.indexOf('some') === 0) return;
     if (!ctx) { som('sfx/coin', 0.6); return; }
     try {
       if (ctx.resume) ctx.resume();
-      var n = ctx.createBufferSource(); n.buffer = ctx.createBuffer(1, 1, 22050); n.connect(ctx.destination); n.start(0);
+      toque();
     } catch (e) {}
     setTimeout(function () {
       if (!ctx) return;
@@ -258,7 +268,7 @@
   function avisaVazia() {
     if (!entrou) return; // o aviso de sem conexão tem preferência
     var v = fase !== 'sala' && fase !== 'podio' && !presentes().length;
-    if (v) $('aviso').innerHTML = 'Todo mundo saiu. No celular, toque em <b>Jogar na TV</b> e digite <b>' + codigo + '</b> para continuar';
+    if (v) $('aviso').innerHTML = 'Todo mundo saiu. Para continuar, abra o jogo no celular e toque em <b>Voltar à sala ' + codigo + '</b>';
     $('aviso').style.display = v ? 'block' : 'none';
   }
   function avisaSala() { envia('lobby', { players: presentes().map(resumo), phase: fase === 'sala' ? 'lobby' : fase, leader: dono(), cfg: cfg }); }
@@ -947,7 +957,7 @@
     ctx.onstatechange = function () {
       if (ctx && ctx.state === 'running' && $('som').className.indexOf('some') !== 0) { avisaSom(false); som('sfx/coin', 0.6); }
     };
-    setTimeout(function () { if (barrado()) avisaSom(true); }, 1000); // descobre já na sala se o som está barrado
+    setTimeout(function () { if (barrado()) avisaSom(true); else if (ctx && !ctx.state) confereRelogio(1); }, 1000); // descobre já na sala se o som está barrado
     ['sfx/coin', 'sfx/streak', 'sfx/victory', 'sfx/whoosh'].forEach(function (n) { baixa('effects/' + n + '.mp3'); });
     // saiu do navegador da TV: a Web Audio não para sozinha
     document.addEventListener('visibilitychange', function () { if (document.hidden) { para('voz'); para('efeito'); } });
