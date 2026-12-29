@@ -115,7 +115,8 @@ button[disabled] { opacity: .55; }
 .ficha:nth-child(odd) { -webkit-transform: rotate(-1.2deg); transform: rotate(-1.2deg); } .ficha:nth-child(even) { -webkit-transform: rotate(1deg); transform: rotate(1deg); }
 .ficha.ok { background: #1f9d63; color: #fff; } .ficha.nao { background: #1d1a2b; color: #cfc8dc; } .ficha.primeiro { background: #ffb52e; color: #1d1a2b; }
 .verde .ficha.ok, .claro .ficha.primeiro { background: #fff8e7; color: #14613d; }
-#quem.muitos .ficha { font-size: 1.05rem; margin: .2rem; }
+#quem.muitos { position: absolute; left: 0; width: 100%; bottom: 1.2vh; }
+#quem.muitos .ficha { font-size: 1.05rem; margin: .12rem; padding: .25rem .9rem .3rem .6rem; }
 
 /* corrida (placar entre as rodadas): só transform se move, para não pesar na TV */
 #placar-titulo { font-size: 3.3rem; line-height: 1; }
