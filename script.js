@@ -4933,15 +4933,20 @@ document.addEventListener('DOMContentLoaded', () => {
             const sala = _kp, cores = PINTA.lista[p.cod].r.map(() => null), id = { pid: sala.myPid, game: p.game, round: p.round };
             let tinta = p.tintas[0], espera = null;
             document.getElementById('kpc-q').textContent = `Pinte: ${p.nome}`;
-            box.innerHTML = `<div class="kpj-obra bloco-creme">${PINTA.svg(p.cod, cores, true)}</div>${kpTintas(p.tintas, tinta)}<button type="button" class="kp-bt botao-manga" disabled>Pronto</button>`;
+            box.innerHTML = `<div class="kpj-obra bloco-creme">${PINTA.svg(p.cod, cores, true)}</div>${kpTintas(p.tintas, tinta)}<button type="button" class="kp-bt botao-manga" disabled></button>`;
             const ok = box.querySelector('.kp-bt');
+            const falta = () => {
+                const n = cores.filter(c => !c).length;
+                ok.disabled = n > 0; ok.textContent = n > 1 ? `Faltam ${n} partes` : n ? 'Falta 1 parte' : 'Pronto';
+            };
+            falta();
             kpEscolheTinta(box, c => { tinta = c; });
             box.querySelector('.pintura').addEventListener('pointerdown', e => {
                 const parte = e.target.closest('path');
                 if (!parte || sala.answered) return;
                 cores[+parte.dataset.r] = tinta;
-                parte.setAttribute('fill', PINTA.TINTA[tinta]);
-                ok.disabled = cores.includes(null);
+                box.querySelector(`path[data-r="${parte.dataset.r}"]`).setAttribute('fill', PINTA.TINTA[tinta]);
+                falta();
                 if (window.SFX) SFX.play('goo');
                 clearTimeout(espera); // se o tempo acabar, vale o que já estava pintado
                 espera = setTimeout(() => sala.room.sendTv('pintura', { ...id, cores }), 350);
@@ -5040,16 +5045,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 300);
         jogo.fecha = () => { clearInterval(rel); jogo.acabou = true; ult = null; };
     }
+    // outros nomes que a família pode escrever
+    const KP_APELIDOS = { nl: 'holanda', cz: 'tchequia', us: 'eua', gb: 'inglaterra', sz: 'essuatini', mm: 'birmania', by: 'belarus', cd: 'congo', bh: 'bahrein', tl: 'timor leste', mk: 'macedonia' };
     function kpAdivinha(box, p, jogo) {
         const sala = _kp, id = { pid: sala.myPid, game: p.game, round: p.round }, errados = [];
         document.getElementById('kpc-q').textContent = `De que país é o desenho de ${p.quem}?`;
         box.innerHTML = '<input type="text" class="kpj-palpite" placeholder="Escreva o país" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Escreva o país"><div class="kpj-sug"></div><p class="kpj-erros" role="status"></p>';
         const campo = box.querySelector('input'), sug = box.querySelector('.kpj-sug'), msg = box.querySelector('.kpj-erros');
-        const nomes = countries.map(c => ({ cod: c.codigo, nome: c.nome, busca: kpSemAcento(c.nome) }));
+        const nomes = countries.map(c => ({ cod: c.codigo, nome: c.nome, busca: [kpSemAcento(c.nome), KP_APELIDOS[c.codigo] || ''] }));
         const lista = () => {
             const q = kpSemAcento(campo.value);
-            const acha = q.length < 2 ? [] : nomes.filter(c => !errados.includes(c.cod) && c.busca.includes(q))
-                .sort((a, b) => b.busca.startsWith(q) - a.busca.startsWith(q) || a.nome.localeCompare(b.nome)).slice(0, 4);
+            const acha = q.length < 2 ? [] : nomes.filter(c => !errados.includes(c.cod) && c.busca.some(b => b.includes(q)))
+                .sort((a, b) => b.busca.some(x => x.startsWith(q)) - a.busca.some(x => x.startsWith(q)) || a.nome.localeCompare(b.nome)).slice(0, 4);
             sug.innerHTML = acha.map(c => `<button type="button" class="botao-creme" data-k="${c.cod}">${esc(c.nome)}</button>`).join('');
             if (q.length >= 2) msg.textContent = acha.length ? 'Toque no país certo' : 'Não achei esse país';
         };

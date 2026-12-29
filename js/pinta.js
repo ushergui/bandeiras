@@ -68,13 +68,17 @@
     pa: { h: 200, r: [['branco', ret(0, 0, 150, 100)], ['vermelho', ret(150, 0, 150, 100)], ['azul', ret(0, 100, 150, 100)], ['branco', ret(150, 100, 150, 100)], ['azul', estrela(75, 50, 30)], ['vermelho', estrela(225, 150, 30)]] }
   };
 
+  // partes finas demais para o dedo: a área de toque é mais larga que o desenho
+  var FINAS = { br: { 3: 22 }, bw: { 1: 16, 3: 16 }, gm: { 1: 16, 3: 16 }, no: { 1: 26 }, is: { 1: 22 } };
   // cores = lista na ordem das regiões (null = ainda em branco no papel)
   function svg(cod, cores, linhas) {
     var b = B[cod]; if (!b) return '';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + L + ' ' + b.h + '" class="pintura">' + b.r.map(function (r, i) {
       var c = cores ? TINTA[cores[i]] || '#efe6d2' : TINTA[r[0]];
       return '<path data-r="' + i + '" d="' + r[1] + '" fill="' + c + '"' + (linhas ? ' stroke="#1d1a2b" stroke-width="2.5" stroke-linejoin="round"' : '') + '/>';
-    }).join('') + '</svg>';
+    }).join('') + (linhas ? Object.keys(FINAS[cod] || {}).map(function (i) {
+      return '<path class="toque" data-r="' + i + '" d="' + b.r[i][1] + '" fill="none" stroke="#000" stroke-opacity="0" stroke-width="' + FINAS[cod][i] + '" pointer-events="stroke"/>';
+    }).join('') : '') + '</svg>';
   }
   // as tintas da bandeira mais algumas para confundir
   function tintas(cod) {

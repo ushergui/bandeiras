@@ -419,7 +419,7 @@
   function entra() {
     var vez = cfg.mode === 'Misturada' ? rodada - ultimaSab >= 2 : rodada % 2 === 1;
     if (atual.tudo) aposta();
-    else if (cfg.sab && !atual.especial && rodada >= 3 && vez && presentes().length > 1) { ultimaSab = rodada; sabotagem(); }
+    else if (cfg.sab && !atual.especial && rodada >= (perguntas.length <= 5 && cfg.mode === 'Misturada' ? 2 : 3) && vez && presentes().length > 1) { ultimaSab = rodada; sabotagem(); }
     else pergunta();
   }
   function pergunta() {
@@ -579,6 +579,7 @@
       prepara: function (q) {
         q.texto = 'Toquem na bandeira do seu time!';
         var o = sorteia(countries.filter(function (x) { return x.nivel <= Math.max(2, cfg.difficulty) && x !== q.pais && IGUAIS[x.codigo] !== q.pais.codigo; }));
+        o = o.filter(function (x, i) { return !o.slice(0, i).some(function (y) { return IGUAIS[x.codigo] === y.codigo; }); }); // nunca duas iguais no celular
         q.lados = [q.pais, o[0]]; q.outras = [o[1].codigo, o[2].codigo];
       },
       mostra: function () {
