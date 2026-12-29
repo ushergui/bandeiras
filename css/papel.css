@@ -229,3 +229,8 @@ html.na-sala, html.na-sala body { overscroll-behavior: none; }
 /* sabonete */
 .kpc-opt.ensaboada::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 12% 28%, rgba(255,255,255,.85) 0 9px, transparent 10px), radial-gradient(circle at 21% 66%, rgba(255,255,255,.7) 0 6px, transparent 7px), radial-gradient(circle at 88% 30%, rgba(255,255,255,.75) 0 7px, transparent 8px), radial-gradient(circle at 80% 74%, rgba(255,255,255,.85) 0 11px, transparent 12px); }
 @media (max-height: 690px) { .kpj-teclas button { height: 44px; } .kpc-jogo .kpj-arrisca { min-height: 50px; } }
+/* bomba-relógio: o campo fica no alto, o teclado cobre o resto */
+.kpj-bomba { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; } .kpj-bomba .kp-bt { width: 100%; margin: 0; }
+.kpc-jogo > .fig { width: 130px; height: 130px; margin: 0; } .kpc-jogo.comigo > .fig { animation: kpjTreme .4s ease-in-out infinite; } .kpc-jogo.fim > .fig { display: none; }
+@keyframes kpjTreme { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .kpc-jogo.comigo > .fig { animation: none; } }

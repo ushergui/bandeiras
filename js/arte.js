@@ -93,6 +93,8 @@
     gelo: p('M16 28L46 10L86 24L90 68L58 92L14 76Z', COR.ceu) + p('M16 28L46 10L86 24L54 40Z', '#d9f4ff') + p('M54 40L86 24L90 68L58 92Z', '#3fa9d8') + linha('M26 44V62M35 48V56', 5, '#ffffff'),
     gosma: p('M50 12C74 6 90 24 86 42C95 48 92 60 86 62V78C86 88 74 88 74 78V68H66V84C66 95 52 95 52 84V70H44V76C44 86 31 86 31 76V66C15 69 7 54 15 42C10 24 30 8 50 12Z', '#8bc926') + bola(37, 38, 10, '#ffffff') + bola(62, 38, 10, '#ffffff') + bola(39, 40, 5, T) + bola(60, 40, 5, T) + linha('M38 56C46 62 54 62 62 56', 4),
     sabonete: p('M20 40H76C88 40 94 48 94 60C94 74 88 84 76 84H24C12 84 6 74 6 60C6 48 10 40 20 40Z', COR.rosa) + p('M26 50H72C78 50 81 53 81 59H19C19 53 21 50 26 50Z', '#ffc2d4') + bola(30, 24, 12, COR.ceu) + bola(54, 16, 8, COR.ceu) + bola(74, 27, 10, COR.ceu) + bola(26, 20, 3.5, '#ffffff') + bola(71, 23, 3, '#ffffff'),
+    bomba: bola(45, 58, 35, COR.tinta) + p('M56 20L74 32L66 44L48 32Z', '#4a4560') + linha('M65 26C70 12 82 12 84 22', 5, COR.kraft) + p('M84 10L88 19L98 20L91 27L94 37L85 32L76 37L79 27L72 20L81 19Z', COR.manga) + bola(85, 24, 4, COR.coral) + p('M20 52C22 40 30 34 38 33C32 40 27 46 27 56Z', '#ffffff'),
+    explosao: p('M50 4L60 24L80 10L78 33L98 34L82 50L97 68L75 67L78 90L59 77L49 97L40 77L20 89L24 66L3 66L18 49L4 33L24 33L20 10L40 24Z', COR.coral) + p('M50 20L58 35L72 26L70 42L84 46L71 54L78 68L62 64L60 78L49 68L38 79L38 63L22 66L31 53L18 43L33 42L31 26L43 34Z', COR.manga) + bola(50, 50, 13, COR.creme),
     balao: p('M50 6C74 6 88 24 86 44C84 62 66 76 50 80C34 76 16 62 14 44C12 24 26 6 50 6Z', COR.coral) + p('M43 80H57L61 88H39Z', '#c93a26') + p('M28 30C32 20 40 16 46 16C42 24 34 28 30 40Z', '#ff8a75') + linha('M50 88C46 92 54 94 50 98', 4),
     capeta: p('M18 36L10 6L38 20ZM82 36L90 6L62 20Z', COR.tinta) + carinha(COR.roxo, linha('M28 36L43 43M72 36L57 43', 5) + bola(38, 49, 5, T) + bola(62, 49, 5, T) + p('M28 60H72C70 80 30 80 28 60Z', COR.creme) + linha('M39 60V72M50 60V75M61 60V72', 3)),
     anjo: '<ellipse cx="50" cy="10" rx="24" ry="6" fill="none" stroke="#ffb52e" stroke-width="6"/>' + carinha(COR.ceu, linha('M30 46C34 40 40 40 43 46M57 46C60 40 66 40 70 46') + linha('M36 62C44 70 56 70 64 62')),
@@ -166,9 +168,9 @@
   window.DG_ARTE = { letras: letras, cabe: cabe, fig: fig, adesivo: adesivo, COR: COR, CLARAS: CLARAS,
     // cor do papel de cada jogo: a mesma na TV e no celular
     TEMA: { NomePorBandeira: 'azul', BandeiraPorPais: 'coral', Mapa: 'verde', PaisPorCapital: 'roxo', ContinentePorPais: 'manga',
-      Misturada: 'petroleo', Pedacos: 'ceu', Pintar: 'rosa', Cabo: 'kraft', Desenho: 'verde', Forca: 'ceu', TudoNada: 'tinta' },
+      Misturada: 'petroleo', Pedacos: 'ceu', Pintar: 'rosa', Cabo: 'kraft', Desenho: 'verde', Forca: 'ceu', Bomba: 'manga', TudoNada: 'tinta' },
     ICONE: { NomePorBandeira: 'bandeira', BandeiraPorPais: 'lupa', Mapa: 'mapa', PaisPorCapital: 'predio', ContinentePorPais: 'globo',
-      Misturada: 'dado', Pedacos: 'pedacos', Pintar: 'pincel', Cabo: 'corda', Desenho: 'lapis', Forca: 'balao', TudoNada: 'cofre' },
+      Misturada: 'dado', Pedacos: 'pedacos', Pintar: 'pincel', Cabo: 'corda', Desenho: 'lapis', Forca: 'balao', Bomba: 'bomba', TudoNada: 'cofre' },
     // forca: seis balões seguram o cesto; cada um é uma camada, para estourar sozinho
     baloes: function () {
       var pos = [[22, 40], [50, 24], [78, 40], [34, 66], [66, 66], [50, 54]], cor = ['coral', 'manga', 'azul', 'verde', 'rosa', 'roxo'];

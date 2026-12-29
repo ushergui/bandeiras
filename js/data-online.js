@@ -790,7 +790,7 @@
         handlers.onPresence && handlers.onPresence(list);
       });
       const EVENTS = ['lobby', 'start', 'question', 'reveal',
-        'sabotage-open', 'sabotage-hit', 'scoreboard', 'gameover', 'cartela', 'aposta', 'palpite', 'forca'];
+        'sabotage-open', 'sabotage-hit', 'scoreboard', 'gameover', 'cartela', 'aposta', 'palpite', 'forca', 'bomba'];
       EVENTS.forEach((ev) => ch.on('broadcast', { event: ev }, ({ payload }) => {
         handlers.onMsg && handlers.onMsg(ev, payload || {});
       }));
