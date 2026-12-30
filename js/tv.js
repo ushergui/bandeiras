@@ -592,7 +592,8 @@
     var preso = getComputedStyle(q).position === 'absolute', base = f.offsetTop + f.offsetHeight, x = c.lastChild;
     if (!preso && q.children.length) return q.offsetTop + q.offsetHeight + folga - H;
     if (x && x.offsetHeight && getComputedStyle(c).position !== 'absolute') base = Math.max(base, c.style.height ? c.offsetTop + c.offsetHeight : x.offsetTop + x.offsetHeight);
-    return q.children.length ? base + folga - q.offsetTop : base - H;
+    // vale o topo da primeira ficha, não o da caixa (que tem espaço vazio)
+    return q.children.length ? base + folga - q.offsetTop - (preso ? q.firstChild.offsetTop : 0) : base - H;
   }
   function encolheFigura(minimo) {
     var f = $('figura'), bomba = f.querySelector('.bomba'), mesa = f.querySelector('.mesa'), i, alt;
