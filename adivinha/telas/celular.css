@@ -99,6 +99,14 @@
 #adv-janela { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(29,26,43,.8); }
 .adv-caixa-j { width: 100%; max-width: 360px; padding: 24px 20px 28px; color: #1d1a2b; text-align: center; display: flex; flex-direction: column; gap: 10px; }
 
+/* teclado aberto: ficam código, nome e o botão */
+@media (max-height: 480px) {
+  .adv-titulo, .adv-bichos { display: none; }
+  .adv-papel { gap: 2px; padding: 8px 14px 10px; }
+  .adv-papel input { min-height: 40px; }
+  #adv-codigo { font-size: 1.3rem; }
+  .adv-papel .adv-bt { min-height: 46px; }
+}
 @media (max-height: 700px) {
   .adv-num { height: 44px; font-size: 1.45rem; }
   .adv-grandao { min-height: 62px; font-size: 1.45rem; }

@@ -10,21 +10,33 @@ import { servidor, semente } from './mesa.mjs';
 
 const FOTOS = process.argv[2];
 if (FOTOS) mkdirSync(FOTOS, { recursive: true });
-const TAMANHOS_TV = [[1280, 720], [1920, 850], [1920, 1080]], TAMANHOS_CEL = [[360, 640], [390, 844]];
+// 360x360: o celular pequeno com o teclado aberto (só na tela de entrar)
+const TAMANHOS_TV = [[1280, 720], [1920, 850], [1920, 1080]], TAMANHOS_CEL = [[360, 640], [390, 844], [360, 360]];
 
 const enche = (s, n) => (s + ' ' + 'uma frase comprida de mentira para medir a tela com folga '.repeat(3)).slice(0, n - 1) + '.';
 const NOMES = ['Maximiliano Wwww', 'Mariana Mmmmmmmm', 'Guilherme Wagner', 'Bernadete Moraes', 'Sebastião Mendes', 'Wanderley Amaral', 'Francisca Mamede', 'Henrique Montoya', 'Margarida Womack', 'Leonardo Wemmers', 'Antonella Moreno', 'Washington Mello'];
 const BICHOS = ['raposa', 'panda', 'sapo', 'leao', 'gato', 'coelho', 'unicornio', 'urso', 'macaco', 'pinguim', 'tucano', 'capivara'];
 const baralho = [{ id: 'm1', faixa: '16mais', tipo: 'Pessoa', resposta: 'Resposta comprida de mentira quarentas!!', aceitas: [], dicas: Array.from({ length: VALORES.dicas }, (_, i) => ({ t: enche(`Dica ${i + 1}: sou`, 90) })) }];
 
+function dois(duracao) {
+  const s = semente(11);
+  let e = novoEstado({ duracao });
+  const manda = (c) => { e = aplicar(e, c, 1000, s, baralho).estado; };
+  for (let i = 0; i < 2; i++) { manda({ tipo: 'entrar', quem: 'p' + i, nome: NOMES[i], bicho: BICHOS[i] }); manda({ tipo: 'conexao', quem: 'p' + i, ligado: true }); }
+  manda({ tipo: 'comecar', quem: 'tv' });
+  return e.tabuleiro;
+}
+
 // uma partida montada na mão, com 12 pessoas
-function estado(muda, { n = 12, duracao = 'longa' } = {}) {
+function estado(muda, { n = 12, duracao = 'longa', fim } = {}) {
   const s = semente(11);
   let e = novoEstado({ duracao });
   const manda = (c) => { e = aplicar(e, c, 1000, s, baralho).estado; };
   for (let i = 0; i < n; i++) { manda({ tipo: 'entrar', quem: 'p' + i, nome: NOMES[i], bicho: BICHOS[i] }); manda({ tipo: 'conexao', quem: 'p' + i, ligado: true }); }
   const sala = structuredClone(e);
   manda({ tipo: 'comecar', quem: 'tv' });
+  // 125 casas com 12: a partida longa de 2 em que os outros 10 entraram no meio
+  if (fim) e.tabuleiro = dois(duracao);
   const explica = structuredClone(e);
   manda({ tipo: 'pular', quem: 'tv', fase: e.faseId });
   e.leitor = 'p0'; e.vez = 'p1'; e.prazo = 11_000;
@@ -60,6 +72,7 @@ const CENAS_TV = {
   'tabuleiro-30-juntos': [juntos(12), [], { duracao: 'rapida' }],
   'tabuleiro-125-juntos': [juntos(62), [], { n: 2 }],
   'tabuleiro-45-espalhados': [espalhados],
+  'tabuleiro-125-doze': [juntos(62), [], { duracao: 'longa', fim: 125 }],
   surpresa: [juntos(12), [{ tipo: 'surpresa', surpresa: 'passaporte', quem: 'p1', casa: 12 }], { espera: 700 }],
   descartada: [(e) => { todas(e, 3); e.fase = 'fim_carta'; e.descartada = true; }],
   dado: [(e) => { revelada(e); e.pendencia = { tipo: 'dado', quem: 'p1', opcoes: [] }; e.fase = 'dado'; }],
@@ -67,6 +80,10 @@ const CENAS_TV = {
   podio: [(e) => { juntos(45)(e); e.fase = 'podio'; e.vencedores = ['p1', 'p2', 'p3']; e.carta = null; e.resultado = null; }],
 };
 const CENAS_CEL = {
+  entrar: [() => {}, null],
+  'entrar-com-erro': [() => {}, null],
+  'le-resposta': [(e) => { todas(e, 4); e.fase = 'contagem'; e.desfaz = {}; }, 'p0'],
+  sair: [(e) => { todas(e, 3); e.fase = 'escolha'; }, 'p3'],
   'sala-chefe': [(e, a) => Object.assign(e, a.sala), 'p0'],
   'sala-outra': [(e, a) => Object.assign(e, a.sala), 'p3'],
   explica: [(e, a) => Object.assign(e, a.explica), 'p2'],
@@ -84,6 +101,10 @@ const CENAS_CEL = {
   podio: [(e) => { e.fase = 'podio'; e.vencedores = ['p1', 'p2', 'p3']; e.carta = null; }, 'p4'],
   pausa: [(e) => { todas(e, 3); e.pausa = { motivo: 'empatados', fase: 'contagem' }; e.fase = 'pausada'; }, 'p4'],
 };
+
+// os 5 eventos e as 10 surpresas, um de cada vez, na tela em que aparecem
+for (const ev of ['trocar', 'voltar', 'avancar', 'perder', 'palpite']) CENAS_TV['ev-' + ev] = [(e) => { todas(e, 3); e.fase = 'escolha'; }, [{ tipo: 'evento', evento: ev, quem: 'p1' }]];
+for (const s of ['dado', 'mala', 'carona', 'vento', 'ima', 'tunel', 'passaporte', 'palpite', 'dobro', 'presente']) CENAS_TV['sur-' + s] = [juntos(12), [{ tipo: 'surpresa', surpresa: s, quem: 'p1', casa: 12 }], { espera: 700 }];
 
 const FALSA = (chaves) => `(() => {
   ${Object.entries(chaves).map(([k, val]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(val)});`).join('')}
@@ -144,14 +165,21 @@ try {
       for (const [nomeCena, def] of Object.entries(cenas)) {
         if (process.env.CENA && !`${ehTv ? 'tv' : 'cel'}-${nomeCena}`.includes(process.env.CENA)) continue;
         const muda = def[0], quem = ehTv ? 'tv' : def[1], avisos = ehTv ? def[1] || [] : [], op = (ehTv && def[2]) || {};
+        if (!ehTv && h === 360 && !nomeCena.startsWith('entrar')) continue;
+        if (/^(ev|sur)-/.test(nomeCena) && w !== 1280) continue;
         const e = estado(muda, op);
-        const chaves = ehTv ? { adv_tv: JSON.stringify({ codigo: 'WMWM', segredo: 'x', familia: 'x' }) } : { adv_seg_WMWM: 'x', adv_ultima: 'WMWM' };
+        const entrando = !ehTv && !quem;
+        const chaves = ehTv ? { adv_tv: JSON.stringify({ codigo: 'WMWM', segredo: 'x', familia: 'x' }) } : entrando ? { adv_nome: NOMES[1] } : { adv_seg_WMWM: 'x', adv_ultima: 'WMWM' };
         const p = await chrome.pagina(`${nomeCena} ${w}x${h}`, w, h, { movel: !ehTv, antes: FALSA(chaves) });
         await p.vai(srv.base + (ehTv ? '/adivinha/tv' : '/adivinha'));
-        await p.espera('window.__fonte');
+        await p.espera(entrando ? "document.getElementById('adv-nome')" : 'window.__fonte');
         await p.eval('document.fonts.ready.then(() => true)');
         // a primeira mensagem não anima; os avisos vêm numa segunda, como na vida real
-        await p.eval(`__manda(${JSON.stringify(vista(e, quem))})`);
+        if (!entrando) await p.eval(`__manda(${JSON.stringify(vista(e, quem))})`);
+        if (nomeCena === 'entrar-com-erro') { await p.eval("document.querySelector('#adv-form [type=submit]').click()"); }
+        // "segure para ver": o dedo encosta e não solta
+        if (nomeCena === 'le-resposta') await p.eval("document.getElementById('adv-segredo').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))");
+        if (nomeCena === 'sair') { await dorme(450); await p.clica('[data-a=sair]'); }
         if (nomeCena === 'resposta') {
           const antes = structuredClone(e); antes.fase = 'contagem'; antes.resultado = null; antes.faseId--;
           await p.eval(`__manda(${JSON.stringify(vista(antes, quem))}); __manda(${JSON.stringify(vista(e, quem))})`);
@@ -159,6 +187,12 @@ try {
         if (avisos.length) await p.eval(`__manda(${JSON.stringify(vista(e, quem))}, ${JSON.stringify(avisos)})`);
         await dorme(op.espera || (ehTv ? 900 : 300));
         const ruins = await p.eval(`(${mede})(${ehTv})`);
+        // a dica tem de ser lida do sofá
+        if (ehTv && nomeCena.startsWith('carta') && w === 1280) {
+          const letra = await p.eval("Math.min(999, ...[...document.querySelectorAll('#adv-lista li, #adv-nova')].filter((x) => x.offsetHeight && x.textContent).map((x) => parseFloat(getComputedStyle(x).fontSize)))");
+          if (letra < 18) ruins.push('letra da dica pequena: ' + letra.toFixed(1) + 'px');
+        }
+        if (nomeCena === 'le-resposta' && !(await p.eval("document.getElementById('adv-resposta').textContent.length === 40"))) ruins.push('resposta não apareceu');
         medidas++;
         if (ruins.length) { total += ruins.length; console.log(`✖ ${ehTv ? 'TV' : 'celular'} ${nomeCena} ${w}x${h}\n   ${ruins.slice(0, 6).join('\n   ')}${ruins.length > 6 ? `\n   … mais ${ruins.length - 6}` : ''}`); }
         if (FOTOS && ((ehTv && w === 1280) || (!ehTv && w === 360))) await p.foto(join(FOTOS, `${ehTv ? 'tv' : 'cel'}-${nomeCena}.png`));

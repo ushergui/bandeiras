@@ -68,6 +68,15 @@
   var MUDAS = { leitura: 1, contagem: 1, tolerancia: 1, ficha: 1, ficha_tolerancia: 1, julgar: 1 };
   function narra(n, acabou) { if (v && !MUDAS[v.fase]) toca('voz', 'adivinha/' + n + '.mp3', 1, acabou); }
   function toque() { var n = ctx.createBufferSource(); n.buffer = ctx.createBuffer(1, 1, 22050); n.connect(ctx.destination); n.start(0); }
+  // sem ctx.state, o jeito de saber se o som anda é ver o relógio dele andar (como em js/tv.js)
+  function confereRelogio(vez) {
+    var antes = ctx.currentTime;
+    try { toque(); } catch (e) {}
+    setTimeout(function () {
+      if (!ctx || ctx.currentTime !== antes) return;
+      if (vez < 5) confereRelogio(vez + 1); else ctx = null; // parado há uns 8 s: usa o tocador comum
+    }, 1500);
+  }
   function liberaSom() {
     if (!visivel('adv-som')) return;
     if (!ctx) { som('sfx/coin'); vira('adv-som', false); return; }
@@ -165,7 +174,7 @@
     });
   }
   function liga(s) {
-    sala = s; v = null; feito = {};
+    sala = s; v = null; feito = {}; tabuleiro.limpa();
     var url = location.protocol + '//' + location.host + '/adivinha';
     $('adv-endereco').textContent = location.host + '/adivinha';
     $('adv-codigo').innerHTML = A.letras(s.codigo, 'petroleo', true);
@@ -224,7 +233,7 @@
     return '&nbsp;';
   }
   function itemHtml(a) {
-    return a.tipo === 'dica' ? '<b>' + a.n + '</b> ' + esc(a.texto) : '<b>' + a.n + '</b> <em>Evento: ' + ADV.EVENTOS[a.evento].curto + '</em>';
+    return a.tipo === 'dica' ? '<b>' + a.n + '</b> ' + esc(a.texto) : '<b>' + a.n + '</b> <em>Evento: ' + ADV.evento(v, a.evento).curto + '</em>';
   }
   function pintaCarta() {
     var c = v.carta, abertos = {}, i, html = '', ult, resto, l;
@@ -274,10 +283,17 @@
   }
 
   // ───────── tabuleiro e animações em fila ─────────
-  var fila = [], ocupada = false, onde = {}, vezFila = 0, espera = null;
+  var fila = [], ocupada = false, onde = {}, vezFila = 0, espera = null, aVirar = {};
+  // as casas que ainda esperam a vez de virar continuam escondidas
+  function mapa() {
+    var t = v.tabuleiro, casas = {}, k;
+    for (k in t.casas) if (!aVirar[k]) casas[k] = t.casas[k];
+    return { fim: t.fim, saidas: t.saidas, casas: casas };
+  }
   function posicoes() { var o = {}; v.jogadores.forEach(function (j) { o[j.id] = j.pos; }); return o; }
   function zera() {
     vezFila++; fila = []; ocupada = false; clearTimeout(espera); tabuleiro.para();
+    cartoes = []; clearTimeout(mostrando); mostrando = null; aVirar = {};
     vira('adv-resposta', false); vira('adv-flash', false);
   }
   function enfileira(t) { fila.push(t); anda(); }
@@ -285,16 +301,28 @@
     var t, meu = vezFila;
     if (ocupada) return;
     t = fila.shift();
-    if (!t) { onde = posicoes(); if (atual === 'adv-tabuleiro') { tabuleiro.arruma(v.jogadores, onde); tabuleiro.revela(v.tabuleiro.casas); pintaRanking(); } return; }
+    if (!t) { onde = posicoes(); if (atual === 'adv-tabuleiro') { aVirar = {}; tabuleiro.arruma(v.jogadores, onde); tabuleiro.revela(v.tabuleiro.casas); pintaRanking(); } return; }
     ocupada = true;
     t(function () { if (meu !== vezFila) return; ocupada = false; anda(); });
   }
-  function flash(html, classe, dura, pronto) {
-    $('adv-flash').className = classe;
+  function flash(html, classe) {
+    $('adv-flash').className = classe + ' bloco-creme';
     $('adv-flash').innerHTML = html;
-    if (pronto) { espera = setTimeout(function () { vira('adv-flash', false); pronto(); }, dura); return; }
-    var meu = vezFila;
-    setTimeout(function () { if (meu === vezFila && !ocupada) vira('adv-flash', false); }, dura);
+  }
+  // dentro da fila do tabuleiro: mostra, espera e libera o próximo passo
+  function destaque(html, classe, dura, pronto) {
+    flash(html, classe);
+    espera = setTimeout(function () { vira('adv-flash', false); pronto(); }, dura);
+  }
+  // na tela da carta, um cartão de cada vez: nenhum apaga o outro
+  var cartoes = [], mostrando = null;
+  function cartao(html, classe, dura) { cartoes.push([html, classe, dura]); proximoCartao(); }
+  function proximoCartao() {
+    var c;
+    if (mostrando || !cartoes.length) return;
+    c = cartoes.shift();
+    flash(c[0], c[1]);
+    mostrando = setTimeout(function () { mostrando = null; vira('adv-flash', false); proximoCartao(); }, c[2]);
   }
   function cartaoHtml(fig, titulo, quem, texto) {
     return figura(fig) + '<b>' + titulo + '</b><span>' + quem + '</span><p>' + texto + '</p>';
@@ -303,17 +331,19 @@
   var VERBO = { trocar: 'troca de lugar com', voltar: 'manda voltar', carona: 'leva de carona', presente: 'dá um presente a', ima: 'puxa' };
   function trataAvisos(avisos) {
     avisos.forEach(function (a) {
-      var t = ADV.EVENTOS[a.evento], s;
+      var t, s;
       if (a.tipo === 'evento') {
-        var efeito = a.evento === 'palpite' && v.jogadores.length < 3 ? 'Dois palpites nesta vez.' : t.efeito;
-        flash(cartaoHtml(FIG.evento(a.evento), t.nome, esc(nome(v, a.quem)), efeito), 'adv-evento adv-ev-' + a.evento, 2000);
+        t = ADV.evento(v, a.evento);
+        cartao(cartaoHtml(FIG.evento(a.evento), t.nome, esc(nome(v, a.quem)), t.efeito), 'adv-evento adv-ev-' + a.evento, 2000);
         som('sfx/whoosh'); narra('ev_' + a.evento);
       } else if (a.tipo === 'surpresa') {
-        s = ADV.SURPRESAS[a.surpresa];
+        s = ADV.surpresa(v, a.surpresa);
         enfileira(function (pronto) {
-          tabuleiro.revela((function () { var o = {}; o[a.casa] = a.surpresa; return o; })());
+          var o = {};
+          o[a.casa] = a.surpresa; delete aVirar[a.casa];
+          tabuleiro.revela(o);
           som('sfx/reveal_rare'); narra('surpresa');
-          flash(cartaoHtml(FIG.surpresa(a.surpresa), s.nome, esc(nome(v, a.quem)), s.efeito), 'adv-surpresa', 2100, pronto);
+          destaque(cartaoHtml(FIG.surpresa(a.surpresa), s.nome, esc(nome(v, a.quem)), s.efeito), 'adv-surpresa', 2100, pronto);
         });
       } else if (a.tipo === 'anda') {
         enfileira(function (pronto) {
@@ -331,8 +361,8 @@
   }
   // recado curto que entra na fila do tabuleiro, ou aparece na hora na carta
   function avisoRapido(html) {
-    if (v && qualTela() === 'adv-tabuleiro') enfileira(function (pronto) { flash('<p>' + html + '</p>', 'adv-recado', 1400, pronto); });
-    else flash('<p>' + html + '</p>', 'adv-recado', 2000);
+    if (v && qualTela() === 'adv-tabuleiro') enfileira(function (pronto) { destaque('<p>' + html + '</p>', 'adv-recado', 1400, pronto); });
+    else cartao('<p>' + html + '</p>', 'adv-recado', 1800);
   }
 
   function pintaRanking() {
@@ -400,6 +430,8 @@
     // outra carta, outra partida ou tela recém-aberta: nada de animar o que já passou
     if (!antes || antes.cartas !== v.cartas || v.fase === 'sala' || v.fase === 'podio') { zera(); onde = posicoes(); }
     if (antes && !v.resultado && !v.descartada && antes.resultado) zera();
+    if (v.fase === 'sala' || id === 'adv-explica') tabuleiro.limpa(); // outra partida, outro mapa
+    if (antes) avisos.forEach(function (a) { if (a.tipo === 'surpresa') aVirar[a.casa] = 1; });
     entrou = mostraTela(id);
     if (id === 'adv-sala') pintaSala();
     if (id === 'adv-podio') { podio(); if (entrou) { som('sfx/victory', 0.8); setTimeout(function () { narra('fim'); }, 900); } }
@@ -416,11 +448,11 @@
         if (antes) {
           avisos.forEach(function (a) { if (a.tipo === 'anda') a.passos.forEach(function (p) { if (onde[p.id] === p.ate) onde[p.id] = p.de; }); });
         }
-        tabuleiro.monta(v.tabuleiro);
+        tabuleiro.monta(mapa());
         tabuleiro.arruma(v.jogadores, onde);
         pintaRanking();
         if (antes && novaFase && v.fase === 'revelada' && v.resultado) revelaResposta();
-      } else tabuleiro.monta(v.tabuleiro);
+      } else tabuleiro.monta(mapa());
     }
     if (antes) trataAvisos(avisos);
     if (!ocupada && !fila.length) { onde = posicoes(); if (id === 'adv-tabuleiro') { tabuleiro.arruma(v.jogadores, onde); pintaRanking(); } }
@@ -458,10 +490,10 @@
   $('adv-denovo').onclick = function () { pede('sala_de_novo'); };
   document.addEventListener('keydown', liberaSom, true);
   document.addEventListener('click', liberaSom, true);
-  window.addEventListener('resize', function () { if (v && atual === 'adv-tabuleiro') { tabuleiro.monta(v.tabuleiro); tabuleiro.arruma(v.jogadores, onde); } if (v && atual === 'adv-carta') { feito['adv-lista'] = null; pintaCarta(); } });
+  window.addEventListener('resize', function () { if (v && atual === 'adv-tabuleiro') { tabuleiro.monta(mapa()); tabuleiro.arruma(v.jogadores, onde); } if (v && atual === 'adv-carta') { feito['adv-lista'] = null; pintaCarta(); } });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { cala('voz'); cala('efeito'); } });
   if (ctx) {
-    setTimeout(function () { if (barrado()) vira('adv-som', true); }, 1000);
+    setTimeout(function () { if (barrado()) vira('adv-som', true); else if (ctx && !ctx.state) confereRelogio(1); }, 1000);
     ['sfx/coin', 'sfx/whoosh', 'sfx/victory', 'sfx/tique', 'sfx/correct', 'sfx/wrong'].forEach(function (n) { baixa('effects/' + n + '.mp3'); });
   }
   abreSala();

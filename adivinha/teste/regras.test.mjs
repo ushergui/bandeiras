@@ -374,6 +374,15 @@ test('cada andada vem nos avisos, na ordem, para as telas animarem', () => {
   ]);
 });
 
+test('o fim da carta dura mais quando há surpresas para mostrar', () => {
+  const sem = mesa(); sem.abre(1); sem.acerta(); sem.passa(VALORES.revelada);
+  assert.equal(sem.e.prazo - sem.agora, VALORES.fimCarta);
+  const com = mesa(); com.abre(1);
+  com.e.tabuleiro.casas[20] = { tipo: 'mala', vista: false }; com.e.tabuleiro.casas[1] = { tipo: 'passaporte', vista: false };
+  com.acerta(); com.passa(VALORES.revelada);
+  assert.equal(com.e.fase, 'fim_carta'); assert.equal(com.e.prazo - com.agora, VALORES.fimCarta + 2 * VALORES.porSurpresa);
+});
+
 // ───────── fim de partida ─────────
 function fecha(m) { m.passa(VALORES.revelada); m.passa(VALORES.fimCarta); }
 test('vence quem passa da chegada no fim da carta; dois passando, quem foi mais longe', () => {

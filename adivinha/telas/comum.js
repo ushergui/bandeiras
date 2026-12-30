@@ -39,6 +39,10 @@
     return null;
   }
   function nome(v, id) { var j = acha(v, id); return j ? j.nome : 'alguém'; }
+  // com duas pessoas não há ficha: o palpite vira outra coisa (a conta é a mesma do servidor)
+  function emDupla(v) { return v.jogadores.filter(function (j) { return !j.espera; }).length < 3; }
+  function evento(v, id) { return id === 'palpite' && emDupla(v) ? { nome: 'Palpite extra!', efeito: 'Dois palpites nesta vez.', curto: 'Dois palpites nesta vez' } : EVENTOS[id]; }
+  function surpresa(v, id) { return id === 'palpite' && emDupla(v) ? { nome: 'Mais um palpite', efeito: 'Em dupla, vale andar 2 casas.' } : SURPRESAS[id]; }
 
   // armazenamento que não quebra quando o navegador não deixa
   var guarda = {
@@ -106,5 +110,5 @@
   var conta = 0;
   function pedido() { return (++conta).toString(36) + '-' + Math.floor(Math.random() * 1e12).toString(36); }
 
-  window.ADV = { EVENTOS: EVENTOS, SURPRESAS: SURPRESAS, FAIXAS: FAIXAS, DURACOES: DURACOES, REGRAS: REGRAS, esc: esc, bicho: bicho, acha: acha, nome: nome, guarda: guarda, posta: posta, liga: liga, pedido: pedido };
+  window.ADV = { evento: evento, surpresa: surpresa, EVENTOS: EVENTOS, SURPRESAS: SURPRESAS, FAIXAS: FAIXAS, DURACOES: DURACOES, REGRAS: REGRAS, esc: esc, bicho: bicho, acha: acha, nome: nome, guarda: guarda, posta: posta, liga: liga, pedido: pedido };
 })();

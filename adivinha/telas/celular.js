@@ -11,7 +11,7 @@
   function chave(k) { return 'adv_' + k + VAGA; }
 
   var codigo = '', segredo = '', eu = null, v = null, chegou = 0, ligacao = null;
-  var modo = 'entrar', erro = '', trocou = 0, ultimoHtml = {}, vezDe = '';
+  var modo = 'entrar', erro = '', trocou = 0, mesmaTela = false, ultimoHtml = {}, vezDe = '';
   var meuBicho = guarda.le(chave('bicho')) || BICHOS.lista[Math.floor(Math.random() * BICHOS.lista.length)];
   var meuNome = guarda.le(chave('nome')) || '';
 
@@ -71,14 +71,24 @@
       entrando = false;
       if (!r.segredo) { erro = ERROS[r.erro] || 'Não deu para entrar. Tente de novo.'; mostraErro(); return; }
       guarda.poe(chave('seg_' + c), r.segredo); guarda.poe(chave('ultima'), c);
+      endereco(c);
       comecaLigacao(c, r.segredo);
     });
+  }
+
+  // o endereço acompanha a sala: recarregar não volta para um código antigo
+  function endereco(c) {
+    var q = [];
+    if (c) q.push('s=' + c);
+    if (VAGA) q.push('vaga=' + VAGA);
+    try { history.replaceState({ adv: 1 }, '', location.pathname + (q.length ? '?' + q.join('&') : '')); } catch (e) {}
   }
 
   function volta(motivo) {
     if (ligacao) ligacao.para();
     ligacao = null; v = null; eu = null; modo = 'entrar';
     erro = motivo || '';
+    endereco('');
     esconde(); fechaJanela();
     $('adv-tela').innerHTML = '';
     pintaEntrar();
@@ -107,6 +117,8 @@
     v = novo; chegou = Date.now(); eu = ADV.acha(v, v.voce);
     if (!eu) return;
     if (!antes || antes.faseId !== v.faseId) { esconde(); erro = ''; avisaVez(); }
+    // o tempo acabar não troca os botões de lugar: o toque de quem lê continua valendo
+    mesmaTela = !!antes && ((antes.fase === 'contagem' && v.fase === 'tolerancia') || (antes.fase === 'ficha' && v.fase === 'ficha_tolerancia'));
     if (antes && antes.leitor !== v.leitor) esconde();
     pinta();
   }
@@ -187,7 +199,7 @@
     if (f === 'escolha') return '<div class="adv-meio">' + cab + '<p class="adv-grande">' + esc(nome(v, v.vez)) + ' está escolhendo um número</p>' + relogio() + segredoCarta() + desfazer() + '</div>';
     if (f === 'leitura') {
       var item = s.lendo, ev = item.tipo === 'evento';
-      var texto = ev ? ADV.EVENTOS[item.evento].curto : item.texto;
+      var texto = ev ? ADV.evento(v, item.evento).curto : item.texto;
       return '<div class="adv-meio">' + cab + '<p>Número ' + item.n + (ev ? ' é um <b>evento</b>' : '') + '. Leia em voz alta:</p>' +
         '<div class="adv-item bloco-creme">' + (ev ? figura('ev_' + item.evento) : '') + '<p>' + esc(texto) + '</p></div>' +
         botao('abrir', 'Abrir na TV', 'manga', 'adv-grandao') + '<p class="adv-aviso" id="adv-avisa"></p>' + segredoCarta() + '</div>';
@@ -269,7 +281,8 @@
     if (modo !== 'jogo' || !v || !eu) return;
     poe('adv-topo', v.fase === 'sala' ? '' : topo());
     // só refaz o que mudou: refazer a cada mensagem come o toque de quem está apertando
-    if (poe('adv-tela', tela())) { trocou = Date.now(); window.scrollTo(0, 0); }
+    if (poe('adv-tela', tela()) && !mesmaTela) { trocou = Date.now(); window.scrollTo(0, 0); }
+    mesmaTela = false;
     poe('adv-pe', v.podeFicha ? botao('ficha', 'Usar ficha de palpite', 'rosa', 'adv-grandao') : '');
     tique();
   }
@@ -299,12 +312,19 @@
     navigator.wakeLock.request('screen').then(function (t) { trava = t; }, function () {});
   }
 
-  function pede(tipo, mais) {
-    var corpo = { codigo: codigo, segredo: segredo, tipo: tipo, fase: v.faseId, id: ADV.pedido() }, k;
+  // "acertou" que chegou junto com o alarme: manda de novo, já na fase de tolerância
+  function repete(carta, quem, tentativas) {
+    if (!v || v.cartas !== carta || v.respondendo !== quem) return;
+    if (v.fase === 'tolerancia' || v.fase === 'ficha_tolerancia') pede('acertou', null, true);
+    else if (tentativas < 10) setTimeout(function () { repete(carta, quem, tentativas + 1); }, 150);
+  }
+  function pede(tipo, mais, repetido) {
+    var corpo = { codigo: codigo, segredo: segredo, tipo: tipo, fase: v.faseId, id: ADV.pedido() }, k, carta = v.cartas, quem = v.respondendo;
     for (k in mais) corpo[k] = mais[k];
     ADV.posta('acao', corpo, function (status, r) {
       var msg = { precisa_de_duas_pessoas: 'Precisa de pelo menos duas pessoas.', ninguem_quer_ler: 'Alguém precisa ler: desmarquem "não leio".' }[r.erro];
       if (msg) { erro = msg; pinta(); }
+      if (tipo === 'acertou' && r.erro === 'atrasado' && !repetido) repete(carta, quem, 0);
     });
   }
 

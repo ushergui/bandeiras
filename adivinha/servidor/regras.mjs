@@ -7,7 +7,7 @@ export const VALORES = {
   numeros: 20, dicas: 15,
   escolha: 10_000, contagem: 10_000, tolerancia: 2_000, ficha: 10_000,
   confirmar: 3_000, julgar: 10_000, alvo: 10_000, revelada: 8_000, fimCarta: 6_000,
-  abrir: 45_000, abrirAviso: 15_000, explica: 10000, leitorCaiu: 20_000,
+  abrir: 45_000, abrirAviso: 15_000, explica: 10000, porSurpresa: 4000, porEscolha: 1500, leitorCaiu: 20_000,
   pontosBase: 21, leitorSemAcerto: 5, avanceEvento: 3, voltarEvento: 5,
   maxFichas: 2, maxJogadores: 12, desempateCartas: 3,
   casasSemSurpresa: 8, umaOcultaACada: 5, umaVisivelACada: 15, saidaTunelACada: 8,
@@ -316,7 +316,11 @@ function ninguem(e, agora) {
   fase(e, 'revelada', agora, VALORES.revelada);
 }
 
-function fimDaCarta(e, agora) { fase(e, 'fim_carta', agora, VALORES.fimCarta); }
+// cada surpresa mostrada nesta mensagem precisa de tempo na tela antes da carta seguinte
+function fimDaCarta(e, agora) {
+  const conta = (tipos) => e.avisos.filter((a) => tipos.includes(a.tipo)).length;
+  fase(e, 'fim_carta', agora, VALORES.fimCarta + conta(['surpresa']) * VALORES.porSurpresa + conta(['alvo', 'dado']) * VALORES.porEscolha);
+}
 
 function encerra(e, vencedores, agora) {
   fase(e, 'podio', agora, null);

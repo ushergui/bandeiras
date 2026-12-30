@@ -139,7 +139,7 @@ Surpresas: `palpite`, `carona`, `mala`, `vento`, `ima`, `tunel`, `passaporte`, `
 | `alvo` | 10 s | sorteia | `pendencia.quem` | quem escolhe |
 | `dado` | 10 s | rola sozinho | `pendencia.quem` | dado |
 | `revelada` | 8 s | resolve as casas | ninguém | resposta e pontos, bichinhos andando |
-| `fim_carta` | 6 s | próxima carta ou pódio | ninguém | tabuleiro |
+| `fim_carta` | 6 s, mais 4 s por surpresa e 1,5 s por escolha resolvida | próxima carta ou pódio | ninguém | tabuleiro |
 | `pausada` | `leitor`/`volta`: 20 s; `sozinho`/`empatados`: sem prazo | descarta a carta (`leitor`) | | aviso de espera |
 | `podio` | | | TV ou pessoa | vencedores |
 

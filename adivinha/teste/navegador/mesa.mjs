@@ -20,14 +20,14 @@ export async function servidor({ baralho = BARALHO, dadosDir = mkdtempSync(join(
   return { base: `http://127.0.0.1:${porta}`, porta, dadosDir, saida: () => saida, mata: () => new Promise((ok) => { if (proc.exitCode !== null) return ok(); proc.on('exit', ok); proc.kill(); }) };
 }
 
-export async function monta(chrome, srv, nomes, { tv = [1280, 720], cel = [390, 844], antesTv } = {}) {
+export async function monta(chrome, srv, nomes, { tv = [1280, 720], cel = [390, 844], antesTv, antesCel } = {}) {
   const telao = await chrome.pagina('tv', ...tv, { antes: antesTv });
   await telao.vai(srv.base + '/adivinha/tv');
   await telao.espera(`document.querySelector('#adv-sala:not(.adv-some)')`);
   const codigo = await telao.eval(`JSON.parse(localStorage.getItem('adv_tv')).codigo`);
   const celulares = [];
   for (const [i, nome] of nomes.entries()) {
-    const c = await chrome.pagina(nome, ...cel, { movel: true });
+    const c = await chrome.pagina(nome, ...cel, { movel: true, antes: antesCel });
     await c.vai(`${srv.base}/adivinha?s=${codigo}`);
     await c.espera(`document.querySelector('#adv-form')`);
     await c.escreve('#adv-nome', nome);
