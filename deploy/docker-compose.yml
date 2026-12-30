@@ -2,7 +2,8 @@ name: bandeiras
 
 services:
   web:
-    image: node:22-alpine
+    # versão fixa: o banco usa node:sqlite, ainda experimental (sem --experimental-sqlite desde a 22.13)
+    image: node:22.24.0-alpine3.25
     container_name: bandeiras-web
     restart: unless-stopped
     mem_limit: 256m
@@ -12,6 +13,11 @@ services:
     env_file: .env          # criado à mão na VPS, fora do git (ver env.exemplo)
     volumes:
       - ..:/app:ro          # o repositório inteiro, somente leitura; sem build
+      - ./dados:/dados      # banco SQLite (precisa ser do usuário node: ver README)
+      - ./baralho:/baralho:ro   # cartas.json, fora do git
+    environment:
+      DADOS_DIR: /dados
+      ADIVINHA_BARALHO: /baralho/cartas.json
     networks: [proxy]       # sem publicar porta: só o Caddy acessa
 
 networks:

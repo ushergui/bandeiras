@@ -63,3 +63,7 @@ assets/stickers/moedas/*.png
 assets/stickers/moedas/*.jpg
 assets/stickers/elementos/*.png
 assets/stickers/elementos/*.jpg
+
+# Adivinha Ai!: banco e baralho na VPS (nunca no git)
+deploy/dados/
+deploy/baralho/
