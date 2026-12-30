@@ -103,7 +103,7 @@ if (process.argv[1]?.endsWith('simulador.mjs')) {
   for (let n = 2; n <= 12; n++) {
     const col = [];
     for (const [nome, alvo] of Object.entries(DURACOES)) {
-      const c = calibrar ? calibra(n, alvo) : CASAS[nome][n], r = varias({ n, casas: c }, quantas);
+      const c = calibrar ? Math.max(30, calibra(n, alvo)) : CASAS[nome][n], r = varias({ n, casas: c }, quantas);
       casas[nome][n] = c;
       col.push(`${c} / ${r.cartas.toFixed(1)} / ${Math.round(r.minutos)} (${Math.round(r.curta)}–${Math.round(r.longa)})`);
       if (nome === 'normal') {

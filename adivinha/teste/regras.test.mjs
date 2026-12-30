@@ -340,6 +340,10 @@ test('reinício: espera quem estava jogando; se não voltar em 20 s, segue sem a
   n.liga('p2', true); n.liga('p3', true); n.passa(VALORES.leitorCaiu); assert.equal(n.e.fase, 'fim_carta');
 });
 
+test('tabuleiros têm no mínimo 30 casas', () => {
+  for (const [nome, casas] of Object.entries(CASAS)) assert.ok(casas.every((c) => c >= 30), nome);
+});
+
 // ───────── fim de partida ─────────
 function fecha(m) { m.passa(VALORES.revelada); m.passa(VALORES.fimCarta); }
 test('vence quem passa da chegada no fim da carta; dois passando, quem foi mais longe', () => {
