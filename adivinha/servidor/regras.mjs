@@ -121,7 +121,7 @@ function ultimaCasa(e) {
   return l.length ? Math.min(...l.map((j) => j.pos)) : 0;
 }
 // quem esperava (entrou no meio, ou estava desligado) entra na casa do último,
-// e quem saiu e voltou nunca entra à frente de onde estava
+// e quem saiu e voltou (`teto`) nunca entra à frente de onde estava
 function entraQuemEspera(e) {
   const min = ultimaCasa(e);
   for (const j of lista(e)) {
@@ -130,8 +130,6 @@ function entraQuemEspera(e) {
     delete j.teto;
   }
 }
-const chaveNome = (n) => String(n || '').trim().toLowerCase();
-
 // os empatados saíram: fica com quem sobrou deles, ou com quem estiver mais longe
 function vencedoresQueFicaram(e) {
   const d = e.desempate.empatados.filter((id) => e.jogadores[id]);
@@ -343,7 +341,8 @@ function acerto(e, pid, agora) {
 function ninguem(e, agora) {
   const leitor = e.jogadores[e.leitor], d = e.desempate;
   e.juiz = null; e.desfaz = null; e.carta.lendo = null;
-  const pts = !d || d.pontua ? VALORES.leitorSemAcerto : 0;
+  // na carta final ninguém anda por ter lido: só um acerto decide
+  const pts = d ? 0 : VALORES.leitorSemAcerto;
   mexe(e, 'pontos', () => anda(leitor, pts));
   e.resultado = { acertou: null, pontos: 0, leitor: e.leitor, pontosLeitor: pts, abertos: e.carta.abertas.length };
   e.fila = d ? [] : [{ id: leitor.id, casa: leitor.pos }];
@@ -550,8 +549,9 @@ function comando(e, c, agora, sorteio, baralho) {
       if (e.ordem.length >= VALORES.maxJogadores) recusa('sala_cheia');
       const meio = e.fase !== 'sala';
       e.jogadores[c.quem] = { id: c.quem, nome: c.nome, bicho: c.bicho, pos: 0, fichas: 0, protegido: false, dobro: false, naoLe: false, conectado: false, espera: meio };
-      const antigo = meio ? e.sairam?.[chaveNome(c.nome)] : undefined;
-      if (antigo != null) e.jogadores[c.quem].teto = antigo;
+      // `antes` é o id que este aparelho tinha; quem descobre é o servidor, não o nome
+      const teto = meio && c.antes ? e.sairam?.[c.antes] : undefined;
+      if (teto != null) { e.jogadores[c.quem].teto = teto; delete e.sairam[c.antes]; }
       e.ordem.push(c.quem);
       if (e.roda) e.roda.push(c.quem);
       return;
@@ -578,11 +578,9 @@ function comando(e, c, agora, sorteio, baralho) {
       // guarda o lugar na roda para a vez e a leitura continuarem de onde estavam
       const r = roda(e), i = r.indexOf(eu.id), antes = r[(i - 1 + r.length) % r.length];
       const anterior = antes !== eu.id ? antes : null;
-      if (e.fase !== 'sala' && e.fase !== 'podio' && !eu.espera) {
-        e.sairam = e.sairam || {};
-        const k = chaveNome(eu.nome);
-        e.sairam[k] = Math.min(eu.pos, e.sairam[k] ?? eu.pos);
-      }
+      // quem sai ainda esperando guarda o limite que já trazia
+      const onde = eu.espera ? eu.teto : eu.pos;
+      if (e.fase !== 'sala' && e.fase !== 'podio' && onde != null) (e.sairam ||= {})[eu.id] = onde;
       e.ordem.splice(e.ordem.indexOf(eu.id), 1);
       if (e.roda) e.roda.splice(e.roda.indexOf(eu.id), 1);
       delete e.jogadores[eu.id];

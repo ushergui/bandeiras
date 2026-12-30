@@ -102,10 +102,10 @@
     if (!n) { erro = ERROS.nome; mostraErro(); return; }
     meuNome = n; guarda.poe(chave('nome'), n); guarda.poe(chave('bicho'), meuBicho);
     entrando = true;
-    ADV.posta('entrar', { codigo: c, nome: n, bicho: meuBicho, segredo: guarda.le(chave('seg_' + c)) || undefined }, function (status, r) {
+    ADV.posta('entrar', { codigo: c, nome: n, bicho: meuBicho, segredo: guarda.le(chave('seg_' + c)) || undefined, antigo: guarda.le(chave('ex_' + c)) || undefined }, function (status, r) {
       entrando = false;
       if (!r.segredo) { erro = ERROS[r.erro] || 'Não deu para entrar. Tente de novo.'; mostraErro(); return; }
-      guarda.poe(chave('seg_' + c), r.segredo); guarda.poe(chave('ultima'), c);
+      guarda.poe(chave('seg_' + c), r.segredo); guarda.poe(chave('ultima'), c); guarda.tira(chave('ex_' + c));
       endereco(c);
       comecaLigacao(c, r.segredo);
     });
@@ -395,6 +395,7 @@
     'sair-sim': function () {
       var c = codigo;
       ADV.posta('acao', { codigo: c, segredo: segredo, tipo: 'sair' }, function () {
+        guarda.poe(chave('ex_' + c), segredo); // para não ganhar casas saindo e voltando
         guarda.tira(chave('seg_' + c)); guarda.tira(chave('ultima'));
         codigo = ''; volta('');
       });

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { VALORES, SURPRESAS, CASAS, novoEstado, aplicar, tique, visao, montaTabuleiro, restaurar } from '../servidor/regras.mjs';
+import { criarSalas } from '../servidor/salas.mjs';
 
 const baralho = JSON.parse(readFileSync(new URL('./baralho-falso.json', import.meta.url), 'utf8'));
 const zero = () => 0;
@@ -523,9 +524,25 @@ test('sair na confirmação não apaga o acerto', () => {
 });
 test('o último sai e volta: não ganha casas com isso', () => {
   const m = mesa(); poe(m, 30, 20, 25, 2); m.ok('sair', 'p3');
-  m.cmd({ tipo: 'entrar', quem: 'p9', nome: 'P3' }); m.liga('p9', true);
+  m.cmd({ tipo: 'entrar', quem: 'p9', nome: 'Outro nome', antes: 'p3' }); m.liga('p9', true);
   m.abre(1); m.acerta(); m.passa(VALORES.revelada); m.passa(VALORES.fimCarta);
   assert.equal(m.j('p9').pos, 2);
+});
+const novaCarta = (m) => { m.abre(1); m.acerta(); m.passa(VALORES.revelada); m.passa(VALORES.fimCarta); };
+test('homônimo não herda a casa de quem saiu', () => {
+  const m = mesa(); poe(m, 30, 20, 25, 2); m.ok('sair', 'p3');
+  m.cmd({ tipo: 'entrar', quem: 'p9', nome: 'P3' }); m.liga('p9', true);
+  novaCarta(m);
+  assert.equal(m.j('p9').pos, 25); // a casa do último, como qualquer pessoa nova
+});
+test('sair duas vezes vale o lugar de agora, e sair esperando não apaga o limite', () => {
+  const m = mesa(); poe(m, 30, 20, 25, 2); m.ok('sair', 'p3');
+  m.cmd({ tipo: 'entrar', quem: 'p8', nome: 'A', antes: 'p3' }); m.liga('p8', true);
+  m.ok('sair', 'p8'); // ainda nem jogou
+  m.cmd({ tipo: 'entrar', quem: 'p9', nome: 'A', antes: 'p8' }); m.liga('p9', true);
+  novaCarta(m); assert.equal(m.j('p9').pos, 2);
+  m.j('p9').pos = 22; m.ok('sair', 'p9');
+  m.cmd({ tipo: 'entrar', quem: 'p7', nome: 'A', antes: 'p9' }); assert.equal(m.j('p7').teto, 22);
 });
 test('a pessoa da vez cai durante a leitura: o número abre e vale, depois a vez passa', () => {
   const m = mesa(); m.ok('escolher', 'p1', { numero: EV.avancar }); m.liga('p1', false);
@@ -543,6 +560,11 @@ test('desempate com todos jogando: 3 cartas sem acerto dividem a vitória', () =
     m.abre(1); m.ok('errou', m.e.leitor); m.ok('confirmar', m.e.leitor); fecha(m);
   }
   assert.equal(m.e.fase, 'podio'); assert.deepEqual(m.e.vencedores.sort(), ['p0', 'p1']);
+});
+test('carta final sem acerto não dá casas a quem leu', () => {
+  const m = empate(2); const antes = pos(m);
+  m.e.carta.abertas = Array.from({ length: 14 }, (_, k) => k + 2); m.abre(1); m.ok('errou', m.e.leitor); m.ok('confirmar', m.e.leitor);
+  assert.deepEqual(pos(m), antes); assert.equal(m.e.resultado.pontosLeitor, 0);
 });
 
 // ───────── tarefa 5: regras ─────────
@@ -600,4 +622,20 @@ test('só quem lê recebe a resposta e as aceitas', () => {
     assert.ok(!t.includes('apelido-secreto') && !t.includes(c.resposta), q);
   }
   assert.deepEqual(visao(m.e, 'p0', baralho, m.agora).secreto.aceitas, ['apelido-secreto']);
+});
+
+// ───────── quem sai e volta, pela sala ─────────
+test('a sala reconhece o aparelho que saiu pelo segredo antigo, que não vale para mais nada', () => {
+  const banco = { salvar() {}, vistas: () => [], salas: () => [], apagar() {} };
+  const salas = criarSalas({ banco, baralho, agendar: () => 0, cancelar() {} });
+  const sala = salas.acha(salas.nova('').codigo);
+  const gente = ['A', 'B', 'C'].map((nome) => salas.entrar(sala, { nome }));
+  for (const g of gente) sala.estado.jogadores[g.id].conectado = true;
+  salas.acao(sala, 'tv', { tipo: 'comecar' });
+  sala.estado.jogadores[gente[2].id].pos = 3;
+  salas.acao(sala, gente[2].id, { tipo: 'sair' });
+  assert.equal(salas.quemE(sala, gente[2].segredo), null);
+  const volta = salas.entrar(sala, { nome: 'D', antigo: gente[2].segredo });
+  assert.equal(sala.estado.jogadores[volta.id].teto, 3);
+  salas.fechar();
 });

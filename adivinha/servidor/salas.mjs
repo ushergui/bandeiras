@@ -4,7 +4,7 @@ import { VALORES, aplicar, tique, restaurar, visao, novoEstado } from './regras.
 
 export const LIMITES = {
   salas: 200, salaParada: 3 * 3600_000, sinalDeVida: 15_000, quedaGraca: 4_000,
-  telasPorSala: 3, atrasoMaximo: 64 * 1024, nome: 16,
+  telasPorSala: 3, antigos: 40, atrasoMaximo: 64 * 1024, nome: 16,
 };
 
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -26,7 +26,7 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     const vistas = e.vistas.join() === sala.vistas ? null : e.vistas;
     banco.salvar({
       codigo: sala.codigo, mexida: agora(), familia: sala.familia, vistas, resultado,
-      dados: { familia: sala.familia, tv: sala.tv, donos: sala.donos, estado: e, falta: e.prazo == null ? null : e.prazo - agora() },
+      dados: { familia: sala.familia, tv: sala.tv, donos: sala.donos, antes: sala.antes, estado: e, falta: e.prazo == null ? null : e.prazo - agora() },
     });
     if (vistas) sala.vistas = vistas.join();
   }
@@ -96,7 +96,7 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     const segredo = aleatorio();
     const estado = novoEstado();
     estado.vistas = banco.vistas(familia);
-    const sala = { codigo, familia, tv: resumo(segredo), donos: {}, estado, vistas: estado.vistas.join(), conexoes: new Set(), graca: new Map(), mexida: agora() };
+    const sala = { codigo, familia, tv: resumo(segredo), donos: {}, antes: {}, estado, vistas: estado.vistas.join(), conexoes: new Set(), graca: new Map(), mexida: agora() };
     salas.set(codigo, sala);
     grava(sala);
     return { codigo, segredo, familia };
@@ -110,7 +110,7 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     return Object.hasOwn(sala.donos, h) ? sala.donos[h] : null;
   }
 
-  function entrar(sala, { nome, bicho, segredo }) {
+  function entrar(sala, { nome, bicho, segredo, antigo }) {
     nome = limpaNome(nome); bicho = limpaBicho(bicho);
     const ja = quemE(sala, segredo);
     if (ja && ja !== 'tv') {
@@ -120,7 +120,10 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     if (!nome) return { erro: 'nome' };
     const id = 'j' + randomBytes(6).toString('base64url'), novo = aleatorio();
     sala.donos[resumo(novo)] = id;
-    const r = pede(sala, { tipo: 'entrar', quem: id, nome, bicho });
+    // o aparelho que saiu e volta mostra o segredo antigo, que não vale para mais nada
+    const h = typeof antigo === 'string' && antigo ? resumo(antigo) : '';
+    const antes = Object.hasOwn(sala.antes, h) ? sala.antes[h] : undefined;
+    const r = pede(sala, { tipo: 'entrar', quem: id, nome, bicho, antes });
     if (r.erro) { delete sala.donos[resumo(novo)]; return r; }
     return { id, segredo: novo };
   }
@@ -128,7 +131,12 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
   function acao(sala, quem, comando) {
     const r = pede(sala, { ...comando, quem });
     if (r.ok && comando.tipo === 'sair') {
-      for (const [h, id] of Object.entries(sala.donos)) if (id === quem) delete sala.donos[h];
+      for (const [h, id] of Object.entries(sala.donos)) {
+        if (id !== quem) continue;
+        delete sala.donos[h];
+        sala.antes[h] = id;
+      }
+      for (const h of Object.keys(sala.antes).slice(0, -LIMITES.antigos)) delete sala.antes[h];
       for (const c of [...sala.conexoes]) if (c.quem === quem) encerra(sala, c);
       grava(sala);
     }
@@ -168,7 +176,7 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
 
   // depois de um reinício: todos voltam para onde estavam
   for (const { codigo, mexida, dados } of banco.salas()) {
-    const sala = { codigo, familia: dados.familia, tv: dados.tv, donos: dados.donos, vistas: dados.estado.vistas.join(), conexoes: new Set(), graca: new Map(), mexida };
+    const sala = { codigo, familia: dados.familia, tv: dados.tv, donos: dados.donos, antes: dados.antes || {}, vistas: dados.estado.vistas.join(), conexoes: new Set(), graca: new Map(), mexida };
     const c = dados.estado.carta;
     if (agora() - mexida > LIMITES.salaParada || (c && !baralho.some((x) => x.id === c.id))) { banco.apagar(codigo); continue; }
     protege(sala, () => {
