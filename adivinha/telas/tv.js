@@ -369,7 +369,7 @@
   function pintaRanking() {
     var lista = v.jogadores.slice().sort(function (a, b) { return b.pos - a.pos; });
     poe('adv-ranking', lista.map(function (j) {
-      return '<div>' + cara(j) + '<span><b>' + esc(j.nome) + '</b><small>' + (j.espera ? 'entra na próxima' : j.pos >= v.tabuleiro.fim ? 'chegou' : 'casa ' + j.pos) + (j.protegido ? ' · protegido' : '') + (j.fichas ? ' <i class="adv-ficha">?</i>' + (j.fichas > 1 ? '<i class="adv-ficha">?</i>' : '') : '') + '</small></span></div>';
+      return '<div>' + cara(j) + '<span><b>' + esc(j.nome) + '</b><small>' + (j.espera ? 'entra na próxima' : j.pos >= v.tabuleiro.fim ? 'chegou' : 'casa ' + j.pos) + (j.protegido ? ' · salvo' : '') + (j.fichas ? ' <i class="adv-ficha">?</i>' + (j.fichas > 1 ? '<i class="adv-ficha">?</i>' : '') : '') + '</small></span></div>';
     }).join(''));
   }
   function placa() {
