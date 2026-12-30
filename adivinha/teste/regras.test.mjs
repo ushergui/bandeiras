@@ -183,6 +183,44 @@ test('quem lê também pega surpresa, depois de quem acertou', () => {
   assert.deepEqual(m.avisos.filter((a) => a.tipo === 'surpresa').map((a) => a.quem), ['p1', 'p0']);
   assert.equal(m.j('p0').pos, 0);
 });
+test('surpresa que move quem lê não dispara a casa para onde foi empurrado', () => {
+  // p1 para na 20 (surpresa); quem lê para na 1 e é levado para uma casa com mala, que não pode valer
+  for (const [tipo, antes, destino, resolve] of [
+    ['vento', [0, 0, 7, 7], 6], ['ima', [0, 0, 60, 80], 20], ['carona', [0, 0, 0, 0], 4, 'alvo'], ['presente', [0, 0, 0, 0], 4, 'alvo'],
+  ]) {
+    const m = mesa(); poe(m, ...antes); m.abre(1);
+    // no Ímã o destino é a própria casa do Ímã, que não pode disparar de novo
+    m.e.tabuleiro.casas[destino] = { tipo: 'mala', vista: false }; m.e.tabuleiro.casas[20] = { tipo, vista: false };
+    m.acerta(); m.passa(VALORES.revelada);
+    if (resolve) m.ok('alvo', 'p1', { alvo: 'p0' });
+    assert.equal(m.j('p0').pos, destino, tipo);
+    assert.deepEqual(m.avisos.filter((a) => a.tipo === 'surpresa').map((a) => a.surpresa), [tipo], tipo);
+    if (destino !== 20) assert.equal(m.e.tabuleiro.casas[destino].vista, false);
+  }
+});
+test('quem lê parou numa surpresa e foi movido antes: vale só a casa em que parou', () => {
+  const m = mesa(); m.abre(1);
+  m.e.tabuleiro.casas[20] = { tipo: 'presente', vista: false };
+  m.e.tabuleiro.casas[1] = { tipo: 'passaporte', vista: false }; m.e.tabuleiro.casas[4] = { tipo: 'mala', vista: false };
+  m.acerta(); m.passa(VALORES.revelada); m.ok('alvo', 'p1', { alvo: 'p0' });
+  assert.equal(m.j('p0').pos, 4); assert.equal(m.j('p0').protegido, true);
+  assert.deepEqual(m.avisos.filter((a) => a.tipo === 'surpresa').map((a) => [a.quem, a.casa]), [['p1', 20], ['p0', 1]]);
+});
+test('desempate com os empatados desconectados: espera, sem gastar cartas', () => {
+  const durante = () => empate(4);
+  const antes = () => { const m = mesa(4); poe(m, 99, 80); m.abre(1); m.acerta(); m.passa(VALORES.revelada); return m; };
+  for (const monta of [durante, antes]) {
+    const m = monta(); m.liga('p0', false); m.liga('p1', false);
+    if (m.e.fase !== 'pausada') m.passa(VALORES.fimCarta);
+    assert.equal(m.e.fase, 'pausada'); assert.equal(m.e.pausa.motivo, 'empatados'); assert.equal(m.e.prazo, null);
+    const [cartas, vistas] = [m.e.cartas, m.e.vistas.length];
+    for (let i = 0; i < 50; i++) m.passa(VALORES.fimCarta);
+    assert.deepEqual([m.e.cartas, m.e.vistas.length], [cartas, vistas]);
+    m.liga('p1', true);
+    if (m.e.fase === 'fim_carta') m.passa(VALORES.fimCarta);
+    assert.equal(m.e.fase, 'escolha'); assert.equal(m.e.vez, 'p1'); assert.equal(m.e.desempate.semAcerto, 0);
+  }
+});
 test('tabuleiro: cerca de 1 em 5 oculta, poucas visíveis, nada nas últimas 8', () => {
   for (const fim of Object.values(CASAS).flat()) {
     const t = montaTabuleiro(fim, semente(fim)), p = Object.keys(t.casas).map(Number);

@@ -1,6 +1,7 @@
-// Milhares de partidas com as próprias regras, para achar o número de casas de
-// cada duração e medir o peso do acaso.  node adivinha/teste/simulador.mjs
-import { VALORES, FAIXAS, novoEstado, aplicar, tique, montaTabuleiro } from '../servidor/regras.mjs';
+// Milhares de partidas com as próprias regras.
+//   node adivinha/teste/simulador.mjs [partidas]            mede as casas gravadas em regras.mjs
+//   node adivinha/teste/simulador.mjs [partidas] calibrar   procura as casas de cada duração
+import { VALORES, CASAS, FAIXAS, novoEstado, aplicar, tique, montaTabuleiro } from '../servidor/regras.mjs';
 
 // ───────── suposições (estimativas, em segundos) ─────────
 export const TEMPO = {
@@ -94,7 +95,7 @@ function calibra(n, minutos) {
 }
 
 if (process.argv[1]?.endsWith('simulador.mjs')) {
-  const quantas = Number(process.argv[2]) || 600;
+  const quantas = Number(process.argv[2]) || 600, calibrar = process.argv[3] === 'calibrar';
   const pct = (x) => Math.round(x * 100) + '%';
   console.log('Suposições:', JSON.stringify(TEMPO), '\nchance por palpite = 2% x dicas abertas x habilidade (de', HABILIDADES[1], 'a', HABILIDADES[0] + ')\n');
   console.log('| Pessoas | Rápida (casas / cartas / min) | Normal | Longa |\n|---|---|---|---|');
@@ -102,7 +103,7 @@ if (process.argv[1]?.endsWith('simulador.mjs')) {
   for (let n = 2; n <= 12; n++) {
     const col = [];
     for (const [nome, alvo] of Object.entries(DURACOES)) {
-      const c = calibra(n, alvo), r = varias({ n, casas: c }, quantas);
+      const c = calibrar ? calibra(n, alvo) : CASAS[nome][n], r = varias({ n, casas: c }, quantas);
       casas[nome][n] = c;
       col.push(`${c} / ${r.cartas.toFixed(1)} / ${Math.round(r.minutos)} (${Math.round(r.curta)}–${Math.round(r.longa)})`);
       if (nome === 'normal') {
@@ -115,5 +116,5 @@ if (process.argv[1]?.endsWith('simulador.mjs')) {
   console.log('\nPeso do acaso (partida normal). "Sem" = sem eventos nem casas de surpresa.\n');
   console.log('| Pessoas | Sorte pura | Melhor vence, sem | Melhor vence, com | Pior vence, sem | Pior vence, com |\n|---|---|---|---|---|---|');
   console.log(linhasAcaso.join('\n'));
-  for (const k of Object.keys(casas)) { casas[k][0] = casas[k][1] = casas[k][2]; console.log(`  ${k}: [${casas[k].join(', ')}],`); }
+  if (calibrar) for (const k of Object.keys(casas)) { casas[k][0] = casas[k][1] = casas[k][2]; console.log(`  ${k}: [${casas[k].join(', ')}],`); }
 }

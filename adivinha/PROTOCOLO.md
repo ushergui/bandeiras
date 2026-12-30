@@ -58,7 +58,7 @@ Recebe `{ok:true}` ou `{erro}`. A resposta **nunca** traz estado nem segredo.
 | `config` | TV ou pessoa | `sala` | `duracao?` (`rapida`, `normal`, `longa`), `faixas?` (`ate7`, `8a10`, `11a15`, `16mais`) | ajusta a partida |
 | `comecar` | TV ou pessoa | `sala` | | precisa de 2 pessoas e de alguém que leia |
 | `sala_de_novo` | TV ou pessoa | `podio` | | volta à sala com as mesmas pessoas |
-| `escolher` | pessoa da vez | `escolha` | `numero` (1 a 20), `fase` | escolhe o número |
+| `escolher` | pessoa da vez | `escolha` | `numero` (1 a `carta.total`), `fase` | escolhe o número |
 | `abrir` | quem lê | `leitura` | `fase` | mostra na TV e começa a contagem |
 | `acertou` | quem lê | `contagem`, `tolerancia`, `ficha`, `ficha_tolerancia`, `julgar` | `fase` | vai para `confirmando` |
 | `errou` | quem lê | as mesmas | `fase` | perde o palpite (ou só a ficha) |
@@ -93,7 +93,7 @@ Erros: `atrasado`, `fase`, `nao_e_voce`, `numero`, `alvo`, `ficha`, `nada_para_d
 | `confirma` | `{quem, veredito}` (`acertou` ou `ninguem`) |
 | `resposta`, `resultado` | **só depois** de confirmado: `resultado = {acertou, pontos, leitor, pontosLeitor, abertos}` |
 | `descartada` | a carta foi descartada sem mostrar a resposta |
-| `pausa` | `sozinho`, `leitor` ou `volta` |
+| `pausa` | `sozinho`, `leitor`, `volta` ou `empatados` |
 | `desempate` | `{empatados[], pontua}` |
 | `vencedores[]`, `cartas` | no pódio; quantas cartas já foram |
 | `podeFicha` | só para pessoas: mostrar o botão da ficha |
@@ -133,11 +133,24 @@ Surpresas: `palpite`, `carona`, `mala`, `vento`, `ima`, `tunel`, `passaporte`, `
 | `dado` | 10 s | rola sozinho | `pendencia.quem` | dado |
 | `revelada` | 8 s | resolve as casas | ninguém | resposta e pontos, bichinhos andando |
 | `fim_carta` | 6 s | próxima carta ou pódio | ninguém | tabuleiro |
-| `pausada` | `leitor`/`volta`: 20 s; `sozinho`: sem prazo | descarta a carta (`leitor`) | | aviso de espera |
+| `pausada` | `leitor`/`volta`: 20 s; `sozinho`/`empatados`: sem prazo | descarta a carta (`leitor`) | | aviso de espera |
 | `podio` | | | TV ou pessoa | vencedores |
 
 Os tempos e valores ficam em `VALORES`, no começo de `servidor/regras.mjs`; as casas por duração e
 número de pessoas, em `CASAS`.
+
+## Carta de desempate
+
+Quando duas ou mais pessoas passam da chegada empatadas na maior casa, `v.desempate` aparece.
+
+- A carta tem **só as 15 dicas** (`carta.total = 15`): sem eventos, fichas, casas de surpresa nem dica em dobro.
+- **Há alguém de fora do empate ligado** (`pontua: false`): essa pessoa lê, ninguém ganha pontos, só os
+  empatados palpitam e o primeiro que acertar vence. Sem acerto, vem outra carta; depois de 3 cartas
+  sem acerto, a vitória é dividida.
+- **Todos estão empatados**, inclusive com 2 pessoas (`pontua: true`): um sorteado lê e valem os pontos
+  normais (21 - n e n). Sem acerto, quem leu ganha 5 e vence.
+- Carta descartada (quem lê caiu) não conta para as 3.
+- Nenhum empatado ligado: `pausada` com `pausa: 'empatados'`, sem gastar cartas, até um voltar.
 
 ## Comportamentos que a tela precisa saber
 
