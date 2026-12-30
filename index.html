@@ -7,7 +7,7 @@
     <title>Detetive Global — Desafio das Nações</title>
 
     <link rel="manifest" href="manifest.webmanifest">
-    <meta name="theme-color" content="#0f1b2d">
+    <meta name="theme-color" content="#0f7782">
     <meta name="color-scheme" content="dark">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,7 +21,8 @@
     <link rel="stylesheet" href="css/app-shell.css?v=20260912a">
     <link rel="stylesheet" href="css/screens.css?v=20261229a">
     <link rel="stylesheet" href="css/papel.css?v=20261229i">
-    <link rel="stylesheet" href="css/kp-base.css?v=20261230a">
+    <link rel="stylesheet" href="css/kp-base.css?v=20261230b">
+    <link rel="stylesheet" href="css/kp-telas.css?v=20261230b">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="countries.js?v=20261228b"></script>
@@ -32,21 +33,22 @@
     <script src="js/sfx.js?v=20261228n"></script>
     <script src="js/bichos.js?v=20261229a"></script>
     <script src="js/arte.js?v=20261229i"></script>
-    <script src="js/kp.js?v=20261230a"></script>
+    <script src="js/kp.js?v=20261230b"></script>
     <script src="js/pinta.js?v=20261229i"></script>
     <script src="js/nomes.js?v=20261229i"></script>
     <script src="js/config.js?v=20260909d"></script>
     <script src="js/vendor/supabase.min.js?v=20260909d"></script>
 </head>
 
-<body>
+<body data-kp-fundo="jogar">
     <div id="papel-fundo" aria-hidden="true"><div class="morro"></div><div class="morro m2"></div></div>
 
     <div class="main-container" id="main-container">
 
                 <div data-kp-area="jogar" id="profile-menu" class="screen auth-screen">
             <div class="auth-hero">
-                <img class="auth-logo-img" src="assets/img/logo.png" alt="Detetive Global" width="150" height="150">
+                <img class="auth-logo-img" src="assets/img/mascote.png" alt="" width="150" height="150">
+                <h1 class="kp-marca" data-kp-letras>Detetive Global</h1>
                 <p class="profile-subtitle">Aprenda as bandeiras do mundo brincando</p>
             </div>
 
@@ -86,7 +88,7 @@
 
         <div data-kp-area="jogar" id="set-password" class="screen auth-screen hidden">
             <div class="auth-hero">
-                <img class="auth-logo-img" src="assets/img/logo.png" alt="Detetive Global" width="120" height="120">
+                <img class="auth-logo-img" src="assets/img/mascote.png" alt="" width="120" height="120">
                 <p class="profile-subtitle">Bem-vindo! Crie a <b>sua</b> senha</p>
             </div>
             <div class="auth-card">
@@ -1073,7 +1075,7 @@
     </div>
 
     <script src="js/vendor/gsap.min.js?v=20260911a"></script>
-    <script src="script.js?v=20261230a"></script>
+    <script src="script.js?v=20261230b"></script>
     <script src="js/data-online.js?v=20261229i"></script>
 </body>
 

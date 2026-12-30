@@ -1,0 +1,51 @@
+/* Visual de papel: fundo e telas (login, menu, barra de baixo). Carrega depois de kp-base.css. */
+
+/* ───────── fundo colorido: script.js põe data-kp-fundo no body nas telas já redesenhadas ───────── */
+body[data-kp-fundo] { --papel: #0f7782; --kp-raio: #0c6a75; --text-white: var(--kp-creme); --text-muted: #e3f1ec; background: var(--papel); }
+body[data-kp-fundo] #papel-fundo { display: block; position: fixed; inset: 0; overflow: hidden; pointer-events: none;
+  background: url(/assets/papel/grao.png), repeating-conic-gradient(from 4deg at 50% 24%, var(--kp-raio) 0 9deg, transparent 9deg 20deg), var(--papel); }
+body[data-kp-fundo] #papel-fundo .morro { display: none; }
+body[data-kp-fundo] .main-container { position: relative; background: none; border-color: transparent; box-shadow: none; }
+
+/* ───────── login ───────── */
+.auth-logo-img { filter: none; }
+.kp-marca { font-size: clamp(1.32rem, 6.6vw, 2rem) !important; line-height: 1.2; margin: 0 !important; white-space: nowrap; }
+.auth-hero .profile-subtitle { font-family: var(--kp-fonte); font-weight: 700; color: var(--kp-creme); }
+
+/* ───────── menu ───────── */
+.hub-avatar { background: var(--kp-creme); border-radius: 50%; box-shadow: 0 3px 0 rgba(0,0,0,.28); }
+.hub-hello { font-family: var(--kp-fonte); font-weight: 600; }
+.hub-hello b { font-family: var(--kp-titulo); font-weight: 400; font-size: 1.3rem; }
+#main-menu .hub-title { font-size: 1.05rem; letter-spacing: .03em; color: var(--kp-creme); text-transform: none; }
+.hub-stat:nth-child(2) .hs-value { color: #a34700; }
+.hub-stat:nth-child(3) .hs-value { color: #b3245a; }
+.hub-stat .hs-value { color: var(--kp-azul); }
+.hub-modes .mode-button:nth-child(odd) { rotate: -.5deg; }
+.hub-modes .mode-button:nth-child(even) { rotate: .5deg; }
+@media (min-width: 768px) {
+  .hub-logo-wide { height: 104px; padding: 0; margin: -6px auto 0; background: none; border-radius: 0; box-shadow: none; filter: none; }
+}
+
+/* ───────── barra de baixo ───────── */
+.app-nav { background: var(--kp-creme); border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.nav-item { font-family: var(--kp-fonte); color: var(--kp-tinta2); line-height: 1.2; }
+.nav-item.active { color: var(--kp-tinta); background: var(--kp-botao-manga) 0 0 / 100% 100% no-repeat; }
+.nav-ic { opacity: 1; }
+.app-nav :focus-visible { outline-color: var(--kp-tinta); outline-offset: -3px; }
+@media (max-width: 767.98px) {
+  /* beirada rasgada em cima */
+  .app-nav::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 7px; margin-bottom: -1px; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 8' preserveAspectRatio='none'%3E%3Cpath d='M0 8V4L22 2 47 5 71 1 98 4 126 2 149 6 178 3 203 5 231 1 256 4 284 2 311 6 337 3 362 5 385 2 400 4V8Z' fill='%23fff8e7'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+}
+@media (min-width: 768px) {
+  .app-nav { border-radius: 6px; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+  .nav-item { border-radius: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .auth-logo-img { animation: none; } }
+
+/* detalhes do login e do preparo */
+.auth-avatar-row .avatar-preview-bubble { background: #fff; border: 2px solid var(--kp-tinta); box-shadow: none; }
+.avatar-pick-btn, .avatar-pick-btn:hover { background: var(--kp-ceu); }
+#auth-form input[type="text"], #auth-form input[type="password"], .auth-card input[type="password"] { border: 1.5px solid var(--kp-tinta); font: 600 1rem Nunito, sans-serif; }
+#auth-form input:focus, .auth-card input:focus { border-color: var(--kp-azul); box-shadow: 0 0 0 3px rgba(43,89,195,.28); outline: none; }
+#game-setup .btn-primary:disabled { opacity: 1; background-image: var(--kp-botao-creme); color: #6d6780; filter: brightness(.86); }

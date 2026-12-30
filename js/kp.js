@@ -88,6 +88,7 @@
   window.DG_KP = { ic: ic, titulo: titulo };
 
   document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-kp-letras]').forEach(function (el) { el.innerHTML = ARTE.letras(el.textContent, 'petroleo', true); });
     titulo(document.querySelector('#level-up-modal h2'), 'Level up!', 'foguete');
     titulo(document.querySelector('#achievement-modal h2'), 'Conquista!', 'medalha1');
     titulo(document.querySelector('#constructive-feedback-modal h2'), 'Quase lá!');

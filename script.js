@@ -386,6 +386,8 @@ document.addEventListener('DOMContentLoaded', () => {
         partyLeaderboardHost: document.getElementById('party-leaderboard-host')
     };
 
+    const KP_FUNDO = ['profile', 'setpw', 'main', 'setup', 'admin'];
+
     const modals = {
         levelUp: document.getElementById('level-up-modal'),
         ranking: document.getElementById('ranking-modal'),
@@ -1712,6 +1714,9 @@ document.addEventListener('DOMContentLoaded', () => {
         document.documentElement.classList.toggle('na-sala', key === 'kpCtrl'); // puxar a tela não recarrega
         if (key !== 'kpJoin' && key !== 'kpCtrl') delete document.body.dataset.papel;
         else if (!document.body.dataset.papel) kpTema('petroleo');
+        // fundo de papel colorido só nas telas já redesenhadas
+        if (KP_FUNDO.includes(key)) document.body.dataset.kpFundo = screens[key].dataset.kpArea || 'jogar';
+        else delete document.body.dataset.kpFundo;
         if (!showScreen._navlock && key !== prev) {
             try { history.pushState({ screen: key }, ''); } catch (e) {}
         }
