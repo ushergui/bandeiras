@@ -115,36 +115,23 @@ function semente(n) {
   return () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-// faz uma jogada conforme o que a TV mostra; o que não é jogada é deixar o tempo passar
-export function jogador(mesa, srv, semeia = 1, { guardaFicha = false } = {}) {
+export const certa = (v) => cartas.find((c) => v.carta.dicas.some((d) => c.dicas.some((x) => x.t === d))).resposta;
+
+// responde por todos conforme o que a TV mostra; o que não é resposta é deixar o tempo passar
+export function jogador(mesa, srv, semeia = 1, { sabe = 0.09 } = {}) {
   const s = semente(semeia);
   return async function jogada() {
-    const v = mesa.tv.v, leitor = mesa.de(v.leitor);
-    const passa = async (ms) => { srv.tempo.avanca(ms ?? (v.restante ?? 1000) + 1); await assentar(); };
+    const v = mesa.tv.v;
+    const passa = async (ms) => { srv.tempo.avanca(ms ?? (v.restante ?? 1000) + 1300); await assentar(); };
     srv.tempo.avanca(150);
     if (v.fase === 'explica') return mesa.tv.faz('pular');
-    if (v.fase === 'escolha') {
-      const c = mesa.de(v.vez), fechados = Array.from({ length: v.carta.total }, (_, i) => i + 1).filter((n) => !v.carta.abertas.some((a) => a.n === n));
-      if (s() < 0.05) return passa();
-      return c.faz('escolher', { numero: fechados[Math.floor(s() * fechados.length)] });
-    }
-    if (v.fase === 'leitura') return s() < 0.05 ? passa() : leitor.faz('abrir');
-    if (v.fase === 'contagem') {
-      const comFicha = !guardaFicha && mesa.gente.find((c) => c.v.podeFicha);
-      if (comFicha && s() < 0.3) return comFicha.faz('ficha');
-    }
-    if (['contagem', 'ficha', 'julgar', 'tolerancia', 'ficha_tolerancia'].includes(v.fase)) {
-      const r = s();
-      if (r < 0.14 + v.carta.abertas.length * 0.02) return leitor.faz('acertou');
-      if (r < 0.75) return leitor.faz('errou');
-      return passa();
-    }
-    if (v.fase === 'confirmando') {
-      if (s() < 0.1) return leitor.faz('desfazer');
-      return s() < 0.5 ? leitor.faz('confirmar') : passa();
+    if (v.fase === 'dica') {
+      const c = mesa.de(v.faltam[Math.floor(s() * v.faltam.length)]), r = s();
+      if (r < 0.03) return passa();
+      if (r < sabe) return c.faz('palpite', { texto: certa(v).toLowerCase() });
+      return r < 0.5 ? c.faz('palpite', { texto: 'ERRADO-' + c.nome }) : c.faz('passar');
     }
     if (v.fase === 'alvo') return s() < 0.1 ? passa() : mesa.de(v.pendencia.quem).faz('alvo', { alvo: v.pendencia.opcoes[Math.floor(s() * v.pendencia.opcoes.length)] });
-    if (v.fase === 'dado') return mesa.de(v.pendencia.quem).faz('rolar');
     return passa();
   };
 }
@@ -158,25 +145,17 @@ export async function ate(jogada, mesa, serve, maximo = 6000) {
 
 // prova do segredo sobre tudo o que um aparelho recebeu
 export function confere(mesa, assert) {
-  // cada dica que ficou pública passou antes pela leitura de quem lê
-  const lidas = new Set();
-  for (const c of mesa.gente) for (const m of c.mensagens) if (m.v.secreto?.lendo?.tipo === 'dica') lidas.add(m.v.secreto.lendo.texto.slice(0, 10));
   for (const c of mesa.todos) {
     for (const m of c.mensagens) {
-      const v = m.v, souLeitor = v.voce !== 'tv' && v.voce === v.leitor;
-      const texto = JSON.stringify(m);
-      if (souLeitor) continue;
-      assert.equal(v.secreto, undefined, `${c.nome} recebeu o segredo sem ser quem lê`);
+      const v = m.v, texto = JSON.stringify(m).toUpperCase();
       assert.ok(!texto.includes('ACEITA-SECRETA'), `${c.nome} recebeu as respostas aceitas`);
-      if (texto.includes('RESPOSTA-SECRETA')) assert.ok(v.resultado && v.resposta, `${c.nome} recebeu a resposta antes da hora (fase ${v.fase})`);
-      const abertas = (v.carta?.abertas || []).filter((a) => a.tipo === 'dica').map((a) => a.texto.slice(0, 10));
-      for (const marca of texto.match(/DICA-\d\d-\d\d/g) || []) {
-        assert.ok(abertas.includes(marca), `${c.nome} recebeu dica fechada ${marca}`);
-        assert.ok(lidas.has(marca), `${marca} ficou pública sem passar por quem lê`);
-      }
+      // a única exceção é o próprio palpite, no aparelho de quem escreveu
+      const semMeu = JSON.stringify({ ...m, v: { ...v, meu: null } }).toUpperCase();
+      if (semMeu.includes('RESPOSTA-SECRETA')) assert.ok(['revelada', 'alvo', 'fim_carta', 'pausada'].includes(v.fase) && v.resposta, `${c.nome} recebeu a resposta antes da hora (fase ${v.fase})`);
+      if (v.fase === 'dica') assert.ok(!semMeu.includes('ERRADO-'), `${c.nome} viu palpite alheio antes da hora`);
+      const abertas = (v.carta?.dicas || []).map((t) => t.slice(0, 10));
+      assert.equal(abertas.length, v.carta ? v.carta.k : 0);
+      for (const marca of texto.match(/DICA-\d\d-\d\d/g) || []) assert.ok(abertas.includes(marca), `${c.nome} recebeu dica fechada ${marca}`);
     }
-    // o texto cru não traz nada além do que as mensagens trazem
-    const marcasNasMensagens = new Set(c.mensagens.flatMap((m) => JSON.stringify(m).match(/(DICA-\d\d-\d\d|RESPOSTA-SECRETA-\d\d)/g) || []));
-    for (const marca of c.bruto.match(/(DICA-\d\d-\d\d|RESPOSTA-SECRETA-\d\d)/g) || []) assert.ok(marcasNasMensagens.has(marca));
   }
 }

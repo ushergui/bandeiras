@@ -15,8 +15,8 @@ export const PEDIDOS = {
 };
 // o que cada pedido pode trazer; quem pede sai sempre do segredo, nunca do corpo
 const ACOES = {
-  perfil: ['nome', 'bicho'], nao_leio: ['valor'], sair: [], config: ['duracao', 'faixas'], comecar: [], sala_de_novo: [],
-  pular: [], escolher: ['numero'], abrir: [], acertou: [], errou: [], confirmar: [], desfazer: [], alvo: ['alvo'], rolar: [], ficha: [],
+  perfil: ['nome', 'bicho'], sair: [], config: ['duracao', 'faixas'], comecar: [], sala_de_novo: [],
+  pular: [], palpite: ['texto'], passar: [], alvo: ['alvo'],
 };
 const DA_TV = ['config', 'comecar', 'sala_de_novo', 'pular'];
 
@@ -34,7 +34,7 @@ export function lerBaralho(caminho) {
   const ids = new Set();
   const ok = Array.isArray(cartas) && cartas.length > 0 && cartas.every((c) => {
     const certa = c && typeof c.id === 'string' && !ids.has(c.id) && FAIXAS.includes(c.faixa) && typeof c.tipo === 'string' &&
-      typeof c.resposta === 'string' && Array.isArray(c.dicas) && c.dicas.length === VALORES.dicas && c.dicas.every((d) => d && typeof d.t === 'string');
+      typeof c.resposta === 'string' && Array.isArray(c.dicas) && c.dicas.length >= VALORES.dicas && c.dicas.every((d) => d && typeof d.t === 'string');
     ids.add(c?.id);
     return certa;
   });

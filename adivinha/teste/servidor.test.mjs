@@ -69,19 +69,18 @@ test('processo morto no meio da carta volta com a mesma partida', async () => {
     }
     await tv.faz('comecar');
     await tv.faz('pular');
-    const de = (id) => gente.find((c) => c.id === id);
-    await de(tv.v.vez).faz('escolher', { numero: 3 });
-    await de(tv.v.leitor).faz('abrir');
-    const antes = tv.v, resposta = de(antes.leitor).v.secreto.resposta;
+    for (let i = 0; tv.v.fase !== 'dica' && i < 60; i++) await dorme(200); // a roleta gira em tempo de verdade
+    await gente[0].faz('palpite', { texto: 'meu chute' });
+    const antes = tv.v;
+    assert.equal(antes.fase, 'dica');
 
     await mata(proc);
     proc = await liga(env, p);
     for (const c of [tv, ...gente]) { c.desliga(); await c.liga(base, s.codigo); }
     await assentar();
-    assert.equal(tv.v.leitor, antes.leitor); assert.equal(tv.v.vez, antes.vez);
-    assert.deepEqual(tv.v.carta, antes.carta);
-    assert.equal(de(antes.leitor).v.secreto.resposta, resposta);
-    for (const c of [tv, ...gente.filter((c) => c.id !== antes.leitor)]) assert.ok(c.mensagens.every((m) => !m.v.secreto && !m.v.resposta));
+    assert.deepEqual(tv.v.carta, antes.carta); assert.deepEqual(tv.v.faltam, antes.faltam);
+    assert.equal(gente[0].v.meu.texto, 'meu chute');
+    for (const c of [tv, ...gente]) assert.ok(c.mensagens.every((m) => !m.v.resposta));
     assert.ok(!proc.saida.includes(s.segredo) && !proc.saida.includes('RESPOSTA'), 'log sem segredo');
     for (const c of [tv, ...gente]) c.desliga();
   } finally { await mata(proc); }
