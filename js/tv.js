@@ -544,7 +544,7 @@
     var esta = atual = perguntas[rodada - 1], E = esp();
     carrega(atual.img, function (img) {
       if (fase !== 'preparando' || atual !== esta) return; // a sala fechou enquanto carregava
-      respostas = {}; fase = 'pergunta'; clearInterval(pecas);
+      respostas = {}; fase = 'pergunta'; clearInterval(pecas); solta();
       $('rodada').textContent = 'Rodada ' + rodada + ' de ' + perguntas.length;
       $('pergunta').textContent = atual.texto;
       $('pergunta').className = 'faixa-creme fita' + (atual.img || atual.quadro || E.mostra ? '' : ' sozinha'); // só texto: ocupa a tela
@@ -567,6 +567,7 @@
       if (E.turno) E.turno(true); // forca: o tempo é de cada vez
       else conta(atual.secs * 1000, function () { depois(revela, atual.especial ? 900 : FOLGA_MS); }); // toque ou pintura ainda a caminho
       pintaRespostas();
+      encaixaJa();
     });
     adianta(perguntas[rodada]);
   }
@@ -579,6 +580,51 @@
   }
   // Chrome antigo não refaz a largura do selo quando a altura muda
   function remede() { var f = $('figura'); f.style.display = 'none'; f.offsetHeight; f.style.display = ''; f.offsetHeight; }
+  // Se algo passa da tela (ou fica embaixo das fichas), abre espaço: primeiro as folgas,
+  // depois a figura, só por último as letras. O que já cabe não muda.
+  function solta() {
+    ['pergunta', 'figura', 'certa'].forEach(function (id) { var s = $(id).style; s.height = s.marginTop = ''; });
+    $('pergunta').style.fontSize = '';
+    $('quem').className = $('quem').className.replace(/ ?aperto/, '');
+  }
+  function sobra() { // quantos px faltam
+    var q = $('quem'), c = $('certa'), f = $('figura'), H = window.innerHeight, folga = H / 100;
+    var preso = getComputedStyle(q).position === 'absolute', base = f.offsetTop + f.offsetHeight, x = c.lastChild;
+    if (!preso && q.children.length) return q.offsetTop + q.offsetHeight + folga - H;
+    if (x && x.offsetHeight && getComputedStyle(c).position !== 'absolute') base = Math.max(base, c.style.height ? c.offsetTop + c.offsetHeight : x.offsetTop + x.offsetHeight);
+    return q.children.length ? base + folga - q.offsetTop : base - H;
+  }
+  function encolheFigura(minimo) {
+    var f = $('figura'), bomba = f.querySelector('.bomba'), mesa = f.querySelector('.mesa'), i, alt;
+    if (f.querySelector('.forca')) return; // os balões têm tamanho fixo
+    for (i = 0; i < 3 && sobra() > 0; i++) {
+      alt = Math.max(window.innerHeight * minimo, f.offsetHeight - sobra());
+      if (alt >= f.offsetHeight) return;
+      f.style.height = alt + 'px';
+      // bomba e cartas da memória não acompanham a altura sozinhas
+      if (bomba) bomba.style.width = bomba.style.height = alt + 'px';
+      if (mesa) mesa.style.transform = mesa.style.webkitTransform = 'scale(' + Math.min($('t-jogo').className.indexOf('r-') < 0 ? 1 : 0.68, alt / mesa.offsetHeight) + ')';
+      remede();
+    }
+  }
+  function encaixa() {
+    var c = $('certa');
+    solta();
+    if (sobra() <= window.innerHeight / 50) return; // margem vazia não conta
+    c.style.height = 'auto';
+    c.style.marginTop = $('figura').querySelector('.visto') ? '1.4vh' : '.6vh'; // o selo de certo/errado passa um pouco da bandeira
+    encolheFigura(0.22);
+    if (sobra() > 0) $('quem').className += ' aperto';
+    encolheFigura(0.22);
+    if (sobra() > 0) $('pergunta').style.fontSize = '1.9rem';
+    encolheFigura(0.14);
+  }
+  // as pinturas das fichas só têm altura depois de carregar: confere de novo em seguida
+  function encaixaJa() {
+    var q = atual, f = fase;
+    encaixa();
+    [250, 1200].forEach(function (ms) { setTimeout(function () { if (atual === q && fase === f) encaixa(); }, ms); });
+  }
   // embaixo da pergunta: cada um acende quando responde
   function pintaRespostas() {
     var l = presentes(), q = $('quem'), i, k;
@@ -648,6 +694,7 @@
     }).join('');
     if (atual.jogo === 'Bomba' || atual.jogo === 'Memoria') { /* a última fala ainda está tocando */ }
     else if (atual.modo === 'ContinentePorPais' || atual.titulo) para('voz'); else fala('nomes_paises', c.nome);
+    encaixaJa();
     depois(placar, atual.tudo ? 5500 : E.revelaMs || REVELA_MS);
   }
 
@@ -667,7 +714,7 @@
   }
   // Tudo ou nada: antes da última pergunta cada um aposta em segredo
   function aposta() {
-    fase = 'aposta'; apostas = {};
+    fase = 'aposta'; apostas = {}; solta();
     $('rodada').textContent = 'Última rodada'; tema('tinta');
     $('pergunta').className = 'faixa-creme fita'; $('pergunta').textContent = 'Quanto vocês apostam?';
     $('figura').className = ''; $('figura').innerHTML = A.fig('cofre'); $('quem').innerHTML = '';
@@ -840,6 +887,7 @@
       $('certa').innerHTML = '<div class="casas" style="font-size:' + Math.min(7, 82 / casas.length).toFixed(2) + 'vh">' + casas.map(function (c, i) {
         return c === ' ' ? '<s></s>' : '<b class="' + (c === '_' ? '' : 'tem' + (l && f.letras.charAt(i) === l ? ' nova' : '')) + '">' + (c === '_' ? '' : esc(c)) + '</b>';
       }).join('') + '</div><div class="erradas">' + f.usadas.filter(function (c) { return f.letras.indexOf(c) < 0; }).join(' ') + '</div>';
+      if (fase === 'pergunta') encaixa();
     },
     turno: function () {
       var q = atual, eu = this;
@@ -978,6 +1026,7 @@
   function aoVivo(texto) {
     $('certa').innerHTML = presentes().map(function (p) { return '<span class="ficha' + (respostas[p.pid] ? ' ok' : '') + '">' + cara(p) + ' ' + esc(p.name) + ' <b>' + texto(p) + '</b></span>'; }).join('');
     $('certa').className = presentes().length > 6 ? 'aperto' : '';
+    if (fase === 'pergunta') encaixa();
   }
   // Leilão de pistas: as cinco pistas ficam no celular; quem pede menos ganha mais
   var VALE = [150, 120, 90, 60, 30];
@@ -1257,7 +1306,7 @@
 
   // ───────── sabotagem ─────────
   function sabotagem() {
-    fase = 'sabotagem'; jogadas = {};
+    fase = 'sabotagem'; jogadas = {}; solta();
     envia('sabotage-open', { players: presentes().map(resumo) });
     $('rodada').textContent = 'Antes da rodada ' + rodada; $('respostas').textContent = '';
     tema('tinta');

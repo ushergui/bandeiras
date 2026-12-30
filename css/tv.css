@@ -124,6 +124,9 @@ button[disabled] { opacity: .55; }
 #quem.muitos .ficha { font-size: 1.05rem; margin: .12rem; padding: .25rem .9rem .3rem .6rem; }
 
 #quem.meio { position: absolute; left: 0; width: 100%; bottom: 2vh; } #quem.meio .ficha { font-size: 1.3rem; margin: .2rem; padding: .35rem 1rem .4rem .6rem; }
+/* não coube (encaixa, em tv.js): fichas um pouco menores */
+#quem.aperto:not(.muitos) .ficha { font-size: 1.2rem; margin: .15rem; padding: .25rem .9rem .3rem .6rem; }
+#quem.aperto .obra img { width: 5.2rem; } #quem.aperto .obra { margin-bottom: .1rem; }
 
 /* corrida (placar entre as rodadas): só transform se move, para não pesar na TV */
 #placar-titulo { font-size: 3.3rem; line-height: 1; }
@@ -259,11 +262,11 @@ button[disabled] { opacity: .55; }
 .r-Bomba #figura { height: 34vh; margin-top: 0; } .r-Bomba .bomba { width: 34vh; height: 34vh; }
 .r-Bomba.cheio #figura { height: 26vh; } .r-Bomba.cheio .bomba { width: 26vh; height: 26vh; } .r-Bomba.cheio #certa { height: 10vh; margin-top: 1vh; font-size: 2.6rem; }
 /* ache a intrusa / certa ou falsificada */
-.quatro { height: 44vh; white-space: nowrap; } .quatro .selo { height: 25vh; margin: 7vh .7rem 0; padding: 1rem; } .quatro .selo img { max-width: 19vw; }
-.dupla .falso { margin-right: 4vw; } .visto { position: absolute; right: -4vh; bottom: -3vh; width: 11vh; height: 11vh; } .dupla .selo img { max-width: 34vw; } #figura .dupla { height: 100%; }
+.quatro { height: 44vh; white-space: nowrap; } .quatro .selo { height: 25vh; margin: 7vh .4rem 0; padding: 1rem; } .quatro .selo img { max-width: 18vw; }
+.dupla .falso { margin-right: 4vw; } .visto { position: absolute; right: -4vh; bottom: -1vh; width: 11vh; height: 11vh; } .dupla .selo img { max-width: 34vw; } #figura .dupla { height: 100%; }
 /* memória */
 .j-Memoria #figura { height: 68vh; margin-top: 1vh; } .j-Memoria #certa { display: none; }
-.mesa { width: 116vh; margin: 0 auto; }
+.mesa { width: 116vh; margin: 0 auto; overflow: hidden; } /* segura as cartas (float): sem isso elas empurram as fichas */
 .cm { position: relative; float: left; width: 27vh; height: 20.6vh; margin: 1vh; }
 .cm .costas, .cm .face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; text-align: center; -webkit-transition: -webkit-transform .18s ease-in, opacity .18s; transition: transform .18s ease-in, opacity .18s; box-shadow: 0 .3rem 0 rgba(0, 0, 0, .25); }
 .costas { background: #fff8e7; color: #1f4fa3; font: 400 9vh/20.6vh 'Lilita One', sans-serif; }
