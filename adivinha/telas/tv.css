@@ -106,9 +106,8 @@ html { font-size: 1.6vw; }
 #adv-mapa { position: absolute; left: 1.6rem; right: 1.6rem; top: 6rem; bottom: 6rem; }
 #adv-mapa svg { position: absolute; left: 0; top: 0; }
 .adv-casa { position: absolute; border-radius: 22%; color: #1d1a2b; font-weight: 800; background: #fff8e7; box-shadow: 0 .18rem 0 rgba(0,0,0,.3); }
-.adv-casa.adv-c2 { background: #fff; }
 .adv-casa span { position: absolute; left: .2em; top: 0; line-height: 1.35; }
-.adv-c1 { -webkit-transform: rotate(-4deg); transform: rotate(-4deg); background: #ffe7ad; } .adv-c2 { background: #d9f4ff; } .adv-c3 { -webkit-transform: rotate(4deg); transform: rotate(4deg); background: #ffd9e5; }
+.adv-c1 { -webkit-transform: rotate(-4deg); transform: rotate(-4deg); background: #ffe7ad; } .adv-c2 { background: #fff; } .adv-c3 { -webkit-transform: rotate(4deg); transform: rotate(4deg); background: #ffd9e5; }
 .adv-inicio { background: #ffb52e; }
 .adv-fim { background: #f4523b; color: #fff8e7; }
 .adv-saida { border: .18rem solid #8a5a2b; }
