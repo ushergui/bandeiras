@@ -117,6 +117,8 @@ self.addEventListener('fetch', (event) => {
 
   // o telão da TV não funciona sem internet e não é a página do jogo
   if (url.pathname === '/tv' || url.pathname === '/tv.html') return;
+  // Adivinha Aí! fala com o próprio servidor: nada dele passa pelo cache
+  if (url.pathname === '/adivinha' || url.pathname.startsWith('/adivinha/')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirstDoc(request));
