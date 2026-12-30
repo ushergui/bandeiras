@@ -3,14 +3,10 @@
 // Em cada fase nova recarrega a TV e um celular; a toda hora procura a resposta
 // onde ela não pode estar; no fim joga de novo sem recarregar a TV.
 import { abreChrome, dorme } from './cdp.mjs';
-import { servidor, monta, jogador, semente, toca, errosDe } from './mesa.mjs';
+import { servidor, monta, jogador, semente, toca, errosDe, ESCUTA } from './mesa.mjs';
 
 const MESAS = process.argv.slice(2).map(Number).filter(Boolean);
 const NOMES = ['Ana', 'Bruno', 'Carla', 'Davi', 'Eva', 'Fabio', 'Gil', 'Heloisa', 'Iris', 'Joao', 'Lia', 'Manu', 'Nina'];
-// só o teste escuta a ligação, para saber em que fase cada tela está
-const ESCUTA = `(() => { const R = window.EventSource; window.__avisos = JSON.parse(sessionStorage.getItem('__avisos') || '[]');
-  window.EventSource = function (u) { const f = new R(u); f.addEventListener('message', (ev) => { try { const m = JSON.parse(ev.data); if (m.t === 'estado') { window.__v = m.v; for (const a of m.avisos || []) window.__avisos.push(a.tipo + ':' + (a.evento || a.surpresa || a.motivo || '')); sessionStorage.setItem('__avisos', JSON.stringify(window.__avisos)); } } catch (e) {} }); return f; };
-  Object.assign(window.EventSource, { CONNECTING: 0, OPEN: 1, CLOSED: 2 }); })();`;
 const TELA = { sala: 'adv-sala', explica: 'adv-explica', podio: 'adv-podio' };
 
 const problemas = [];
@@ -75,9 +71,12 @@ try {
     await mesa.telao.clica('#adv-denovo');
     await mesa.telao.espera(`window.__v.fase === 'sala'`);
     for (const c of mesa.celulares) await c.espera(`document.querySelector('.adv-sala')`);
+    const cortes1 = await mesa.telao.eval('window.__cortes');
     const s2 = await partida(mesa, sorteio, new Set(['sala', 'explica']), `${n} pessoas, de novo`);
     const avisos = [...new Set(await mesa.telao.eval('window.__avisos'))].sort();
     console.log(`${n} pessoas: ${Math.round(s1)} s e, jogando de novo, ${Math.round(s2)} s\n  fases recarregadas: ${[...fases].join(' ')}\n  avisos que a TV recebeu: ${avisos.join(' ')}`);
+    const cortes = cortes1.concat(await mesa.telao.eval('window.__cortes'));
+    if (cortes.length) ruim(`${n} pessoas: a carta acabou com o tabuleiro ainda animando (${cortes.length}x)`);
     for (const e of errosDe(mesa).slice(0, 8)) ruim(e);
     for (const p of mesa.todos) await p.manda('Page.close').catch(() => {});
   }

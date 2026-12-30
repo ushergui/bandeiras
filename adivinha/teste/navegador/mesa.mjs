@@ -20,6 +20,24 @@ export async function servidor({ baralho = BARALHO, dadosDir = mkdtempSync(join(
   return { base: `http://127.0.0.1:${porta}`, porta, dadosDir, saida: () => saida, mata: () => new Promise((ok) => { if (proc.exitCode !== null) return ok(); proc.on('exit', ok); proc.kill(); }) };
 }
 
+// só os testes escutam a ligação: fase de cada tela, avisos, surpresa que ficou pela metade
+// e um jeito de atrasar as mensagens de um aparelho (window.__segura = true)
+export const ESCUTA = `(() => { const R = window.EventSource;
+  const guarda = (k, v) => sessionStorage.setItem(k, JSON.stringify(v)), le = (k) => JSON.parse(sessionStorage.getItem(k) || '[]');
+  window.__avisos = le('__avisos'); window.__cortes = le('__cortes'); window.__surpresas = le('__surpresas'); window.__presas = [];
+  setInterval(() => { const f = document.querySelector('#adv-flash.adv-surpresa:not(.adv-some)'); if (f && !window.__surpresas.includes(f.textContent)) { window.__surpresas.push(f.textContent); guarda('__surpresas', window.__surpresas); } }, 100);
+  window.EventSource = function (u) { const f = new R(u); window.__fonte = f; f.addEventListener('message', (ev) => {
+    if (window.__segura) { window.__presas.push(ev.data); ev.stopImmediatePropagation(); return; }
+    try { const m = JSON.parse(ev.data); if (m.t !== 'estado') return;
+      const tab = document.querySelector('#adv-tabuleiro:not(.adv-some)');
+      if (tab && window.__v && window.__v.fase === 'fim_carta' && m.v.fase !== 'fim_carta' && document.querySelector('.adv-andando, #adv-flash:not(.adv-some)')) { window.__cortes.push(m.v.cartas); guarda('__cortes', window.__cortes); }
+      window.__v = m.v;
+      for (const a of m.avisos || []) window.__avisos.push(a.tipo + ':' + (a.evento || a.surpresa || a.motivo || ''));
+      guarda('__avisos', window.__avisos);
+    } catch (e) {} }); return f; };
+  window.__solta = () => { window.__segura = false; for (const data of window.__presas.splice(0)) window.__fonte.dispatchEvent(new MessageEvent('message', { data })); };
+  Object.assign(window.EventSource, { CONNECTING: 0, OPEN: 1, CLOSED: 2 }); })();`;
+
 export async function monta(chrome, srv, nomes, { tv = [1280, 720], cel = [390, 844], antesTv, antesCel } = {}) {
   const telao = await chrome.pagina('tv', ...tv, { antes: antesTv });
   await telao.vai(srv.base + '/adivinha/tv');

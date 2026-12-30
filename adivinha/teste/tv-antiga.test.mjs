@@ -7,7 +7,7 @@ const le = (a) => readFileSync(new URL('../telas/' + a, import.meta.url), 'utf8'
 // tira comentários e textos, para procurar só no código
 const codigo = (s) => s.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, (x) => (x[0] === '/' ? ' ' : "''"));
 const NOVO = [/=>/, /\b(let|const|async|await)\s/, /`/, /\bclass\s+[A-Z]/, /\.\.\./, /\bfor\s*\([^;)]*\sof\s/,
-  /\.(includes|find|findIndex|startsWith|endsWith|padStart|repeat|closest|remove|append|prepend)\(/, /Object\.(assign|entries|values)|Array\.from|new (Promise|Set|Map)\b|\bfetch\(/];
+  /\.(includes|find|findIndex|startsWith|endsWith|padStart|repeat|closest|remove|append|prepend)\(/, /Object\.(assign|entries|values)|Array\.from|Number\.is|URLSearchParams|querySelectorAll\([^()]*\)\.forEach|new (Promise|Set|Map)\b|\bfetch\(/];
 const CSS_NOVO = [/display\s*:\s*(inline-)?(grid|flex)/, /(^|[;{\s])gap\s*:/, /\bclamp\(|\bmin\(|\bmax\(/, /(^|[;{\s])inset\s*:/, /(^|[;{\s])aspect-ratio\s*:/, /var\(--/];
 
 test('os scripts da TV são ES5', () => {
