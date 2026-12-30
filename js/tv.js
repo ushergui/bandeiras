@@ -608,23 +608,32 @@
       remede();
     }
   }
+  // depois que as letras ou as fichas diminuem, a figura recomeça do tamanho normal
+  function refazFigura() {
+    var f = $('figura'), bomba = f.querySelector('.bomba'), mesa = f.querySelector('.mesa');
+    f.style.height = '';
+    if (bomba) bomba.style.width = bomba.style.height = '';
+    if (mesa) mesa.style.transform = mesa.style.webkitTransform = '';
+    remede();
+    encolheFigura(0.22);
+  }
+  function passou() { return sobra() > window.innerHeight / 50; } // margem vazia não conta
   function encaixa() {
     var c = $('certa');
     solta();
-    if (sobra() <= window.innerHeight / 50) return; // margem vazia não conta
+    if (!passou()) return;
     c.style.height = 'auto';
     c.style.marginTop = $('figura').querySelector('.visto') ? '1.4vh' : '.6vh'; // o selo de certo/errado passa um pouco da bandeira
     encolheFigura(0.22);
-    if (sobra() > 0) $('quem').className += ' aperto';
-    encolheFigura(0.22);
-    if (sobra() > 0) $('pergunta').style.fontSize = '1.9rem';
+    if (sobra() > 0) { $('quem').className += ' aperto'; refazFigura(); }
+    if (sobra() > 0) { $('pergunta').style.fontSize = '1.9rem'; refazFigura(); }
     encolheFigura(0.14);
   }
   // as pinturas das fichas só têm altura depois de carregar: confere de novo em seguida
   function encaixaJa() {
     var q = atual, f = fase;
     encaixa();
-    [250, 1200].forEach(function (ms) { setTimeout(function () { if (atual === q && fase === f) encaixa(); }, ms); });
+    [250, 1200].forEach(function (ms) { setTimeout(function () { if (atual === q && fase === f && passou()) encaixa(); }, ms); });
   }
   // embaixo da pergunta: cada um acende quando responde
   function pintaRespostas() {
@@ -1333,6 +1342,7 @@
     $('figura').innerHTML = A.fig(golpes.length ? 'capeta' : 'anjo'); $('certa').textContent = '';
     $('quem').className = golpes.length > 4 ? 'muitos' : '';
     $('quem').innerHTML = golpes.map(function (h) { return '<span class="ficha">' + esc(h.from) + ' ' + fig(PODERES[h.power]) + ' ' + esc(h.to) + '</span>'; }).join('');
+    encaixa();
     if (golpes.length) som('sfx/ice_break', 0.6);
     depois(pergunta, golpes.length ? 3500 : 1500);
   }
