@@ -135,7 +135,7 @@ try {
   console.log('toque que atravessa uma mudança de fase não vale; "Jogar de novo" na TV');
   {
     let fim;
-    const c = await prepara(chrome, (e, papel) => { fim = e.tabuleiro.fim; e.jogadores[papel.outro].fichas = 1; e.jogadores[papel.vez].pos = fim - 1; e.carta.itens.sort((a, b) => (a.dica === undefined) - (b.dica === undefined)); });
+    const c = await prepara(chrome, (e, papel) => { fim = e.tabuleiro.fim; e.jogadores[papel.outro].fichas = 1; e.jogadores[papel.outro].pos = fim - 1; e.carta.itens.sort((a, b) => (a.dica === undefined) - (b.dica === undefined)); });
     await dorme(500);
     await aperta(c.de('vez'), '[data-a="escolher"][data-v="1"]'); await naFase(c.telao, 'leitura');
     await toca(c.de('leitor'), 'abrir'); await naFase(c.telao, 'contagem'); await dorme(600);

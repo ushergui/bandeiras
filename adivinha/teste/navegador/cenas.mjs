@@ -84,7 +84,7 @@ try {
     await leitor.clica('[data-a=acertou]');
     await dorme(250);
     await leitor.eval('window.__solta()');
-    await naFase(c.telao, 'revelada', 4000).catch(() => {});
+    await naFase(c.telao, 'revelada', 8000).catch(() => {}); // a confirmação dura 5 s
     confere((await faseDe(c.telao)) === 'revelada', 'o toque com a fase velha é mandado de novo e vale');
     await dorme(2500);
     const pos = await c.telao.eval(`window.__v.jogadores.map((j) => j.pos).sort((a, b) => a - b)`);
