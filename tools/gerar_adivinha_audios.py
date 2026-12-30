@@ -10,13 +10,9 @@ from gerar_br_audios import load_model, log, REF, FFMPEG  # também entra na pas
 
 FALAS = {
     "comeco": "Vai começar o Adivinha Aí! Preparem os celulares!",
-    "regras": "Escolham um número, escutem a dica e arrisquem o palpite!",
+    "regras": "Dez dicas em cada carta! Escrevam o palpite no celular. Quem acerta antes, anda mais!",
     "carta": "Carta nova! Prestem atenção!",
-    "ev_trocar": "Troca de lugar!",
-    "ev_voltar": "Alguém vai voltar cinco casas!",
-    "ev_avancar": "Avance três casas!",
-    "ev_perder": "Perdeu a vez!",
-    "ev_palpite": "Ganhou um palpite extra!",
+    "chance": "Última chance!",
     "surpresa": "Surpresa no caminho!",
     "acertou": "Acertou!",
     "ninguem": "Essa ninguém adivinhou!",

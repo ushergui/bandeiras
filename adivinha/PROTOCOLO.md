@@ -56,26 +56,20 @@ Recebe `{ok:true}` ou `{erro}`. A resposta **nunca** traz estado nem segredo.
 | `tipo` | Quem pode | Fase | Campos | Efeito |
 |---|---|---|---|---|
 | `perfil` | pessoa | qualquer | `nome?`, `bicho?` | muda nome e bichinho |
-| `nao_leio` | pessoa | qualquer | `valor` | não entra no rodízio de leitura |
 | `sair` | pessoa | qualquer | | sai; o segredo deixa de valer |
 | `config` | TV ou pessoa | `sala` | `duracao?` (`rapida`, `normal`, `longa`), `faixas?` (`ate7`, `8a10`, `11a15`, `16mais`) | ajusta a partida |
-| `comecar` | TV ou pessoa | `sala` | | precisa de 2 pessoas e de alguém que leia |
+| `comecar` | TV ou pessoa | `sala` | | precisa de 2 pessoas ligadas |
 | `sala_de_novo` | TV ou pessoa | `podio` | | volta à sala com as mesmas pessoas |
 | `pular` | TV ou pessoa | `explica` | `fase` | pula a explicação |
-| `escolher` | pessoa da vez | `escolha` | `numero` (1 a `carta.total`), `fase` | escolhe o número |
-| `abrir` | quem lê | `leitura` | `fase` | mostra na TV e começa a contagem |
-| `acertou` | quem lê | `contagem`, `tolerancia`, `ficha`, `ficha_tolerancia`, `julgar` | `fase` | vai para `confirmando` |
-| `errou` | quem lê | as mesmas | `fase` | perde o palpite (ou só a ficha) |
-| `confirmar` | quem lê | `confirmando` | `fase` | confirma sem esperar 3 s |
-| `desfazer` | quem lê | `confirmando`, `escolha`, `leitura`, `contagem`, `tolerancia`, `ficha`, `ficha_tolerancia` | `fase` | ver abaixo |
+| `palpite` | quem ainda deve responder | `dica` | `texto` (até 60 letras), `fase` | guarda o palpite; não dá para trocar |
+| `passar` | quem ainda deve responder | `dica` | `fase` | não custa nada |
 | `alvo` | `pendencia.quem` | `alvo` | `alvo` (id), `fase` | escolhe a pessoa |
-| `rolar` | `pendencia.quem` | `dado` | `fase` | rola o dado |
-| `ficha` | quem tem `podeFicha` | `escolha`, `contagem` | `fase` | pausa a contagem e dá 10 s |
 
-Erros: `atrasado`, `fase`, `nao_e_voce`, `numero`, `alvo`, `ficha`, `nada_para_desfazer`,
-`precisa_de_duas_pessoas`, `ninguem_quer_ler`, `fora_da_sala`, `fora_do_podio`, `sala_cheia`,
-`nome`, `sala` (404: código ou segredo), `pedido` (400), `grande` (413), `devagar` (429),
-`muitas_salas`.
+A resposta de `palpite` é sempre `{ok:true}`: nunca diz se acertou, se chegou perto ou se o nome está pela metade.
+
+Erros: `atrasado`, `fase`, `nao_e_voce`, `ja_respondeu`, `vazio`, `alvo`, `precisa_de_duas_pessoas`,
+`fora_da_sala`, `fora_do_podio`, `sala_cheia`, `nome`, `sala` (404: código ou segredo), `pedido` (400),
+`grande` (413), `devagar` (429), `muitas_salas`.
 
 ## O que cada aparelho recebe (SSE)
 
@@ -91,39 +85,30 @@ sozinho: ofereça "usar aqui".
 | `codigo`, `voce` | código da sala; id de quem recebe (`'tv'` na TV) |
 | `fase`, `faseId`, `restante` | fase, número dela e ms que faltam (`null` = sem prazo) |
 | `cfg` | `{duracao, faixas}` |
-| `jogadores[]` | na ordem de chegada: `{id, nome, bicho, pos, fichas, protegido, dobro, naoLe, conectado, espera}`. A ordem de jogar é outra, embaralhada a cada partida |
-| `leitor`, `vez`, `respondendo` | ids. `respondendo` é quem usou a ficha, ou a própria vez |
+| `jogadores[]` | na ordem de chegada: `{id, nome, bicho, pos, erros, protegido, dobro, conectado, espera}`. `erros`: 0 ou 1 (no segundo volta 1 casa e zera) |
 | `tabuleiro` | `{fim, saidas[], casas:{posição: surpresa}}`; só as casas já visíveis. `null` na sala |
-| `carta` | `{tipo, faixa, total, abertas[], escolhido, vale}`. `vale`: casas que anda quem acertar agora, `max(5, 21 - abertos)` (`null` antes da 1ª dica, depois de revelada e na carta final sem pontos). `abertas[]`: `{n, tipo:'dica', texto}` ou `{n, tipo:'evento', evento}` |
-| `pendencia` | `{tipo, quem, opcoes[]}` quando alguém precisa escolher alvo ou rolar o dado |
-| `confirma` | `{quem, veredito}` (`acertou` ou `ninguem`) |
-| `resposta`, `resultado` | **só depois** de confirmado: `resultado = {acertou, pontos, leitor, pontosLeitor, abertos}` |
-| `descartada` | a carta foi descartada sem mostrar a resposta |
-| `pausa` | `sozinho`, `leitor`, `volta` ou `empatados` |
-| `desempate` | `{empatados[], pontua}` |
+| `temas[]` | só na fase `tema`: os nomes que passam na roleta |
+| `carta` | `{tipo, faixa, total, k, vale, ultima, especial, dicas[]}`. `k`: quantas dicas já saíram; `dicas[]`: só essas; `ultima`: é a última chance; `especial`: `dobro`, `rapida`, `troca` ou `null` |
+| `faltam[]`, `respondeu[]` | na fase `dica`: ids de quem falta e de quem já respondeu ou passou (sem dizer qual dos dois) |
+| `acertaram[]` | quem já acertou esta carta |
+| `portas` | só na fase `portas`: `{certos[], errados:[{id, texto}], passaram[], vale, cena:{erro, acerto}, acaba, chance}`. `cena` de 0 a 3, nunca igual à anterior |
+| `resposta`, `pontos` | **só depois** de a carta acabar; `pontos`: `{id: casas}` |
+| `pendencia` | `{tipo, quem, opcoes[]}` quando alguém precisa escolher (`trocar`, `carona`, `presente`) |
+| `pausa` | `sozinho` ou `empatados` |
+| `desempate` | `{empatados[]}` |
 | `vencedores[]`, `cartas` | no pódio; quantas cartas já foram |
-| `podeFicha` | só para pessoas: mostrar o botão da ficha |
-| `faltam` | só para pessoas: quantas vezes até a sua (`null` para quem está na vez, lê ou espera) |
+| `meu` | só para pessoas, na fase `dica`: `{joga, passou, texto}`. O palpite só volta para quem escreveu |
 
-### `v.secreto`, só para quem lê
-
-`{resposta, aceitas[], lendo?, avisoEm?, podeDesfazer}`. `lendo` é o item escolhido, a ler em voz
-alta antes de tocar em **Abrir na TV** (dica ou evento). `avisoEm`: ms até o aviso "vai abrir
-sozinho" (faltando 15 s). Esconda `resposta` atrás de "segure para ver".
-
-Nunca vai para ninguém: a ordem dos itens, o texto de dica fechada (fora `lendo`, só para quem lê).
+Nunca vai para ninguém antes da hora: a resposta, as formas aceitas, dica que ainda não saiu, palpite de
+outra pessoa. Quando alguém acerta, a TV mostra quem foi, não o que escreveu.
 
 ### `avisos[]` (para som e animação)
 
-`{tipo:'evento', evento, quem}` · `{tipo:'surpresa', surpresa, quem, casa}` ·
-`{tipo:'alvo', acao, quem, alvo, sorteado}` · `{tipo:'dado', quem, valor}` ·
-`{tipo:'protegido', quem}` · `{tipo:'ficha', quem}` · `{tipo:'alarme'}` ·
-`{tipo:'carta_descartada'}` · `{tipo:'nada', motivo}` (`troca_mesma_casa`, `ima_sem_alvo`, `tunel_sem_saida`, `sem_dica`) ·
-`{tipo:'anda', causa, passos:[{id, de, ate}]}` (quem andou, na ordem; `causa`: `pontos`, `avancar`, `voltar`,
-`trocar`, `carona`, `presente`, `dado` ou o nome da surpresa)
+`{tipo:'surpresa', surpresa, quem, casa}` · `{tipo:'alvo', acao, quem, alvo, sorteado}` ·
+`{tipo:'protegido', quem}` · `{tipo:'nada', motivo}` (`troca_lider`, `ima_sem_alvo`, `tunel_sem_saida`) ·
+`{tipo:'anda', causa, passos:[{id, de, ate}]}` (`causa`: `erros`, `pontos`, `trocar`, `carona`, `presente` ou o nome da surpresa)
 
-Eventos: `trocar`, `voltar`, `avancar`, `perder`, `palpite`.
-Surpresas: `palpite`, `carona`, `mala`, `vento`, `ima`, `tunel`, `passaporte`, `dado`, `dobro`, `presente`.
+Surpresas: `carona`, `mala`, `vento`, `ima`, `tunel`, `passaporte`, `dobro`, `presente`.
 
 ## Fases
 
@@ -131,59 +116,22 @@ Surpresas: `palpite`, `carona`, `mala`, `vento`, `ima`, `tunel`, `passaporte`, `
 |---|---|---|---|---|
 | `sala` | | | todos | código, QR, pessoas |
 | `explica` | 10 s | sorteia a 1ª carta | TV ou pessoa (`pular`) | como se joga |
-| `escolha` | 10 s | sorteia o número | pessoa da vez | dicas abertas |
-| `leitura` | 45 s (aviso faltando 15) | abre sozinho | quem lê | número escolhido |
-| `contagem` | 10 s | `tolerancia` + aviso `alarme` | quem lê | contagem, tique nos últimos segundos |
-| `tolerancia` | 2 s | passa a vez | quem lê | alarme |
-| `ficha` | 10 s | `ficha_tolerancia` | quem lê | quem pediu |
-| `ficha_tolerancia` | 2 s | errou a ficha | quem lê | alarme |
-| `confirmando` | 5 s no acerto, 3 s em "ninguém" | confirma | quem lê (confirmar/desfazer) | "confirmando…" |
-| `julgar` | 10 s | errou | quem lê | depois de desfazer |
-| `alvo` | 10 s | sorteia | `pendencia.quem` | quem escolhe |
-| `dado` | 10 s | rola sozinho | `pendencia.quem` | dado |
+| `tema` | 5,5 s (8,5 s em carta especial ou final) | abre a 1ª dica | ninguém | roleta do tema |
+| `dica` | 40 s (20 s na relâmpago), mais 1,2 s de folga que não aparece em `restante` | quem não respondeu passou | todos | a dica, o relógio e quem falta |
+| `portas` | 7 s, mais 0,25 s por erro | próxima dica, última chance ou resposta | ninguém | suspense, portas e palpites errados |
 | `revelada` | 8 s | resolve as casas | ninguém | resposta e pontos, bichinhos andando |
-| `fim_carta` | 6 s, mais 4 s por surpresa e 1,5 s por escolha resolvida | próxima carta ou pódio | ninguém | tabuleiro |
-| `pausada` | `leitor`/`volta`: 20 s; `empatados`: 120 s; `sozinho`: sem prazo | `leitor`: descarta a carta; `empatados`: dividem a vitória | | aviso de espera |
+| `alvo` | 12 s | o servidor escolhe | `pendencia.quem` | quem escolhe |
+| `fim_carta` | 3,5 s, mais 4 s por surpresa e 2 s por escolha resolvida | próxima carta ou pódio | ninguém | tabuleiro |
+| `pausada` | `empatados`: 120 s; `sozinho`: sem prazo | os empatados dividem a vitória | | aviso de espera |
 | `podio` | | | TV ou pessoa | vencedores |
 
-Quem acerta anda `max(5, 21 - n)` e quem lê, `min(10, n)`, com `n` números abertos; sem acerto, quem
-lê anda 5. A vez continua de onde parou entre uma carta e outra.
+## A conta
 
-Os tempos e valores ficam em `VALORES`, no começo de `servidor/regras.mjs`; as casas por duração e
-número de pessoas, em `CASAS`.
-
-## Carta de desempate
-
-Quando duas ou mais pessoas passam da chegada empatadas na maior casa, `v.desempate` aparece.
-
-- A carta tem **só as 15 dicas** (`carta.total = 15`): sem eventos, fichas, casas de surpresa nem dica em dobro.
-- **Há alguém de fora do empate ligado** (`pontua: false`): essa pessoa lê, ninguém ganha pontos, só os
-  empatados palpitam e o primeiro que acertar vence. Sem acerto, vem outra carta; depois de 3 cartas
-  sem acerto, a vitória é dividida.
-- **Todos estão empatados**, inclusive com 2 pessoas (`pontua: true`): um sorteado lê e valem os pontos
-  normais. Sem acerto, ninguém anda, vem outra carta com outra pessoa lendo; depois de 3, a vitória
-  é dividida.
-- Carta descartada (quem lê caiu) não conta para as 3.
-- Nenhum empatado ligado: `pausada` com `pausa: 'empatados'`, sem gastar cartas; se ninguém voltar
-  em 120 s, dividem a vitória.
-- Empatados que saem da sala: vence quem sobrou deles ou, se saíram todos, quem estiver mais longe.
-
-## Comportamentos que a tela precisa saber
-
-- **Desfazer.** Em `confirmando`, volta para a contagem (ou a ficha) com o tempo que faltava; se o
-  tempo já tinha acabado, vai para `julgar`. Depois de um `errou` ou de tempo esgotado, vale até o
-  próximo número abrir e leva a `julgar`; uma ficha usada no meio tempo é devolvida. Mostre o botão
-  quando `secreto.podeDesfazer`.
-- **Acertou já dito** vale, mesmo que alguém saia durante a confirmação.
-- **Último número.** Um `errou` com os 20 abertos passa por `confirmando` (veredito `ninguem`),
-  porque a resposta vai aparecer.
-- **Quedas.** Uma desconexão só vale depois de 4 s. Pessoa da vez: passa a vez (se o número já
-  estava sendo lido, ele abre e vale; se pedir escolha, o servidor sorteia). Quem escolhia alvo
-  ou rolava: o servidor sorteia. Quem lê: `pausada` por 20 s e depois a carta é descartada. Menos de
-  duas pessoas: `pausada` sem prazo. Depois de reiniciar o servidor: espera até 20 s por quem estava
-  jogando.
-- **Ligação repetida.** Uma ligação nova do mesmo celular encerra a antiga. Se o SSE fechar e a
-  sala não existir mais (404), volte à tela de entrada.
-- **Quem estava desligado** ao começar fica em `espera` até religar, e não conta como último. Sobrando
-  menos de duas pessoas, quem esperava entra na hora.
-- **Salas paradas** (sem ninguém ligado por 3 h) são apagadas.
+- São 10 dicas por carta, da mais difícil para a mais fácil. A 1ª vale 10 casas e a 10ª, 1; quem acerta junto ganha igual.
+- Todos responderam ou passaram: a dica fecha na hora. Se ninguém arriscou, não há portas.
+- Alguém acertou e ainda há dica: os outros têm **uma** última dica, valendo metade (para cima).
+- A cada 2 erros, volta 1 casa, contados de uma carta para outra; ninguém passa do começo.
+- A cada 3 ou 4 cartas vem uma especial: `dobro`, `rapida` ou `troca` (esta só enquanto ninguém passou da metade).
+- Empate na chegada: carta final só dos empatados, até 3 cartas; depois, vitória dividida.
+- Escrita (`palpite.mjs`): vale sem acento, tudo junto, como se fala e com erro pequeno. Não vale nome pela
+  metade nem outra palavra que existe (as do baralho, `palavras.mjs` e o campo `parecidas` da carta).

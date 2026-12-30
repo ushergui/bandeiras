@@ -16,7 +16,7 @@ async function vazou(mesa) {
   for (const p of mesa.todos) {
     const achou = await p.eval(`(() => { const v = window.__v; if (!v || v.resposta) return ''; const t = document.documentElement.outerHTML.replace(/<input[^>]*>/g, '');
       const meu = v.meu && v.meu.texto ? 1 : 0, n = (t.match(/resposta.secreta/gi) || []).length; return n > meu ? v.fase : ''; })()`);
-    if (achou) ruim(`resposta na tela de ${p.nome} antes da hora (fase ${achou})`);
+    if (achou) ruim(`resposta na tela de ${p.nome} antes da hora (fase ${achou}): ` + (await p.eval(`(/.{60}resposta.secreta.{5}/i.exec(document.documentElement.outerHTML) || [''])[0]`)));
   }
 }
 

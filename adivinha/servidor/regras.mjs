@@ -2,6 +2,7 @@
 // Programa de auditório: todos respondem juntos, em segredo, dica por dica.
 // O estado guarda só o id da carta e a ordem das dicas, nunca os textos delas.
 import { julga, vocabulario } from './palpite.mjs';
+import { PALAVRAS } from './palavras.mjs';
 
 // ───────── tudo o que se ajusta fica aqui ─────────
 export const VALORES = {
@@ -18,9 +19,9 @@ export const SURPRESAS = { carona: 10, mala: 10, vento: 12, ima: 8, tunel: 8, pa
 
 // casas por duração e número de pessoas (calculado em adivinha/teste/simulador.mjs)
 export const CASAS = {
-  rapida: [25, 25, 25, 25, 24, 24, 24, 24, 24, 24, 24, 24, 24],
-  normal: [50, 50, 50, 47, 45, 43, 42, 41, 40, 40, 39, 39, 38],
-  longa: [75, 75, 75, 71, 67, 64, 62, 60, 59, 58, 57, 56, 55],
+  rapida: [25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25],
+  normal: [52, 52, 52, 48, 46, 45, 44, 43, 42, 42, 41, 41, 41],
+  longa: [74, 74, 74, 71, 68, 66, 64, 63, 62, 61, 60, 58, 57],
 };
 export const FAIXAS = ['ate7', '8a10', '11a15', '16mais'];
 
@@ -37,7 +38,7 @@ class Recusa extends Error {}
 const recusa = (motivo) => { throw new Recusa(motivo); };
 const vocabularios = new WeakMap();
 function palavras(baralho) {
-  if (!vocabularios.has(baralho)) vocabularios.set(baralho, vocabulario(baralho));
+  if (!vocabularios.has(baralho)) vocabularios.set(baralho, vocabulario(baralho, PALAVRAS));
   return vocabularios.get(baralho);
 }
 

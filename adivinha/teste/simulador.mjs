@@ -58,8 +58,9 @@ for (const [dur, alvo] of Object.entries(DURACOES)) {
   if (process.argv[3] === 'calibrar') {
     const linha = [];
     for (const n of [2, 3, 4, 6, 8, 10, 12]) {
-      let a = 10, b = 130;
-      while (b - a > 1) { const m = (a + b) >> 1; if (mede(n, m, quantas).min < alvo) a = m; else b = m; }
+      // o tempo cresce quase em linha reta com as casas: duas correções bastam
+      let b = CASAS[dur][n];
+      for (const base of [1, 7000]) b = Math.round(b * (1 + (alvo / mede(n, b, quantas, base).min - 1) * 0.9));
       linha.push(`${n}:${b}`);
     }
     console.log(dur, linha.join(' '));

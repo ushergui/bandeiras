@@ -26,18 +26,21 @@ try {
   const { telao, celulares, codigo } = mesa;
   await toca(celulares[0], 'comecar');
   await toca(celulares[0], 'pular');
-  await telao.espera(`document.querySelector('#adv-carta:not(.adv-some)')`);
+  await telao.espera(`document.querySelector('#adv-carta:not(.adv-some)')`, 20000);
   await dorme(500);
-  const leitor = (await Promise.all(celulares.map((c) => c.eval(`!!document.getElementById('adv-segredo')`)))).indexOf(true);
-  const outros = celulares.filter((_, i) => i !== leitor);
+  const outros = celulares.slice(1);
   const volta = `${srv.base}/adivinha?s=${codigo}`;
 
-  await celulares[leitor].vai('about:blank');
-  await pausada(telao);
-  await ve(telao, 'quem lê saiu (TV)', 'pausa-leitor');
-  await ve(outros[0], 'quem lê saiu (celular)', 'pausa-leitor-cel');
-  await celulares[leitor].vai(volta);
-  await andando(telao);
+  // quem cai não segura a mesa: os outros passam e a dica anda
+  await telao.espera(`window.__v ? true : document.querySelector('#adv-estado').textContent.length > 1`);
+  await celulares[2].vai('about:blank');
+  await dorme(4600);
+  const dica = await telao.eval(`document.getElementById('adv-qual').textContent`);
+  await toca(celulares[0], 'passar'); await toca(celulares[1], 'passar');
+  await telao.espera(`document.getElementById('adv-qual').textContent !== ${JSON.stringify(dica)}`, 4000).catch(() => falhas.push('quem caiu segurou a dica'));
+  await celulares[2].vai(volta);
+  await celulares[2].espera(`document.getElementById('adv-palpite')`).catch(() => falhas.push('quem caiu não voltou a responder'));
+  await ve(celulares[2], 'voltou depois de cair (celular)', 'voltou');
 
   const novo = await chrome.pagina('Davi', 390, 844, { movel: true });
   await novo.vai(volta);

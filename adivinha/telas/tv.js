@@ -374,6 +374,7 @@
     vezFila++; fila = []; ocupada = false; clearTimeout(espera); tabuleiro.para();
     aVirar = {};
     vira('adv-resposta', false); vira('adv-flash', false);
+    $('adv-resposta').innerHTML = ''; poe('adv-placa', ''); // a resposta da carta passada não fica guardada na página
   }
   function enfileira(t) { fila.push(t); anda(); }
   function anda() {
