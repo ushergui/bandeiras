@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
+import { get } from 'node:http';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { BARALHO, pastaNova, posta, Cliente, assentar, dorme } from './apoio.mjs';
@@ -82,5 +83,18 @@ test('processo morto no meio da carta volta com a mesma partida', async () => {
     for (const c of [tv, ...gente.filter((c) => c.id !== antes.leitor)]) assert.ok(c.mensagens.every((m) => !m.v.secreto && !m.v.resposta));
     assert.ok(!proc.saida.includes(s.segredo) && !proc.saida.includes('RESPOSTA'), 'log sem segredo');
     for (const c of [tv, ...gente]) c.desliga();
+  } finally { await mata(proc); }
+});
+
+test('subdomínio próprio: pelo nome do host, / e /tv viram o Adivinha Aí!; sem isso nada muda', async () => {
+  const p = await porta();
+  const proc = await liga({ ADIVINHA_HOST: 'jogo.exemplo', ADIVINHA_BARALHO: BARALHO, DADOS_DIR: pastaNova() }, p);
+  const pede = (host, path) => new Promise((ok) => get({ port: p, path, headers: { host } }, (r) => {
+    let s = ''; r.on('data', (d) => (s += d)); r.on('end', () => ok(s));
+  }));
+  try {
+    assert.match(await pede('jogo.exemplo', '/'), /<title>Adivinha Aí!/);
+    assert.match(await pede('jogo.exemplo', '/tv'), /<title>Adivinha Aí!/);
+    assert.doesNotMatch(await pede('outro.exemplo', '/'), /<title>Adivinha Aí!/);
   } finally { await mata(proc); }
 });

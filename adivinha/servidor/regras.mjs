@@ -23,9 +23,9 @@ export const SURPRESAS = {
 
 // casas por duração e número de pessoas (calculado em adivinha/teste/simulador.mjs)
 export const CASAS = {
-  rapida: [60, 60, 60, 60, 50, 45, 40, 35, 35, 30, 30, 30, 30],
-  normal: [120, 120, 120, 115, 100, 85, 75, 70, 65, 60, 55, 55, 50],
-  longa: [180, 180, 180, 170, 145, 125, 115, 105, 95, 90, 85, 80, 75],
+  rapida: [40, 40, 40, 35, 30, 30, 25, 25, 25, 20, 20, 20, 20],
+  normal: [80, 80, 80, 70, 55, 45, 45, 45, 40, 40, 35, 35, 35],
+  longa: [120, 120, 120, 95, 75, 65, 60, 55, 50, 50, 50, 45, 45],
 };
 
 export const FAIXAS = ['ate7', '8a10', '11a15', '16mais'];
