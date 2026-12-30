@@ -22,7 +22,7 @@ function mesa(n = 4, extra = {}) {
   for (let i = 0; i < n; i++) { manda({ tipo: 'entrar', quem: 'p' + i, nome: 'P' + i }); manda({ tipo: 'conexao', quem: 'p' + i, ligado: true }); }
   assert.equal(manda({ tipo: 'comecar', quem: 'tv' }).erro, undefined);
   assert.equal(manda({ tipo: 'pular', quem: 'tv', fase: e.faseId }).erro, undefined);
-  e.leitor = 'p0'; e.ultimoLeitor = 'p0'; e.vez = 'p1';
+  e.leitor = 'p0'; e.ultimoLeitor = 'p0'; e.vez = 'p1'; e.roda = e.ordem.slice(); e.ultimaVez = null;
   e.tabuleiro = { fim: 100, casas: {}, saidas: [8, 16, 24, 92] };
   e.carta.itens = [...Array.from({ length: 15 }, (_, i) => ({ dica: i })), ...['trocar', 'voltar', 'avancar', 'perder', 'palpite'].map((ev) => ({ evento: ev }))];
   // não usar Object.assign para isto: ele copiaria o valor, e não o acesso
@@ -213,9 +213,9 @@ test('desempate com os empatados desconectados: espera, sem gastar cartas', () =
   for (const monta of [durante, antes]) {
     const m = monta(); m.liga('p0', false); m.liga('p1', false);
     if (m.e.fase !== 'pausada') m.passa(VALORES.fimCarta);
-    assert.equal(m.e.fase, 'pausada'); assert.equal(m.e.pausa.motivo, 'empatados'); assert.equal(m.e.prazo, null);
+    assert.equal(m.e.fase, 'pausada'); assert.equal(m.e.pausa.motivo, 'empatados'); assert.equal(m.e.prazo - m.agora <= VALORES.finalistas, true);
     const [cartas, vistas] = [m.e.cartas, m.e.vistas.length];
-    for (let i = 0; i < 50; i++) m.passa(VALORES.fimCarta);
+    for (let i = 0; i < 10; i++) m.passa(VALORES.fimCarta);
     assert.deepEqual([m.e.cartas, m.e.vistas.length], [cartas, vistas]);
     m.liga('p1', true);
     if (m.e.fase === 'fim_carta') m.passa(VALORES.fimCarta);
@@ -259,19 +259,19 @@ test('pedido de fase anterior e pedido repetido não têm efeito duplo', () => {
   assert.equal(m.cmd({ tipo: 'abrir', quem: 'p0', fase: antiga }).erro, 'atrasado');
   assert.equal(m.e.fase, 'leitura');
 });
-test('confirmar em 3 s, com desfazer; nada anda nem aparece antes', () => {
+test('confirmar o acerto em 5 s, com desfazer; nada anda nem aparece antes', () => {
   const m = mesa(); m.abre(1); m.passa(4000); m.ok('acertou', 'p0');
   assert.equal(m.e.fase, 'confirmando'); assert.deepEqual(pos(m), [0, 0, 0, 0]);
   assert.equal(visao(m.e, 'p2', baralho, m.agora).resposta, undefined);
   m.ok('desfazer', 'p0'); assert.equal(m.e.fase, 'contagem'); assert.equal(m.e.prazo - m.agora, VALORES.contagem - 4000);
-  m.ok('acertou', 'p0'); m.passa(VALORES.confirmar); assert.equal(m.e.fase, 'revelada'); assert.equal(m.j('p1').pos, 20);
+  m.ok('acertou', 'p0'); m.passa(VALORES.confirmarAcerto - 1); assert.equal(m.e.fase, 'confirmando'); m.passa(1); assert.equal(m.e.fase, 'revelada'); assert.equal(m.j('p1').pos, 20);
 });
-test('desfazer o errou e o tempo esgotado, até a próxima escolha', () => {
+test('desfazer o errou e o tempo esgotado, até o próximo número abrir', () => {
   const m = mesa(); m.abre(1); m.ok('errou', 'p0'); m.ok('desfazer', 'p0'); assert.equal(m.e.fase, 'julgar'); assert.equal(m.e.vez, 'p1');
   m.ok('acertou', 'p0'); m.ok('confirmar', 'p0'); assert.equal(m.j('p1').pos, 20);
   const n = mesa(); n.j('p2').dobro = true; n.abre(1); n.passa(VALORES.contagem); n.passa(VALORES.tolerancia);
   n.ok('desfazer', 'p0'); assert.equal(n.j('p2').dobro, true); n.ok('errou', 'p0'); assert.equal(n.e.vez, 'p2'); assert.equal(n.e.restam, 2);
-  n.ok('escolher', 'p2', { numero: 2 }); assert.equal(n.pede('desfazer', 'p0').erro, 'fase');
+  n.ok('escolher', 'p2', { numero: 2 }); n.ok('abrir', 'p0'); assert.equal(n.pede('desfazer', 'p0').erro, 'nada_para_desfazer');
 });
 test('ficha: pausa a contagem, dá 10 s, errou perde só a ficha', () => {
   const m = mesa(); m.abre(1); m.j('p3').fichas = 1; m.passa(3000);
@@ -415,12 +415,13 @@ test('empate com alguém de fora: 3 cartas sem acerto dividem a vitória', () =>
   }
   assert.equal(m.e.fase, 'podio'); assert.deepEqual(m.e.vencedores.sort(), ['p0', 'p1']);
 });
-test('empate entre todos (2 pessoas): um lê e valem 21-n e n; sem acerto, quem leu vence', () => {
+test('empate entre todos (2 pessoas): um lê e valem 21-n e n; sem acerto, ninguém vence por ter lido', () => {
   const m = empate(2); const leitor = m.e.leitor, vez = m.e.vez, antes = m.j(vez).pos;
   m.abre(1); m.acerta(); assert.equal(m.j(vez).pos, antes + 20); fecha(m); assert.deepEqual(m.e.vencedores, [vez]);
   assert.notEqual(vez, leitor);
   const n = empate(2); const l = n.e.leitor; n.e.carta.abertas = Array.from({ length: 14 }, (_, k) => k + 2); n.abre(1);
-  n.ok('errou', l); n.ok('confirmar', l); fecha(n); assert.deepEqual(n.e.vencedores, [l]);
+  n.ok('errou', l); n.ok('confirmar', l); fecha(n);
+  assert.equal(n.e.fase, 'escolha'); assert.notEqual(n.e.leitor, l, 'outra pessoa lê');
 });
 
 // ───────── sala ─────────
@@ -469,4 +470,134 @@ test('partidas ao acaso terminam sem estado impossível', () => {
     }
     assert.ok(e.vencedores.length >= 1);
   }
+});
+
+// ───────── tarefa 5: defeitos ─────────
+test('dupla: uma pessoa sai e outra entra, a partida volta sozinha', () => {
+  for (const sai of ['p0', 'p1']) { // quem lê e quem está na vez
+    const m = mesa(2); m.abre(1); m.ok('sair', sai);
+    assert.equal(m.e.fase, 'pausada');
+    m.cmd({ tipo: 'entrar', quem: 'p9', nome: 'Nova' }); m.liga('p9', true);
+    assert.equal(m.j('p9').espera, false);
+    for (let i = 0; i < 3 && m.e.fase !== 'escolha'; i++) m.passa(m.e.prazo - m.agora);
+    assert.equal(m.e.fase, 'escolha', sai);
+  }
+  // quem estava esperando a próxima carta também destrava
+  const n = mesa(2); n.cmd({ tipo: 'entrar', quem: 'p9', nome: 'Nova' }); n.liga('p9', true);
+  assert.equal(n.j('p9').espera, true); n.liga('p1', false); assert.equal(n.j('p9').espera, false); assert.notEqual(n.e.fase, 'pausada');
+});
+test('desempate: se os empatados saem de vez, vence quem estiver mais longe entre os que ficaram', () => {
+  const m = empate(4); m.ok('sair', 'p0'); m.ok('sair', 'p1');
+  assert.equal(m.e.fase, 'podio');
+  const max = Math.max(m.j('p2').pos, m.j('p3').pos);
+  assert.deepEqual(m.e.vencedores, ['p2', 'p3'].filter((id) => m.j(id).pos === max));
+});
+test('desempate: finalistas que não voltam não prendem a sala', () => {
+  const m = empate(4); m.liga('p0', false); m.liga('p1', false); assert.equal(m.e.pausa.motivo, 'empatados');
+  m.passa(VALORES.finalistas); assert.equal(m.e.fase, 'podio'); assert.deepEqual(m.e.vencedores.sort(), ['p0', 'p1']);
+});
+test('fantasma: quem está desligado ao começar espera religar, e não conta como último', () => {
+  let e = novoEstado(); const s = semente(5);
+  const m = (c) => { const r = aplicar(e, c, 1000, s, baralho); e = r.estado; return r; };
+  for (const q of ['a', 'b', 'c']) { m({ tipo: 'entrar', quem: q, nome: q }); m({ tipo: 'conexao', quem: q, ligado: q !== 'c' }); }
+  m({ tipo: 'comecar', quem: 'tv' });
+  assert.equal(e.jogadores.c.espera, true); assert.equal(e.jogadores.a.espera, false);
+  assert.equal(e.tabuleiro.fim, CASAS.normal[2]);
+  m({ tipo: 'pular', quem: 'tv', fase: e.faseId });
+  assert.equal(e.jogadores.c.espera, true, 'segue esperando enquanto desligado');
+  const n = mesa(); poe(n, 30, 20, 25, 2); n.liga('p3', false); n.cmd({ tipo: 'entrar', quem: 'p9', nome: 'Nova' }); n.liga('p9', true);
+  n.abre(1); n.acerta(); n.passa(VALORES.revelada); n.passa(VALORES.fimCarta);
+  assert.equal(n.j('p9').pos, 25, 'o último ligado tem 25');
+});
+test('troca do líder com quem está atrás não gasta o passaporte à toa', () => {
+  const m = mesa(); poe(m, 10, 40, 0, 0); m.j('p0').protegido = true; m.abre(EV.trocar);
+  m.ok('alvo', 'p1', { alvo: 'p0' });
+  assert.deepEqual(pos(m).slice(0, 2), [40, 10]); assert.equal(m.j('p0').protegido, true);
+});
+test('sair na confirmação não apaga o acerto', () => {
+  for (const sai of ['p1', 'p0', 'p2']) { // a pessoa da vez, quem lê, outra
+    const m = mesa(); m.j('p3').fichas = 1; m.abre(1); m.ok('ficha', 'p3'); m.ok('acertou', 'p0');
+    m.ok('sair', sai);
+    assert.equal(m.e.resultado?.acertou, 'p3', sai); assert.equal(m.j('p3').pos, 20, sai);
+  }
+});
+test('o último sai e volta: não ganha casas com isso', () => {
+  const m = mesa(); poe(m, 30, 20, 25, 2); m.ok('sair', 'p3');
+  m.cmd({ tipo: 'entrar', quem: 'p9', nome: 'P3' }); m.liga('p9', true);
+  m.abre(1); m.acerta(); m.passa(VALORES.revelada); m.passa(VALORES.fimCarta);
+  assert.equal(m.j('p9').pos, 2);
+});
+test('a pessoa da vez cai durante a leitura: o número abre e vale, depois a vez passa', () => {
+  const m = mesa(); m.ok('escolher', 'p1', { numero: EV.avancar }); m.liga('p1', false);
+  assert.ok(m.e.carta.abertas.includes(EV.avancar)); assert.equal(m.j('p1').pos, VALORES.avanceEvento); assert.equal(m.e.vez, 'p2');
+  for (const ev of [EV.voltar, EV.trocar]) {
+    const n = mesa(); poe(n, 9, 1, 2, 3); n.ok('escolher', 'p1', { numero: ev }); n.liga('p1', false);
+    assert.ok(n.avisos.some((a) => a.tipo === 'alvo' && a.sorteado), 'escolha sorteada');
+    assert.equal(n.e.fase, 'escolha'); assert.equal(n.e.vez, 'p2');
+  }
+});
+test('desempate com todos jogando: 3 cartas sem acerto dividem a vitória', () => {
+  const m = empate(2);
+  for (let i = 0; i < 3; i++) {
+    m.e.carta.abertas = Array.from({ length: 14 }, (_, k) => k + 2);
+    m.abre(1); m.ok('errou', m.e.leitor); m.ok('confirmar', m.e.leitor); fecha(m);
+  }
+  assert.equal(m.e.fase, 'podio'); assert.deepEqual(m.e.vencedores.sort(), ['p0', 'p1']);
+});
+
+// ───────── tarefa 5: regras ─────────
+test('quem acerta anda pelo menos 5; quem lê, no máximo 10', () => {
+  const m = mesa(); m.e.carta.abertas = Array.from({ length: 18 }, (_, i) => i + 2); m.abre(1);
+  assert.equal(visao(m.e, 'tv', baralho, m.agora).carta.vale, VALORES.acertoMinimo);
+  m.acerta(); assert.equal(m.j('p1').pos, 5); assert.equal(m.j('p0').pos, 10);
+});
+test('a vez continua de onde parou na carta nova', () => {
+  const m = mesa(); m.abre(1); m.ok('errou', 'p0'); m.abre(2); m.acerta(); // jogaram p1 e p2
+  m.passa(VALORES.revelada); m.passa(VALORES.fimCarta);
+  assert.equal(m.e.leitor, 'p1'); assert.equal(m.e.vez, 'p3');
+  // se a última pessoa que jogou sai, segue de quem estava antes dela
+  const n = mesa(); n.abre(1); n.ok('errou', 'p0'); n.abre(2); n.acerta(); n.ok('sair', 'p2');
+  n.passa(VALORES.revelada); n.passa(VALORES.fimCarta); assert.equal(n.e.vez, 'p3');
+});
+test('a ordem da roda é embaralhada a cada partida, e a da sala não muda', () => {
+  const rodas = new Set();
+  for (let k = 0; k < 40; k++) {
+    let e = novoEstado(); const s = semente(k + 1);
+    const m = (c) => { e = aplicar(e, c, 1000, s, baralho).estado; };
+    for (const q of ['a', 'b', 'c', 'd']) { m({ tipo: 'entrar', quem: q, nome: q }); m({ tipo: 'conexao', quem: q, ligado: true }); }
+    m({ tipo: 'comecar', quem: 'tv' });
+    assert.deepEqual(e.ordem, ['a', 'b', 'c', 'd']); rodas.add(e.roda.join(''));
+  }
+  assert.ok(rodas.size > 10);
+});
+
+// ───────── tarefa 5: telas ─────────
+test('desfazer o errou continua valendo na leitura e na ficha, até o número abrir', () => {
+  const m = mesa(); m.abre(1); m.ok('errou', 'p0'); m.ok('escolher', 'p2', { numero: 2 });
+  assert.equal(visao(m.e, 'p0', baralho, m.agora).secreto.podeDesfazer, true);
+  m.ok('desfazer', 'p0'); assert.equal(m.e.fase, 'julgar'); assert.equal(m.e.vez, 'p1'); assert.equal(m.e.carta.lendo, null);
+  m.ok('acertou', 'p0'); m.ok('confirmar', 'p0'); assert.equal(m.j('p1').pos, 20); assert.ok(!m.e.carta.abertas.includes(2));
+  const n = mesa(); n.j('p3').fichas = 1; n.abre(1); n.ok('errou', 'p0'); n.ok('escolher', 'p2', { numero: 2 }); n.ok('abrir', 'p0');
+  assert.equal(n.pede('desfazer', 'p0').erro, 'nada_para_desfazer');
+  const f = mesa(); f.j('p3').fichas = 1; f.abre(1); f.abre; f.ok('errou', 'p0'); f.ok('escolher', 'p2', { numero: 2 }); f.ok('abrir', 'p0');
+  f.ok('errou', 'p0'); f.ok('ficha', 'p3'); f.ok('desfazer', 'p0');
+  assert.equal(f.j('p3').fichas, 1, 'a ficha volta'); assert.equal(f.e.vez, 'p2'); assert.equal(f.e.fase, 'julgar');
+});
+test('evento sem dica na mesa avisa que a vez passa', () => {
+  const m = mesa(); m.abre(EV.palpite);
+  assert.ok(m.avisos.some((a) => a.motivo === 'sem_dica')); assert.equal(m.e.vez, 'p2');
+});
+test('quem espera sabe quantas pessoas faltam para a sua vez', () => {
+  const m = mesa(); const faltam = (id) => visao(m.e, id, baralho, m.agora).faltam;
+  assert.equal(faltam('p1'), null); assert.equal(faltam('p2'), 1); assert.equal(faltam('p3'), 2); assert.equal(faltam('p0'), null);
+});
+test('só quem lê recebe a resposta e as aceitas', () => {
+  const m = mesa(); m.abre(1);
+  const c = baralho.find((x) => x.id === m.e.carta.id);
+  c.aceitas = ['apelido-secreto'];
+  for (const q of ['tv', 'p1', 'p2', 'p3']) {
+    const t = JSON.stringify(visao(m.e, q, baralho, m.agora));
+    assert.ok(!t.includes('apelido-secreto') && !t.includes(c.resposta), q);
+  }
+  assert.deepEqual(visao(m.e, 'p0', baralho, m.agora).secreto.aceitas, ['apelido-secreto']);
 });

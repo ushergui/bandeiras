@@ -207,8 +207,12 @@
   function recado(titulo, texto, fig) {
     return '<div class="adv-meio">' + (fig ? figura(fig, 'adv-fig-g') : '') + '<p class="adv-grande">' + titulo + '</p>' + (texto ? '<p>' + texto + '</p>' : '') + '</div>';
   }
-  function espera(titulo, texto) { return '<div class="adv-meio"><p class="adv-grande">' + titulo + '</p>' + (texto ? '<p>' + texto + '</p>' : '') + caixaDica() + '</div>'; }
+  function falta() { return v.faltam ? '<p class="adv-falta">' + (v.faltam === 1 ? 'falta 1' : 'faltam ' + v.faltam) + ' para a sua vez</p>' : ''; }
+  function espera(titulo, texto) { return '<div class="adv-meio"><p class="adv-grande">' + titulo + '</p>' + (texto ? '<p>' + texto + '</p>' : '') + falta() + caixaDica() + '</div>'; }
 
+  function caixaNaoLeio(classe) {
+    return '<label class="adv-naoleio ' + classe + '"><button type="button" class="adv-caixa" data-a="naoleio" aria-pressed="' + eu.naoLe + '">' + (eu.naoLe ? '✓' : '') + '</button> Não leio (só quero adivinhar)</label>';
+  }
   function telaSala() {
     var chefe = anfitriao() === eu.id, c = v.cfg;
     var gente = v.jogadores.map(function (j) { return '<span class="adv-chip' + (j.conectado ? '' : ' adv-fora') + '">' + cara(j) + esc(j.nome) + '</span>'; }).join('');
@@ -221,7 +225,8 @@
         return botao('faixa" aria-pressed="' + on + '" data-v="' + k, ADV.FAIXAS[k], on ? 'manga' : 'creme', on ? 'adv-sel' : '');
       }).join('') + '</div>';
     } else html += '<p>' + esc(nome(v, anfitriao())) + ' escolhe a duração e começa.</p>';
-    html += '<label class="adv-naoleio"><button type="button" class="adv-caixa" data-a="naoleio" aria-pressed="' + eu.naoLe + '">' + (eu.naoLe ? '✓' : '') + '</button> Não leio (só quero adivinhar)</label>';
+    html += caixaNaoLeio('');
+    html += '<p class="adv-miudo">Na dúvida, a mesa decide.</p>';
     if (chefe) html += botao('comecar', v.jogadores.length < 2 ? 'Esperando mais gente' : 'Começar!', 'coral', v.jogadores.length < 2 ? 'adv-off' : '');
     return html + '<p class="adv-erro">' + esc(erro) + '</p></div>';
   }
@@ -231,7 +236,7 @@
   }
 
   function segredoCarta() {
-    return '<button type="button" class="adv-segredo" id="adv-segredo"><span>Segure para ver a resposta</span><b id="adv-resposta"></b></button>';
+    return '<button type="button" class="adv-segredo" id="adv-segredo"><span>Segure para ver a resposta</span><b id="adv-resposta"></b><small id="adv-tambem"></small></button>';
   }
 
   function telaLeitor() {
@@ -243,7 +248,7 @@
       var texto = ev ? ADV.evento(v, item.evento).curto : item.texto;
       return '<div class="adv-meio">' + cab + '<p>Número ' + item.n + (ev ? ' é um <b>evento</b>' : '') + '. Leia em voz alta:</p>' +
         '<div class="adv-item bloco-creme">' + (ev ? figura('ev_' + item.evento) : '') + '<p>' + esc(texto) + '</p></div>' +
-        botao('abrir', 'Abrir na TV', 'manga', 'adv-grandao') + '<p class="adv-aviso" id="adv-avisa"></p>' + segredoCarta() + '</div>';
+        botao('abrir', 'Abrir na TV', 'manga', 'adv-grandao') + '<p class="adv-aviso" id="adv-avisa"></p>' + segredoCarta() + desfazer() + '</div>';
     }
     if (f === 'confirmando') {
       var certo = v.confirma.veredito === 'acertou';
@@ -315,7 +320,7 @@
     if (f === 'escolha') return espera('Vez de ' + esc(nome(v, v.vez)), 'Escolhendo um número…');
     if (f === 'leitura') return espera(v.vez === eu.id ? 'Escute com atenção!' : 'Vez de ' + esc(nome(v, v.vez)), esc(nome(v, v.leitor)) + ' vai ler.');
     var quem = v.respondendo === eu.id;
-    return '<div class="adv-meio"><p class="adv-grande">' + (quem ? 'Fale o seu palpite!' : esc(nome(v, v.respondendo)) + ' vai responder') + '</p>' + relogio() + caixaDica() + '</div>';
+    return '<div class="adv-meio"><p class="adv-grande">' + (quem ? 'Fale o seu palpite!' : esc(nome(v, v.respondendo)) + ' vai responder') + '</p>' + relogio() + (quem ? '' : falta()) + caixaDica() + '</div>';
   }
 
   function pinta() {
@@ -323,7 +328,9 @@
     poe('adv-topo', v.fase === 'sala' ? '' : topo());
     poe('adv-tela', tela());
     if (segurando) mostra();
-    poe('adv-pe', v.podeFicha ? botao('ficha', 'Usar ficha de palpite', 'rosa', 'adv-grandao') : '');
+    // "não leio" também no meio da partida e para quem entrou atrasado
+    var naoLeio = v.fase !== 'sala' && v.fase !== 'podio' && v.fase !== 'explica' && v.leitor !== eu.id;
+    poe('adv-pe', (v.podeFicha ? botao('ficha', 'Usar ficha de palpite', 'rosa', 'adv-grandao') : '') + (naoLeio ? caixaNaoLeio('adv-no-pe') : ''));
     tique();
   }
 
@@ -338,8 +345,13 @@
 
   // a resposta só existe na página enquanto o dedo está em cima
   var segurando = false;
-  function mostra() { if ($('adv-resposta') && v && v.secreto) { segurando = true; $('adv-resposta').textContent = v.secreto.resposta; $('adv-segredo').className = 'adv-segredo adv-vendo'; } }
-  function esconde() { segurando = false; if ($('adv-resposta')) { $('adv-resposta').textContent = ''; $('adv-segredo').className = 'adv-segredo'; } }
+  function tambem() {
+    var certa = v.secreto.resposta.toLowerCase();
+    var outras = v.secreto.aceitas.filter(function (a) { return a.toLowerCase() !== certa; });
+    return outras.length ? 'também vale: ' + outras.join(', ') : '';
+  }
+  function mostra() { if ($('adv-resposta') && v && v.secreto) { segurando = true; $('adv-resposta').textContent = v.secreto.resposta; $('adv-tambem').textContent = tambem(); $('adv-segredo').className = 'adv-segredo adv-vendo'; } }
+  function esconde() { segurando = false; if ($('adv-resposta')) { $('adv-resposta').textContent = ''; $('adv-tambem').textContent = ''; $('adv-segredo').className = 'adv-segredo'; } }
   function noSegredo(alvo) { while (alvo && alvo !== document.body) { if (alvo.id === 'adv-segredo') return true; alvo = alvo.parentNode; } return false; }
   ['touchstart', 'mousedown'].forEach(function (t) { document.addEventListener(t, function (ev) { if (noSegredo(ev.target)) mostra(); }, { passive: true }); });
   ['touchend', 'touchcancel', 'mouseup', 'blur'].forEach(function (t) { window.addEventListener(t, esconde); });

@@ -356,7 +356,7 @@
       } else if (a.tipo === 'dado') avisoRapido(esc(nome(v, a.quem)) + ' tirou <b>' + a.valor + '</b> no dado');
       else if (a.tipo === 'protegido') avisoRapido('O passaporte protegeu <b>' + esc(nome(v, a.quem)) + '</b>!');
       else if (a.tipo === 'ficha') { avisoRapido('<b>' + esc(nome(v, a.quem)) + '</b> usou uma ficha!'); som('sfx/streak'); }
-      else if (a.tipo === 'nada') avisoRapido(a.motivo === 'troca_mesma_casa' ? 'Todos na mesma casa: nada muda.' : a.motivo === 'ima_sem_alvo' ? 'O ímã não achou ninguém.' : 'Não há túnel à frente.');
+      else if (a.tipo === 'nada') avisoRapido(a.motivo === 'troca_mesma_casa' ? 'Todos na mesma casa: nada muda.' : a.motivo === 'ima_sem_alvo' ? 'O ímã não achou ninguém.' : a.motivo === 'sem_dica' ? 'Nenhuma dica na mesa: a vez passa sem palpite.' : 'Não há túnel à frente.');
       else if (a.tipo === 'alarme') alarme();
     });
   }

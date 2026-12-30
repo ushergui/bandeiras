@@ -6,9 +6,9 @@
 export const VALORES = {
   numeros: 20, dicas: 15,
   escolha: 10_000, contagem: 10_000, tolerancia: 2_000, ficha: 10_000,
-  confirmar: 3_000, julgar: 10_000, alvo: 10_000, revelada: 8_000, fimCarta: 6_000,
+  confirmar: 3_000, confirmarAcerto: 5_000, finalistas: 120_000, julgar: 10_000, alvo: 10_000, revelada: 8_000, fimCarta: 6_000,
   abrir: 45_000, abrirAviso: 15_000, explica: 10000, porSurpresa: 4000, porEscolha: 1500, leitorCaiu: 20_000,
-  pontosBase: 21, leitorSemAcerto: 5, avanceEvento: 3, voltarEvento: 5,
+  pontosBase: 21, acertoMinimo: 5, leitorMaximo: 10, leitorSemAcerto: 5, avanceEvento: 3, voltarEvento: 5,
   maxFichas: 2, maxJogadores: 12, desempateCartas: 3,
   casasSemSurpresa: 8, umaOcultaACada: 5, umaVisivelACada: 15, saidaTunelACada: 8,
   carona: 3, mala: 4, vento: 5, presente: 3, maisPalpiteEmDupla: 2,
@@ -94,10 +94,12 @@ function sorteiaCarta(e, sorteio, baralho) {
   return c;
 }
 
+// a roda é a ordem de jogo (embaralhada a cada partida); `ordem` é a de chegada na sala
+const roda = (e) => e.roda || e.ordem;
 function depoisDe(e, id, serve) {
-  const i = e.ordem.indexOf(id);
-  for (let k = 1; k <= e.ordem.length; k++) {
-    const j = e.jogadores[e.ordem[(i + k) % e.ordem.length]];
+  const r = roda(e), i = r.indexOf(id);
+  for (let k = 1; k <= r.length; k++) {
+    const j = e.jogadores[r[(i + k) % r.length]];
     if (j && serve(j)) return j.id;
   }
   return null;
@@ -113,21 +115,47 @@ function proximoLeitor(e, sorteio) {
 
 const podeSerVez = (e) => (j) => j.id !== e.leitor && !j.espera && j.conectado && (!e.desempate || e.desempate.empatados.includes(j.id));
 
+// a casa de quem está em último conta só quem está ligado
+function ultimaCasa(e) {
+  const l = presentes(e).length ? presentes(e) : jogando(e);
+  return l.length ? Math.min(...l.map((j) => j.pos)) : 0;
+}
+// quem esperava (entrou no meio, ou estava desligado) entra na casa do último,
+// e quem saiu e voltou nunca entra à frente de onde estava
+function entraQuemEspera(e) {
+  const min = ultimaCasa(e);
+  for (const j of lista(e)) {
+    if (!j.espera || !j.conectado) continue;
+    j.espera = false; j.pos = j.teto == null ? min : Math.min(min, j.teto);
+    delete j.teto;
+  }
+}
+const chaveNome = (n) => String(n || '').trim().toLowerCase();
+
+// os empatados saíram: fica com quem sobrou deles, ou com quem estiver mais longe
+function vencedoresQueFicaram(e) {
+  const d = e.desempate.empatados.filter((id) => e.jogadores[id]);
+  if (d.length) return d;
+  const l = jogando(e).length ? jogando(e) : lista(e);
+  const max = Math.max(...l.map((j) => j.pos));
+  return l.filter((j) => j.pos === max).map((j) => j.id);
+}
+
 function novaCarta(e, agora, sorteio, baralho) {
-  // quem entrou no meio passa a jogar, na posição de quem está em último
-  const min = Math.min(...jogando(e).map((j) => j.pos));
-  for (const j of lista(e)) if (j.espera) { j.espera = false; j.pos = Number.isFinite(min) ? min : 0; }
+  entraQuemEspera(e);
   e.fila = []; e.pendencia = null; e.desfaz = null; e.juiz = null; e.resultado = null; e.descartada = false;
 
   const d = e.desempate;
   if (d) {
     d.empatados = d.empatados.filter((id) => e.jogadores[id]);
-    if (d.empatados.length < 2) return encerra(e, d.empatados, agora);
+    if (d.empatados.length < 2) return encerra(e, vencedoresQueFicaram(e), agora);
     const fora = presentes(e).filter((j) => !d.empatados.includes(j.id));
     d.pontua = !fora.length;
     const querem = fora.filter((j) => !j.naoLe);
     const base = fora.length ? (querem.length ? querem : fora) : presentes(e).filter((j) => !j.naoLe);
-    e.leitor = um(sorteio, base.length ? base : presentes(e)).id;
+    let podem = base.length ? base : presentes(e);
+    if (podem.length > 1) podem = podem.filter((j) => j.id !== d.leu); // outra pessoa lendo
+    e.leitor = d.leu = um(sorteio, podem).id;
   } else {
     e.leitor = proximoLeitor(e, sorteio);
     e.ultimoLeitor = e.leitor;
@@ -139,7 +167,8 @@ function novaCarta(e, agora, sorteio, baralho) {
     itens: embaralha(sorteio, d ? dicas : dicas.concat(EVENTOS.map((ev) => ({ evento: ev })))),
   };
   e.cartas++;
-  e.vez = e.leitor;
+  // a vez continua de onde parou; na primeira carta, começa depois de quem lê
+  e.vez = e.ultimaVez && e.jogadores[e.ultimaVez] ? e.ultimaVez : e.leitor;
   passaVez(e, agora, sorteio);
 }
 
@@ -157,7 +186,7 @@ function passaVez(e, agora, sorteio) {
 }
 
 function abreEscolha(e, n, agora) {
-  e.desfaz = null;
+  e.ultimaVez = e.vez;
   e.carta.lendo = n;
   fase(e, 'leitura', agora, VALORES.abrir);
 }
@@ -165,6 +194,7 @@ function abreEscolha(e, n, agora) {
 function abre(e, agora, sorteio) {
   const n = e.carta.lendo, item = e.carta.itens[n - 1];
   e.carta.lendo = null;
+  e.desfaz = null; // o desfazer vale até o próximo número abrir
   e.carta.abertas.push(n);
   e.restam--;
   if (item.dica !== undefined) return depoisDoItem(e, agora, sorteio);
@@ -173,7 +203,10 @@ function abre(e, agora, sorteio) {
 
 function depoisDoItem(e, agora, sorteio) {
   if (e.restam > 0 && fechados(e).length) return fase(e, 'escolha', agora, VALORES.escolha);
-  if (!dicasAbertas(e)) return passaVez(e, agora, sorteio); // sem dica na mesa não há o que palpitar
+  if (!dicasAbertas(e)) { // sem dica na mesa não há o que palpitar
+    aviso(e, { tipo: 'nada', motivo: 'sem_dica' });
+    return passaVez(e, agora, sorteio);
+  }
   fase(e, 'contagem', agora, VALORES.contagem);
 }
 
@@ -242,7 +275,7 @@ function resolve(e, alvoId, agora, sorteio) {
     if (alvo) {
       aviso(e, { tipo: 'alvo', acao: p.tipo, quem: eu.id, alvo: alvo.id, sorteado: !alvoId });
       mexe(e, p.tipo, () => {
-        if (p.tipo === 'trocar') { if (!protegido(e, alvo)) [eu.pos, alvo.pos] = [alvo.pos, eu.pos]; }
+        if (p.tipo === 'trocar') { if (!(alvo.pos > eu.pos && protegido(e, alvo))) [eu.pos, alvo.pos] = [alvo.pos, eu.pos]; }
         else if (p.tipo === 'voltar') { if (!protegido(e, alvo)) anda(alvo, -VALORES.voltarEvento); }
         else if (p.tipo === 'carona') { anda(eu, VALORES.carona); anda(alvo, VALORES.carona); }
         else if (p.tipo === 'presente') anda(alvo, VALORES.presente);
@@ -270,8 +303,8 @@ function surpresas(e, agora, sorteio) {
       else mexe(e, t, () => anda(eu, VALORES.maisPalpiteEmDupla));
     } else if (t === 'mala') mexe(e, t, () => anda(eu, -VALORES.mala));
     else if (t === 'vento') {
-      const min = Math.min(...jogando(e).map((j) => j.pos));
-      mexe(e, t, () => jogando(e).filter((j) => j.pos === min).forEach((j) => anda(j, VALORES.vento)));
+      const min = ultimaCasa(e);
+      mexe(e, t, () => (presentes(e).length ? presentes(e) : jogando(e)).filter((j) => j.pos === min).forEach((j) => anda(j, VALORES.vento)));
     } else if (t === 'ima') {
       const longe = outros(e, eu.id).filter((j) => j.pos !== eu.pos);
       if (!longe.length) { aviso(e, { tipo: 'nada', motivo: 'ima_sem_alvo' }); continue; }
@@ -295,11 +328,12 @@ function surpresas(e, agora, sorteio) {
 }
 
 // ───────── fim de carta e de partida ─────────
+const valeAcertar = (abertos) => Math.max(VALORES.acertoMinimo, VALORES.pontosBase - abertos);
 function acerto(e, pid, agora) {
   const n = e.carta.abertas.length, quem = e.jogadores[pid], leitor = e.jogadores[e.leitor];
   e.juiz = null; e.desfaz = null; e.pendencia = null; e.carta.lendo = null;
   const pontua = !e.desempate || e.desempate.pontua;
-  const pts = pontua ? VALORES.pontosBase - n : 0, ptsLeitor = pontua ? n : 0;
+  const pts = pontua ? valeAcertar(n) : 0, ptsLeitor = pontua ? Math.min(VALORES.leitorMaximo, n) : 0;
   mexe(e, 'pontos', () => { anda(quem, pts); anda(leitor, ptsLeitor); });
   e.resultado = { acertou: pid, pontos: pts, leitor: e.leitor, pontosLeitor: ptsLeitor, abertos: n };
   e.fila = e.desempate ? [] : [quem, leitor].map((j) => ({ id: j.id, casa: j.pos }));
@@ -334,10 +368,8 @@ function proximaCarta(e, agora, sorteio, baralho) {
   const d = e.desempate;
   if (d && !e.descartada) {
     const r = e.resultado;
-    if (!d.pontua) {
-      if (r.acertou) return encerra(e, [r.acertou], agora);
-      if (++d.semAcerto >= VALORES.desempateCartas) return encerra(e, d.empatados, agora);
-    } else return encerra(e, [r.acertou || r.leitor], agora);
+    if (r.acertou) return encerra(e, [r.acertou], agora);
+    if (++d.semAcerto >= VALORES.desempateCartas) return encerra(e, d.empatados, agora);
   } else if (!d) {
     const passaram = jogando(e).filter((j) => j.pos >= e.tabuleiro.fim);
     if (passaram.length) {
@@ -364,12 +396,13 @@ function descarta(e, agora, sorteio) {
 
 // ───────── julgamento ─────────
 const JULGANDO = ['contagem', 'tolerancia', 'ficha', 'ficha_tolerancia', 'julgar'];
+const DA_PARA_DESFAZER = ['confirmando', 'escolha', 'leitura', 'contagem', 'tolerancia', 'ficha', 'ficha_tolerancia'];
 const quemResponde = (e) => e.juiz ? e.juiz.quem : e.vez;
 
 function acertou(e, agora) {
   const de = e.fase, restante = e.prazo - agora;
   e.confirma = { veredito: 'acertou', quem: quemResponde(e), de, restante };
-  fase(e, 'confirmando', agora, VALORES.confirmar);
+  fase(e, 'confirmando', agora, VALORES.confirmarAcerto);
 }
 
 function voltaDaFicha(e, agora) {
@@ -409,13 +442,21 @@ function desfaz(e, agora) {
   const d = e.desfaz;
   if (!d) recusa('nada_para_desfazer');
   e.desfaz = null;
+  // a fase de agora é para onde se volta depois de julgar de novo
+  let volta = { fase: e.fase, restante: e.prazo - agora };
+  if (e.juiz) { // uma ficha em andamento é devolvida
+    const dono = e.jogadores[e.juiz.quem];
+    if (dono) dono.fichas = Math.min(VALORES.maxFichas, dono.fichas + 1);
+    volta = e.juiz.volta;
+    e.juiz = null;
+  }
   if (d.juiz) {
-    // a fase de agora é para onde se volta depois de julgar de novo
-    d.juiz.volta = { fase: e.fase, restante: e.prazo - agora };
+    d.juiz.volta = volta;
     e.juiz = d.juiz;
   } else {
-    if (d.dobro) e.jogadores[d.dobro.id].dobro = d.dobro.valor;
-    e.vez = d.vez; e.restam = d.restam; e.palpites = d.palpites; e.juiz = null;
+    if (d.dobro && e.jogadores[d.dobro.id]) e.jogadores[d.dobro.id].dobro = d.dobro.valor;
+    e.vez = e.ultimaVez = d.vez; e.restam = d.restam; e.palpites = d.palpites;
+    e.carta.lendo = null; // o número que estava sendo lido volta a ficar fechado
   }
   fase(e, 'julgar', agora, VALORES.julgar);
 }
@@ -437,7 +478,11 @@ function venceu(e, agora, sorteio, baralho) {
     case 'revelada': return surpresas(e, agora, sorteio);
     case 'explica': return novaCarta(e, agora, sorteio, baralho);
     case 'fim_carta': return proximaCarta(e, agora, sorteio, baralho);
-    case 'pausada': { // têm prazo: quem lê caiu, e a espera depois de um reinício
+    case 'pausada': { // têm prazo: quem lê caiu, a espera depois de um reinício e os finalistas sumidos
+      if (e.pausa.motivo === 'empatados') { // não voltaram: dividem a vitória
+        e.pausa = null;
+        return encerra(e, vencedoresQueFicaram(e), agora);
+      }
       if (e.pausa.motivo === 'volta') {
         e.voltando = null; // quem não voltou passa a contar como caído
         if (e.jogadores[e.leitor]?.conectado) { e.prazo = null; return; } // confereQuedas retoma
@@ -453,6 +498,8 @@ function venceu(e, agora, sorteio, baralho) {
 const PRECISA_LEITOR = ['escolha', 'leitura', 'contagem', 'tolerancia', 'ficha', 'ficha_tolerancia', 'julgar'];
 function confereQuedas(e, agora, sorteio) {
   if (e.fase === 'sala' || e.fase === 'podio') return;
+  // 1. quem esperava destrava a partida que ficaria com uma pessoa só
+  if (presentes(e).length < 2) entraQuemEspera(e);
   const sozinho = presentes(e).length < 2;
   const leitor = e.jogadores[e.leitor];
   const semLeitor = !!e.carta && !e.descartada && (!leitor || !leitor.conectado);
@@ -467,7 +514,7 @@ function confereQuedas(e, agora, sorteio) {
   const motivo = sozinho ? 'sozinho' : semEmpatado(e) ? 'empatados' : volta ? 'volta' : semLeitor && PRECISA_LEITOR.includes(faseReal) ? 'leitor' : null;
 
   if (motivo) {
-    const espera = motivo === 'sozinho' || motivo === 'empatados' ? null : VALORES.leitorCaiu;
+    const espera = motivo === 'sozinho' ? null : motivo === 'empatados' ? VALORES.finalistas : VALORES.leitorCaiu;
     if (e.fase !== 'pausada') {
       e.pausa = { fase: e.fase, restante: e.prazo == null ? null : Math.max(0, e.prazo - agora), motivo };
       fase(e, 'pausada', agora, espera);
@@ -482,13 +529,15 @@ function confereQuedas(e, agora, sorteio) {
     e.pausa = null;
     fase(e, p.fase, agora, p.restante);
   }
-  // a pessoa da vez (ou quem escolhe um alvo, ou quem usou a ficha) caiu
-  if (e.pendencia && !e.jogadores[e.pendencia.quem]?.conectado) return resolve(e, null, agora, sorteio);
-  if (e.juiz && !e.jogadores[e.juiz.quem]?.conectado && ['ficha', 'ficha_tolerancia', 'julgar'].includes(e.fase)) return voltaDaFicha(e, agora);
-  if (['escolha', 'leitura', 'contagem', 'tolerancia'].includes(e.fase) && !e.jogadores[e.vez]?.conectado) {
-    e.desfaz = null;
-    passaVez(e, agora, sorteio);
-  }
+  // a pessoa da vez (ou quem escolhe um alvo, ou quem usou a ficha) caiu;
+  // depois de cada saída, confere de novo, porque a fase mudou
+  const caiu = (id) => !e.jogadores[id]?.conectado;
+  if (e.pendencia && caiu(e.pendencia.quem)) resolve(e, null, agora, sorteio);
+  else if (e.juiz && caiu(e.juiz.quem) && ['ficha', 'ficha_tolerancia', 'julgar'].includes(e.fase)) voltaDaFicha(e, agora);
+  else if (e.fase === 'leitura' && caiu(e.vez)) abre(e, agora, sorteio); // o número já estava sendo lido: vale
+  else if (['escolha', 'contagem', 'tolerancia'].includes(e.fase) && caiu(e.vez)) { e.desfaz = null; passaVez(e, agora, sorteio); }
+  else return;
+  confereQuedas(e, agora, sorteio);
 }
 
 // ───────── pedidos ─────────
@@ -501,7 +550,10 @@ function comando(e, c, agora, sorteio, baralho) {
       if (e.ordem.length >= VALORES.maxJogadores) recusa('sala_cheia');
       const meio = e.fase !== 'sala';
       e.jogadores[c.quem] = { id: c.quem, nome: c.nome, bicho: c.bicho, pos: 0, fichas: 0, protegido: false, dobro: false, naoLe: false, conectado: false, espera: meio };
+      const antigo = meio ? e.sairam?.[chaveNome(c.nome)] : undefined;
+      if (antigo != null) e.jogadores[c.quem].teto = antigo;
       e.ordem.push(c.quem);
+      if (e.roda) e.roda.push(c.quem);
       return;
     }
     case 'conexao': { if (eu) eu.conectado = !!c.ligado; return; }
@@ -514,16 +566,35 @@ function comando(e, c, agora, sorteio, baralho) {
     case 'nao_leio': { if (!eu) recusa('quem'); eu.naoLe = !!c.valor; return; }
     case 'sair': {
       if (!eu) recusa('quem');
-      const aberta = !!e.carta && !e.resultado && !e.descartada && !['sala', 'podio', 'fim_carta'].includes(e.fase);
+      const real = () => (e.fase === 'pausada' ? e.pausa.fase : e.fase);
+      // um "acertou" que já foi dito vale, mesmo que alguém saia na confirmação
+      if (real() === 'confirmando' && e.confirma.veredito === 'acertou' && e.confirma.quem !== eu.id) {
+        const quem = e.confirma.quem;
+        e.confirma = null; e.pausa = null;
+        acerto(e, quem, agora);
+      }
+      const aberta = !!e.carta && !e.resultado && !e.descartada && !['sala', 'podio', 'fim_carta'].includes(real());
       const eraLeitor = aberta && e.leitor === eu.id, eraVez = aberta && e.vez === eu.id;
       // guarda o lugar na roda para a vez e a leitura continuarem de onde estavam
-      const i = e.ordem.indexOf(eu.id), antes = e.ordem[(i - 1 + e.ordem.length) % e.ordem.length];
-      e.ordem.splice(i, 1);
+      const r = roda(e), i = r.indexOf(eu.id), antes = r[(i - 1 + r.length) % r.length];
+      const anterior = antes !== eu.id ? antes : null;
+      if (e.fase !== 'sala' && e.fase !== 'podio' && !eu.espera) {
+        e.sairam = e.sairam || {};
+        const k = chaveNome(eu.nome);
+        e.sairam[k] = Math.min(eu.pos, e.sairam[k] ?? eu.pos);
+      }
+      e.ordem.splice(e.ordem.indexOf(eu.id), 1);
+      if (e.roda) e.roda.splice(e.roda.indexOf(eu.id), 1);
       delete e.jogadores[eu.id];
-      if (e.ultimoLeitor === eu.id) e.ultimoLeitor = antes !== eu.id ? antes : null;
+      if (e.ultimoLeitor === eu.id) e.ultimoLeitor = anterior;
+      if (e.ultimaVez === eu.id) e.ultimaVez = anterior;
       if (e.fase === 'sala' || e.fase === 'podio') return;
       if (e.fila) e.fila = e.fila.filter((x) => x.id !== eu.id);
       e.desfaz = null;
+      if (e.desempate) {
+        e.desempate.empatados = e.desempate.empatados.filter((id) => e.jogadores[id]);
+        if (!e.desempate.empatados.length) { e.pausa = null; e.confirma = null; e.pendencia = null; e.juiz = null; return encerra(e, vencedoresQueFicaram(e), agora); }
+      }
       if (eraLeitor) { e.pausa = null; e.confirma = null; return descarta(e, agora, sorteio); }
       if (eraVez) { e.pausa = null; e.confirma = null; e.vez = antes; return passaVez(e, agora, sorteio); }
       if (e.confirma?.quem === eu.id) { e.confirma = null; return fase(e, 'julgar', agora, VALORES.julgar); }
@@ -543,7 +614,9 @@ function comando(e, c, agora, sorteio, baralho) {
       const p = presentes(e);
       if (p.length < 2) recusa('precisa_de_duas_pessoas');
       if (!p.some((j) => !j.naoLe)) recusa('ninguem_quer_ler');
-      for (const j of lista(e)) Object.assign(j, { pos: 0, fichas: 0, protegido: false, dobro: false, espera: false });
+      for (const j of lista(e)) { Object.assign(j, { pos: 0, fichas: 0, protegido: false, dobro: false, espera: !j.conectado }); delete j.teto; }
+      e.roda = embaralha(sorteio, e.ordem);
+      e.sairam = {}; e.ultimaVez = null;
       e.tabuleiro = montaTabuleiro(CASAS[e.cfg.duracao][p.length], sorteio);
       e.cartas = 0; e.ultimoLeitor = null; e.desempate = null; e.vencedores = null;
       // a explicação vem antes da primeira carta, para os prazos dela não correrem por baixo
@@ -592,7 +665,7 @@ function comando(e, c, agora, sorteio, baralho) {
       sou(e.leitor);
       return venceu(e, agora, sorteio, baralho);
     case 'desfazer':
-      if (e.fase !== 'confirmando' && e.fase !== 'escolha' && e.fase !== 'contagem') recusa('fase');
+      if (!DA_PARA_DESFAZER.includes(e.fase)) recusa('fase');
       sou(e.leitor);
       return desfaz(e, agora);
     case 'alvo':
@@ -608,7 +681,6 @@ function comando(e, c, agora, sorteio, baralho) {
       if (!podeFicha(e, eu)) recusa('ficha');
       const volta = { fase: e.fase, restante: e.prazo - agora };
       eu.fichas--;
-      e.desfaz = null;
       e.juiz = { quem: eu.id, volta };
       aviso(e, { tipo: 'ficha', quem: eu.id });
       return fase(e, 'ficha', agora, VALORES.ficha);
@@ -671,6 +743,17 @@ export function restaurar(estado, agora, falta) {
   return e;
 }
 
+function faltam(e, eu) {
+  const serve = podeSerVez(e);
+  if (e.vez === eu.id || !serve(eu)) return null;
+  for (let id = e.vez, n = 1; n <= VALORES.maxJogadores; n++) {
+    id = depoisDe(e, id, serve);
+    if (!id) return null;
+    if (id === eu.id) return n;
+  }
+  return null;
+}
+
 // ───────── o que cada um recebe ─────────
 // Monta do zero, só com o permitido: texto de dica fechada e resposta só para quem lê.
 // a resposta desta carta já saiu (ou a carta foi embora)
@@ -703,7 +786,7 @@ export function visao(e, quem, baralho, agora) {
   v.carta = { tipo: c.tipo, faixa: c.faixa, total: e.carta.itens.length, abertas: e.carta.abertas.map(item), escolhido: e.carta.lendo };
   // quanto anda quem acertar agora (nada antes da 1ª dica, nem na carta final que não pontua)
   const pontua = !e.desempate || e.desempate.pontua;
-  v.carta.vale = !mostradaAgora(e, real) && pontua && e.carta.abertas.length ? VALORES.pontosBase - e.carta.abertas.length : null;
+  v.carta.vale = !mostradaAgora(e, real) && pontua && e.carta.abertas.length ? valeAcertar(e.carta.abertas.length) : null;
   if (e.pendencia) v.pendencia = { tipo: e.pendencia.tipo, quem: e.pendencia.quem, opcoes: e.pendencia.opcoes };
   if (real === 'confirmando') v.confirma = { quem: e.confirma.quem, veredito: e.confirma.veredito };
   const mostrada = !e.descartada && (real === 'revelada' || e.resultado);
@@ -713,8 +796,8 @@ export function visao(e, quem, baralho, agora) {
     v.secreto = { resposta: c.resposta, aceitas: c.aceitas || [] };
     if (e.carta.lendo) v.secreto.lendo = item(e.carta.lendo);
     if (real === 'leitura') v.secreto.avisoEm = v.restante == null ? null : Math.max(0, v.restante - VALORES.abrirAviso);
-    v.secreto.podeDesfazer = real === 'confirmando' || (!!e.desfaz && (real === 'escolha' || real === 'contagem'));
+    v.secreto.podeDesfazer = real === 'confirmando' || (!!e.desfaz && DA_PARA_DESFAZER.includes(real));
   }
-  if (eu) v.podeFicha = podeFicha(e, eu);
+  if (eu) { v.podeFicha = podeFicha(e, eu); v.faltam = faltam(e, eu); }
   return v;
 }

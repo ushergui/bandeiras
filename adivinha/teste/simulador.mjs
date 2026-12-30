@@ -33,13 +33,14 @@ export function partida({ n, casas, seed, acaso = true }) {
   for (let i = n - 1; i > 0; i--) { const j = Math.floor(s() * (i + 1)); [habil[i], habil[j]] = [habil[j], habil[i]]; }
   for (const id of ids) { manda({ tipo: 'entrar', quem: id, nome: id }); manda({ tipo: 'conexao', quem: id, ligado: true }); }
   manda({ tipo: 'comecar', quem: 'tv' });
-  joga('pular', 'tv'); passa(VALORES.explica / 1000);
+  joga('pular', 'tv'); // o prazo da escolha começa aqui: o relógio não anda
   e.tabuleiro = montaTabuleiro(casas, s);
   if (!acaso) e.tabuleiro.casas = {};
 
-  let carta = 0, tentado = -1, conversa = 0; // a conversa conta no total, sem gastar o prazo da fase
+  let carta = 0, tentado = -1, conversa = VALORES.explica / 1000, ultimo = null; // a conversa conta no total, sem gastar o prazo da fase
   for (let passos = 0; e.fase !== 'podio'; passos++) {
     if (passos > 30_000) throw new Error('partida sem fim na fase ' + e.fase);
+    if (e.resultado) ultimo = e.resultado;
     if (e.cartas !== carta) {
       carta = e.cartas; conversa += TEMPO.conversaPorCarta;
       // sem acaso: os 5 eventos viram dicas
@@ -75,18 +76,20 @@ export function partida({ n, casas, seed, acaso = true }) {
     }
   }
   const melhor = ids[habil.indexOf(Math.max(...habil))], pior = ids[habil.indexOf(Math.min(...habil))];
-  return { minutos: agora / 60_000 + conversa / 60, cartas: e.cartas, melhor: e.vencedores.includes(melhor), pior: e.vencedores.includes(pior) };
+  return { minutos: agora / 60_000 + conversa / 60, cartas: e.cartas, melhor: e.vencedores.includes(melhor), pior: e.vencedores.includes(pior),
+    // a última carta foi acertada e quem venceu foi quem leu (sem contar quem também acertou)
+    leu: !!ultimo?.acertou && e.vencedores.includes(ultimo.leitor) && !e.vencedores.includes(ultimo.acertou) };
 }
 
 export function varias(opcoes, quantas, seed = 1) {
-  const r = { minutos: 0, cartas: 0, melhor: 0, pior: 0 };
+  const r = { minutos: 0, cartas: 0, melhor: 0, pior: 0, leu: 0 };
   const tempos = [];
   for (let i = 0; i < quantas; i++) {
     const p = partida({ ...opcoes, seed: seed * 100_003 + i });
-    tempos.push(p.minutos); r.cartas += p.cartas; r.melhor += p.melhor; r.pior += p.pior;
+    tempos.push(p.minutos); r.cartas += p.cartas; r.melhor += p.melhor; r.pior += p.pior; r.leu += p.leu;
   }
   tempos.sort((a, b) => a - b);
-  return { minutos: tempos.reduce((a, b) => a + b) / quantas, curta: tempos[Math.floor(quantas * 0.1)], longa: tempos[Math.floor(quantas * 0.9)], cartas: r.cartas / quantas, melhor: r.melhor / quantas, pior: r.pior / quantas };
+  return { minutos: tempos.reduce((a, b) => a + b) / quantas, curta: tempos[Math.floor(quantas * 0.1)], longa: tempos[Math.floor(quantas * 0.9)], cartas: r.cartas / quantas, melhor: r.melhor / quantas, pior: r.pior / quantas, leu: r.leu / quantas };
 }
 
 function calibra(n, minutos) {
@@ -100,12 +103,13 @@ if (process.argv[1]?.endsWith('simulador.mjs')) {
   const pct = (x) => Math.round(x * 100) + '%';
   console.log('Suposições:', JSON.stringify(TEMPO), '\nchance por palpite = 2% x dicas abertas x habilidade (de', HABILIDADES[1], 'a', HABILIDADES[0] + ')\n');
   console.log('| Pessoas | Rápida (casas / cartas / min) | Normal | Longa |\n|---|---|---|---|');
-  const casas = { rapida: [], normal: [], longa: [] }, linhasAcaso = [];
+  const casas = { rapida: [], normal: [], longa: [] }, linhasAcaso = [], linhasLeu = [];
   for (let n = 2; n <= 12; n++) {
     const col = [];
     for (const [nome, alvo] of Object.entries(DURACOES)) {
       const c = calibrar ? Math.max(30, calibra(n, alvo)) : CASAS[nome][n], r = varias({ n, casas: c }, quantas);
       casas[nome][n] = c;
+      (linhasLeu[n] ||= []).push(pct(r.leu));
       col.push(`${c} / ${r.cartas.toFixed(1)} / ${Math.round(r.minutos)} (${Math.round(r.curta)}–${Math.round(r.longa)})`);
       if (nome === 'normal') {
         const sem = varias({ n, casas: c, acaso: false }, quantas);
@@ -114,6 +118,8 @@ if (process.argv[1]?.endsWith('simulador.mjs')) {
     }
     console.log(`| ${n} | ${col.join(' | ')} |`);
   }
+  console.log('\nÚltima carta acertada e quem vence é quem leu\n\n| Pessoas | Rápida | Normal | Longa |\n|---|---|---|---|');
+  linhasLeu.forEach((l, n) => console.log(`| ${n} | ${l.join(' | ')} |`));
   console.log('\nPeso do acaso (partida normal). "Sem" = sem eventos nem casas de surpresa.\n');
   console.log('| Pessoas | Sorte pura | Melhor vence, sem | Melhor vence, com | Pior vence, sem | Pior vence, com |\n|---|---|---|---|---|---|');
   console.log(linhasAcaso.join('\n'));
