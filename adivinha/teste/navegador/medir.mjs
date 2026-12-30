@@ -16,7 +16,7 @@ const TAMANHOS_TV = [[1280, 720], [1920, 850], [1920, 1080]], TAMANHOS_CEL = [[3
 const enche = (s, n) => (s + ' ' + 'uma frase comprida de mentira para medir a tela com folga '.repeat(3)).slice(0, n - 1) + '.';
 const NOMES = ['Maximiliano Wwww', 'Mariana Mmmmmmmm', 'Guilherme Wagner', 'Bernadete Moraes', 'Sebastião Mendes', 'Wanderley Amaral', 'Francisca Mamede', 'Henrique Montoya', 'Margarida Womack', 'Leonardo Wemmers', 'Antonella Moreno', 'Washington Mello'];
 const BICHOS = ['raposa', 'panda', 'sapo', 'leao', 'gato', 'coelho', 'unicornio', 'urso', 'macaco', 'pinguim', 'tucano', 'capivara'];
-const baralho = [{ id: 'm1', faixa: '16mais', tipo: 'Pessoa', resposta: 'Resposta comprida de mentira quarentas!!', aceitas: [], dicas: Array.from({ length: VALORES.dicas }, (_, i) => ({ t: enche(`Dica ${i + 1}: sou`, 90) })) }];
+const baralho = [{ id: 'm1', faixa: '16mais', tipo: 'Pessoa', resposta: 'Resposta comprida de mentira quarentas!!', aceitas: ['Outro jeito comprido de dizer', 'Mais um apelido bem grande', 'Terceira forma de falar isso', 'Quarta maneira aceita tambem'], dicas: Array.from({ length: VALORES.dicas }, (_, i) => ({ t: enche(`Dica ${i + 1}: sou`, 90) })) }];
 
 function dois(duracao) {
   const s = semente(11);
@@ -77,6 +77,7 @@ const CENAS_TV = {
   descartada: [(e) => { todas(e, 3); e.fase = 'fim_carta'; e.descartada = true; }],
   dado: [(e) => { revelada(e); e.pendencia = { tipo: 'dado', quem: 'p1', opcoes: [] }; e.fase = 'dado'; }],
   pausa: [(e) => { todas(e, 3); e.pausa = { motivo: 'leitor', fase: 'contagem' }; e.fase = 'pausada'; }],
+  'sem-dica': [(e) => { e.carta.abertas = [16]; e.fase = 'escolha'; }, [{ tipo: 'evento', evento: 'voltar', quem: 'p1' }, { tipo: 'nada', motivo: 'sem_dica' }], { espera: 2300 }],
   podio: [(e) => { juntos(45)(e); e.fase = 'podio'; e.vencedores = ['p1', 'p2', 'p3']; e.carta = null; e.resultado = null; }],
 };
 const CENAS_CEL = {
@@ -92,6 +93,11 @@ const CENAS_CEL = {
   'le-dica': [(e) => { e.fase = 'leitura'; e.carta.lendo = 7; e.carta.abertas = [1]; }, 'p0'],
   'le-evento': [(e) => { e.fase = 'leitura'; e.carta.lendo = 16; e.carta.abertas = [1]; }, 'p0'],
   'le-julga': [(e) => { todas(e, 4); e.fase = 'contagem'; e.desfaz = {}; }, 'p0'],
+  'le-dica-desfazer': [(e) => { e.fase = 'leitura'; e.carta.lendo = 7; e.carta.abertas = [1]; e.desfaz = {}; }, 'p0'],
+  'le-dica-segredo': [(e) => { e.fase = 'leitura'; e.carta.lendo = 7; e.carta.abertas = [1]; e.desfaz = {}; }, 'p0'],
+  'le-julga-segredo': [(e) => { todas(e, 4); e.fase = 'contagem'; e.desfaz = {}; }, 'p0'],
+  'ficha-e-naoleio': [(e) => { todas(e, 4); e.fase = 'escolha'; e.jogadores.p2.fichas = 2; }, 'p2'],
+  'espera-falta': [(e) => { todas(e, 4); e.fase = 'escolha'; }, 'p11'],
   'le-confirma': [(e) => { todas(e, 4); e.fase = 'confirmando'; e.confirma = { quem: 'p1', veredito: 'acertou' }; }, 'p0'],
   'vez-fala': [(e) => { todas(e, 4); e.fase = 'contagem'; }, 'p1'],
   'com-ficha': [(e) => { todas(e, 4); e.fase = 'contagem'; e.jogadores.p2.fichas = 2; e.jogadores.p2.protegido = true; e.jogadores.p2.dobro = true; }, 'p2'],
@@ -178,7 +184,7 @@ try {
         if (!entrando) await p.eval(`__manda(${JSON.stringify(vista(e, quem))})`);
         if (nomeCena === 'entrar-com-erro') { await p.eval("document.querySelector('#adv-form [type=submit]').click()"); }
         // "segure para ver": o dedo encosta e não solta
-        if (nomeCena === 'le-resposta') await p.eval("document.getElementById('adv-segredo').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))");
+        if (nomeCena === 'le-resposta' || nomeCena.endsWith('-segredo')) await p.eval("document.getElementById('adv-segredo').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))");
         if (nomeCena === 'sair') { await dorme(450); await p.clica('[data-a=sair]'); }
         if (nomeCena === 'resposta') {
           const antes = structuredClone(e); antes.fase = 'contagem'; antes.resultado = null; antes.faseId--;
@@ -187,6 +193,16 @@ try {
         if (avisos.length) await p.eval(`__manda(${JSON.stringify(vista(e, quem))}, ${JSON.stringify(avisos)})`);
         await dorme(op.espera || (ehTv ? 900 : 300));
         const ruins = await p.eval(`(${mede})(${ehTv})`);
+        // "não leio" longe do botão da ficha, para o dedo não errar
+        if (nomeCena === 'ficha-e-naoleio') {
+          const folga = await p.eval("document.querySelector('#adv-pe .adv-naoleio .adv-caixa').getBoundingClientRect().top - document.querySelector('#adv-pe [data-a=ficha]').getBoundingClientRect().bottom");
+          if (!(folga >= 16)) ruins.push('"não leio" a ' + Math.round(folga) + 'px do botão da ficha');
+        }
+        // o que quem lê precisa tocar não pode ficar abaixo da dobra
+        if (!ehTv && nomeCena.startsWith('le-')) {
+          const fundo = await p.eval("Math.max(0, ...[...document.querySelectorAll('#adv-tela [data-a], #adv-segredo')].map((x) => x.getBoundingClientRect().bottom))");
+          if (fundo > h + 1) ruins.push('botão abaixo da tela: ' + Math.round(fundo));
+        }
         // a dica tem de ser lida do sofá
         if (ehTv && nomeCena.startsWith('carta') && w === 1280) {
           const letra = await p.eval("Math.min(999, ...[...document.querySelectorAll('#adv-lista li, #adv-nova')].filter((x) => x.offsetHeight && x.textContent).map((x) => parseFloat(getComputedStyle(x).fontSize)))");

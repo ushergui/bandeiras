@@ -78,7 +78,7 @@
 .adv-segredo small:empty { display: none; }
 .adv-falta { font-weight: 800; }
 .adv-miudo { font-size: .85rem; text-align: center; opacity: .85; }
-.adv-no-pe { font-size: .9rem; margin-top: 6px; }
+.adv-no-pe { font-size: .9rem; margin-top: 18px; }
 .adv-julga { flex: 1; display: flex; flex-direction: column; text-align: center; gap: 8px; }
 .adv-julga .adv-longe { margin-top: auto; }
 

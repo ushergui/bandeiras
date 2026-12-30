@@ -51,9 +51,9 @@ html { font-size: 1.6vw; }
 .adv-fora { opacity: .45; }
 
 /* explicação */
-#adv-explica { padding-top: 4rem; }
-#adv-regras { list-style: none; margin: 2rem auto 1rem; width: 48rem; }
-#adv-regras li { color: #1d1a2b; font-size: 1.55rem; padding: 1.1rem 2rem 1.3rem; margin-bottom: 1rem; text-align: left; }
+#adv-explica { padding-top: 2rem; }
+#adv-regras { list-style: none; margin: 1.2rem auto .4rem; width: 48rem; }
+#adv-regras li { color: #1d1a2b; font-size: 1.5rem; padding: .65rem 2rem .8rem; margin-bottom: .6rem; text-align: left; }
 #adv-regras li b { display: inline-block; width: 2rem; }
 .adv-nota { font-size: 1.1rem; }
 

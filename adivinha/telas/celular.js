@@ -329,7 +329,9 @@
     poe('adv-tela', tela());
     if (segurando) mostra();
     // "não leio" também no meio da partida e para quem entrou atrasado
-    var naoLeio = v.fase !== 'sala' && v.fase !== 'podio' && v.fase !== 'explica' && v.leitor !== eu.id;
+    // some enquanto a pessoa tem uma escolha a tocar, para não disputar a tela
+    var escolhendo = (v.fase === 'escolha' && v.vez === eu.id) || (v.pendencia && v.pendencia.quem === eu.id);
+    var naoLeio = v.fase !== 'sala' && v.fase !== 'podio' && v.fase !== 'explica' && v.leitor !== eu.id && !escolhendo;
     poe('adv-pe', (v.podeFicha ? botao('ficha', 'Usar ficha de palpite', 'rosa', 'adv-grandao') : '') + (naoLeio ? caixaNaoLeio('adv-no-pe') : ''));
     tique();
   }

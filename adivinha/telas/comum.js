@@ -27,10 +27,10 @@
   var DURACOES = { rapida: ['Rápida', 'mais ou menos 20 min'], normal: ['Normal', 'mais ou menos 40 min'], longa: ['Longa', 'mais ou menos 60 min'] };
   var REGRAS = [
     'Quem lê mostra uma dica por vez.',
-    'Na sua vez, escolha um número e arrisque em voz alta.',
-    'Acertou cedo? Anda mais casas (nunca menos de 5). Vence quem chegar mais longe.',
-    'Alguns números e casas escondem surpresas.',
-    'Fora da sua vez, segredo! Só fala quem está na vez ou usa ficha.'
+    'Na sua vez, escolha um número e arrisque.',
+    'Acertou cedo? Anda mais (mínimo 5 casas).',
+    'Há surpresas. Vence quem for mais longe.',
+    'Fora da vez, segredo! Só fala com ficha.'
   ];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (x) { return '&#' + x.charCodeAt(0) + ';'; }); }
