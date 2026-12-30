@@ -72,7 +72,7 @@ const CENAS_TV = {
   'tabuleiro-30-juntos': [juntos(12), [], { duracao: 'rapida' }],
   'tabuleiro-125-juntos': [juntos(62), [], { n: 2 }],
   'tabuleiro-45-espalhados': [espalhados],
-  'tabuleiro-125-doze': [juntos(62), [], { duracao: 'longa', fim: 125 }],
+  'tabuleiro-125-doze': [juntos(104), [], { duracao: 'longa', fim: 125 }],
   surpresa: [juntos(12), [{ tipo: 'surpresa', surpresa: 'passaporte', quem: 'p1', casa: 12 }], { espera: 700 }],
   descartada: [(e) => { todas(e, 3); e.fase = 'fim_carta'; e.descartada = true; }],
   dado: [(e) => { revelada(e); e.pendencia = { tipo: 'dado', quem: 'p1', opcoes: [] }; e.fase = 'dado'; }],
