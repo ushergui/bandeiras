@@ -148,8 +148,12 @@ h1 { font-family: var(--kp-titulo); font-weight: 400; letter-spacing: 0; backgro
 @media (prefers-reduced-motion: reduce) { .setup-opt.selected, .mode-button:active { transform: none; } }
 
 /* onde o emoji mandava no tamanho da linha, o ícone ocupa a mesma caixa */
-.apb-gift > .kp-i { width: 1.25em; height: 1em; vertical-align: top; }
+.apb-gift > .kp-i { width: 1.25em; height: 1.2em; vertical-align: top; }
 .mb-icon > .kp-i, .nav-ic > .kp-i, .at-icon > .kp-i, .dc-icon > .kp-i, .ot-wild-ic > .kp-i, .rk-medal > .kp-i { width: 1.1em; height: 1em; vertical-align: top; }
 .icon-btn > .kp-i { width: 1.45rem; height: 1.45rem; vertical-align: 0; }
 .pack-emoji > .kp-i { width: 1.3em; height: 1.3em; }
 .memory-card-front > .kp-i { width: 1.2em; height: 1.2em; }
+
+/* álbum e pacote: mesma altura de antes */
+.apb-gift > .kp-i { height: 1.35em; }
+.pack-emoji > .kp-i { height: calc(1.3em + 2px); }
