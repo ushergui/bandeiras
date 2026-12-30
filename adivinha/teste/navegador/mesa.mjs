@@ -66,22 +66,31 @@ export function semente(n) {
   return () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+// a resposta certa do baralho falso sai do número escrito na própria dica
+const CERTA = `(() => { const m = /DICA-(\\d\\d)/.exec(document.querySelector('.adv-agora')?.textContent || ''); return m ? 'resposta secreta ' + m[1] : ''; })()`;
+
 // uma jogada de alguém, olhando só os botões que a pessoa vê; devolve o que tocou
-export function jogador(mesa, sorteio) {
-  const PRIORIDADE = ['pular', 'alvo', 'rolar', 'abrir', 'escolher', 'ficha', 'desfazer', 'confirmar', 'acertou', 'errou'];
+export function jogador(mesa, sorteio, { sabe = 0.2 } = {}) {
   return async () => {
     const vistas = await Promise.all(mesa.celulares.map((c) => c.eval(`[...document.querySelectorAll('button[data-a]')].map((b) => b.getAttribute('data-a'))`)));
     const pode = (a) => vistas.map((l, i) => (l.includes(a) ? i : -1)).filter((i) => i >= 0);
-    for (const acao of PRIORIDADE) {
-      let quem = pode(acao);
+    for (const acao of ['pular', 'alvo', 'enviar']) {
+      const quem = pode(acao);
       if (!quem.length) continue;
-      if (acao === 'ficha' && sorteio() > 0.25) continue;
-      if (acao === 'desfazer' && sorteio() > 0.08) continue;
-      if (acao === 'acertou' && sorteio() > 0.3) continue;
-      const i = quem[Math.floor(sorteio() * quem.length)], n = vistas[i].filter((a) => a === acao).length;
-      if (await toca(mesa.celulares[i], acao, Math.floor(sorteio() * n))) return acao;
+      const i = quem[Math.floor(sorteio() * quem.length)], c = mesa.celulares[i], n = vistas[i].filter((a) => a === acao).length;
+      if (acao !== 'enviar') { if (await toca(c, acao, Math.floor(sorteio() * n))) return acao; continue; }
+      // todos os que devem respondem ao mesmo tempo, como na sala de verdade
+      const planos = quem.map(() => sorteio());
+      await Promise.all(quem.map(async (q, k) => {
+        const cel = mesa.celulares[q];
+        if (planos[k] < 0.4) return toca(cel, 'passar');
+        const texto = planos[k] > 1 - sabe ? await cel.eval(CERTA) : 'chute errado ' + 'abcdefghijklm'[q];
+        await cel.escreve('#adv-palpite', texto).catch(() => {});
+        return toca(cel, 'enviar');
+      }));
+      return acao;
     }
-    await dorme(400);
+    await dorme(300);
     return '';
   };
 }

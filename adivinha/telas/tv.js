@@ -64,9 +64,7 @@
     } catch (e) {}
   }
   function som(n, vol) { toca('efeito', 'effects/' + n + '.mp3', vol || 0.6); }
-  // a voz nunca passa por cima de quem está lendo ou palpitando
-  var MUDAS = { leitura: 1, contagem: 1, tolerancia: 1, ficha: 1, ficha_tolerancia: 1, julgar: 1 };
-  function narra(n, acabou) { if (v && !MUDAS[v.fase]) toca('voz', 'adivinha/' + n + '.mp3', 1, acabou); }
+  function narra(n, acabou) { toca('voz', 'adivinha/' + n + '.mp3', 1, acabou); }
   function toque() { var n = ctx.createBufferSource(); n.buffer = ctx.createBuffer(1, 1, 22050); n.connect(ctx.destination); n.start(0); }
   // sem ctx.state, o jeito de saber se o som anda é ver o relógio dele andar (como em js/tv.js)
   function confereRelogio(vez) {
@@ -191,7 +189,8 @@
   function pede(tipo) { if (v) ADV.posta('acao', { codigo: sala.codigo, segredo: sala.segredo, tipo: tipo, fase: v.faseId, id: ADV.pedido() }); }
 
   // ───────── telas ─────────
-  var TELAS = ['adv-abrindo', 'adv-sala', 'adv-explica', 'adv-carta', 'adv-tabuleiro', 'adv-podio'], atual = 'adv-abrindo';
+  var TELAS = ['adv-abrindo', 'adv-sala', 'adv-explica', 'adv-tema', 'adv-carta', 'adv-portas', 'adv-tabuleiro', 'adv-podio'], atual = 'adv-abrindo';
+  var DA_FASE = { sala: 'adv-sala', podio: 'adv-podio', explica: 'adv-explica', tema: 'adv-tema', dica: 'adv-carta', portas: 'adv-portas' };
   function mostraTela(id) {
     if (atual === id) return false;
     atual = id;
@@ -199,88 +198,167 @@
     return true;
   }
   function qualTela() {
-    var f = v.fase;
-    if (f === 'sala') return 'adv-sala';
-    if (f === 'podio') return 'adv-podio';
-    if (!v.carta) return 'adv-explica';
-    if (f === 'revelada' || f === 'fim_carta' || v.resultado || v.descartada) return 'adv-tabuleiro';
-    return 'adv-carta';
+    if (v.fase === 'pausada') return v.resposta ? 'adv-tabuleiro' : v.carta && v.carta.k ? 'adv-carta' : 'adv-explica';
+    return DA_FASE[v.fase] || 'adv-tabuleiro';
   }
   function resta() { return v && v.restante != null ? Math.max(0, v.restante - (Date.now() - chegou)) : null; }
+  function transforma(e, t) { e.style.webkitTransform = e.style.transform = t; }
+  // diminui a letra até o que está dentro caber
+  function cabe(e, tam, min) {
+    e.style.fontSize = tam + 'rem';
+    while (tam > min && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) { tam -= 0.08; e.style.fontSize = tam + 'rem'; }
+  }
 
   function pintaSala() {
-    var faixas = v.cfg.faixas.length === 4 ? 'todas as idades' : v.cfg.faixas.map(function (f) { return ADV.FAIXAS[f]; }).join(', ');
-    var d = ADV.DURACOES[v.cfg.duracao], n = v.jogadores.length, b = $('adv-comecar');
-    poe('adv-cfg', 'Partida <b>' + d[0].toLowerCase() + '</b> (' + d[1] + ') · cartas: ' + faixas);
+    var d = ADV.DURACOES[v.cfg.duracao], n = v.jogadores.length, b = $('adv-comecar'), t = n < 2 ? 'Esperando jogadores' : 'Começar';
+    poe('adv-cfg', 'Partida <b>' + d[0].toLowerCase() + '</b> (' + d[1] + ') · <b>' + ADV.IDADES[ADV.idade(v)][0].toLowerCase() + '</b>');
     b.disabled = n < 2;
-    if (b.textContent !== (n < 2 ? 'Esperando jogadores' : 'Começar')) b.textContent = n < 2 ? 'Esperando jogadores' : 'Começar';
+    if (b.textContent !== t) b.textContent = t;
     poe('adv-gente', v.jogadores.map(function (j) {
-      return '<div class="adv-pessoa' + (j.conectado ? '' : ' adv-fora') + '">' + cara(j) + '<b>' + esc(j.nome) + '</b>' + (j.naoLe ? '<small>não lê</small>' : '') + '</div>';
+      return '<div class="adv-pessoa' + (j.conectado ? '' : ' adv-fora') + '">' + cara(j) + '<b>' + esc(j.nome) + '</b></div>';
     }).join(''));
   }
 
-  function estado() {
-    var f = v.fase, quem = esc(nome(v, v.respondendo)), vez = esc(nome(v, v.vez)), p = v.pendencia;
-    if (f === 'escolha') return vez + ', escolha um número no celular';
-    if (f === 'leitura') return esc(nome(v, v.leitor)) + ' vai ler o número ' + v.carta.escolhido;
-    if (f === 'contagem') return 'Valendo, ' + quem + '!';
-    if (f === 'tolerancia' || f === 'ficha_tolerancia') return 'Tempo!';
-    if (f === 'ficha') return quem + ' usou uma ficha!';
-    if (f === 'julgar') return esc(nome(v, v.leitor)) + ', acertou?';
-    if (f === 'confirmando') return 'Conferindo…';
-    if (f === 'alvo' && p) return esc(nome(v, p.quem)) + ' está escolhendo alguém';
-    if (f === 'dado' && p) return esc(nome(v, p.quem)) + ' vai rolar o dado';
-    return '&nbsp;';
-  }
-  function itemHtml(a) {
-    return a.tipo === 'dica' ? '<b>' + a.n + '</b> ' + esc(a.texto) : '<b>' + a.n + '</b> <em>Evento: ' + ADV.evento(v, a.evento).curto + '</em>';
-  }
-  function pintaCarta() {
-    var c = v.carta, abertos = {}, i, html = '', ult, resto, l;
-    poe('adv-tipo', '<b>' + esc(c.tipo) + '</b><small>' + ADV.FAIXAS[c.faixa] + '</small>');
-    var lj = ADV.acha(v, v.leitor), vj = ADV.acha(v, v.vez);
-    poe('adv-leitor', v.desempate ? '<b>Carta final!</b><small>' + v.desempate.empatados.map(function (id) { return esc(nome(v, id)); }).join(' · ') + '</small>' : '');
-    poe('adv-leitor', (v.desempate ? '<b class="adv-final-t">Carta final!</b> ' : '') + (lj ? cara(lj) + '<span><small>quem lê</small><b>' + esc(lj.nome) + '</b></span>' : ''));
-    poe('adv-vez', vj ? '<span><small>vez de</small><b>' + esc(vj.nome) + '</b></span>' + cara(vj) : '');
-    c.abertas.forEach(function (a) { abertos[a.n] = a.tipo; });
-    for (i = 1; i <= c.total; i++) html += '<span class="adv-num' + (abertos[i] ? ' adv-usado adv-' + abertos[i] : '') + (i === c.escolhido ? ' adv-escolhido' : '') + '">' + i + '</span>';
-    poe('adv-numeros', html);
-    poe('adv-estado', estado());
-    poe('adv-valendo', c.vale ? 'Acertando agora: <b>+' + c.vale + '</b>' : '');
-    ult = c.abertas[c.abertas.length - 1];
-    poe('adv-nova', ult ? '<p>' + itemHtml(ult) + '</p>' : '<p class="adv-vazio">Nenhuma dica ainda</p>');
-    // os eventos já aparecem em roxo nos números: a lista fica só com as dicas, em letra maior
-    resto = c.abertas.slice(0, -1).reverse().filter(function (a) { return a.tipo === 'dica'; });
-    if (poe('adv-lista', resto.map(function (a) { return '<li>' + itemHtml(a) + '</li>'; }).join(''))) {
-      // diminui a letra até todas caberem
-      l = $('adv-lista'); l.style.fontSize = '';
-      for (i = 0; i < 10 && l.scrollHeight > l.clientHeight + 1; i++) l.style.fontSize = (1.1 - (i + 1) * 0.05) + 'rem';
+  // ───────── roleta do tema ─────────
+  var relogios = [];
+  function daqui(ms, f) { relogios.push(setTimeout(f, ms)); }
+  function paraTudo() { relogios.forEach(clearTimeout); relogios = []; }
+  function roleta() {
+    var t = v.carta.tipo, outros = (v.temas || []).filter(function (x) { return x !== t; }), i, itens = [], tiras = $('adv-tiras'), x = v.carta.especial, passa = resta() > 4500;
+    if (!outros.length) outros = ['Bicho', 'Lugar', 'Comida', 'Objeto'].filter(function (y) { return y !== t; });
+    for (i = 0; i < 22; i++) itens.push(outros[(i * 7 + v.cartas) % outros.length]);
+    itens.push(t);
+    poe('adv-tema-n', v.desempate ? '<b class="adv-final-t">Carta final!</b> ' + v.desempate.empatados.map(function (id) { return esc(nome(v, id)); }).join(' × ') : 'Carta ' + v.cartas + ': o tema é…');
+    vira('adv-especial', false);
+    tiras.className = '';
+    tiras.innerHTML = itens.map(function (y) { return '<p>' + esc(y) + '</p>'; }).join('');
+    transforma(tiras, passa ? 'translate3d(0,0,0)' : 'translate3d(0,-' + 22 * 8 + 'rem,0)');
+    if (passa) {
+      daqui(60, function () { tiras.className = 'adv-girando'; transforma(tiras, 'translate3d(0,-' + 22 * 8 + 'rem,0)'); });
+      for (i = 0; i < 13; i++) daqui(120 + i * i * 19, function () { toca('tique', 'effects/sfx/tique.mp3', 0.4); });
+      daqui(3500, function () { som('sfx/reveal_common'); });
     }
-    pintaFaixa();
+    if (x) daqui(passa ? 4300 : 0, function () {
+      $('adv-especial').innerHTML = figura(FIG.especial(x)) + '<b>' + ADV.ESPECIAIS[x].nome + '</b><p>' + ADV.ESPECIAIS[x].efeito + '</p>';
+      $('adv-especial').className = 'bloco-manga';
+      som('sfx/reveal_rare');
+    });
   }
 
-  // faixa fina com a posição de todos, lado a lado para ninguém cobrir ninguém
-  var daFaixa = {};
-  function pintaFaixa() {
-    var caixa = $('adv-faixa-gente'), W = caixa.clientWidth, tam, livre = 0, vivos = {}, id, lista, k;
-    if (!W || !v.tabuleiro) return;
-    tam = W * 0.036;
-    lista = v.jogadores.slice().sort(function (a, b) { return a.pos - b.pos; });
-    var xs = lista.map(function (j) { return Math.min(1, j.pos / v.tabuleiro.fim) * (W - tam); });
-    lista.forEach(function (j, i) { xs[i] = Math.max(xs[i], livre); livre = xs[i] + tam; });
-    // o que passou da ponta volta, empurrando os de trás
-    var teto = W - tam;
-    for (k = lista.length - 1; k >= 0; k--) { xs[k] = Math.min(xs[k], teto); teto = xs[k] - tam; }
-    lista.forEach(function (j, i) {
-      var e = daFaixa[j.id];
-      if (!e) { e = daFaixa[j.id] = document.createElement('i'); e.innerHTML = ADV.bicho(j); caixa.appendChild(e); }
-      e.className = 'adv-mini' + (j.id === v.vez ? ' adv-davez' : '');
-      e.style.width = tam + 'px';
-      e.style.webkitTransform = e.style.transform = 'translate3d(' + Math.round(xs[i]) + 'px,0,0)';
-      vivos[j.id] = 1;
+  // ───────── a dica ─────────
+  var turma = {}, turmaIds = '';
+  function pintaTurma() {
+    var ids = v.jogadores.map(function (j) { return j.id + j.nome + j.bicho; }).join('|'), faltam = v.faltam || [], n = 0;
+    if (ids !== turmaIds) {
+      turmaIds = ids; turma = {};
+      $('adv-turma').innerHTML = v.jogadores.map(function (j) { return '<div>' + cara(j) + '<b>' + esc(j.nome) + '</b><i class="adv-selo">' + FIG.sinal('certo', '#1d1a2b') + '</i></div>'; }).join('');
+      v.jogadores.forEach(function (j, i) { turma[j.id] = $('adv-turma').children[i]; });
+    }
+    v.jogadores.forEach(function (j) {
+      var acertou = v.acertaram.indexOf(j.id) >= 0, falta = faltam.indexOf(j.id) >= 0, fez = (v.respondeu || []).indexOf(j.id) >= 0;
+      var c = acertou ? 'adv-acertou' : fez ? 'adv-fez' : falta ? 'adv-falta' : 'adv-fora';
+      if (falta) n++;
+      if (turma[j.id].className !== c) { if (c === 'adv-fez' && turma[j.id].className === 'adv-falta') som('sfx/coin', 0.35); turma[j.id].className = c; }
     });
-    for (id in daFaixa) if (!vivos[id]) { caixa.removeChild(daFaixa[id]); delete daFaixa[id]; }
-    poe('adv-faixa-fim', 'fim ' + v.tabuleiro.fim);
+    return n;
+  }
+  function pintaCarta() {
+    var c = v.carta, n = c.dicas.length, x = c.especial, falta = pintaTurma(), l = $('adv-lista'), p = $('adv-nova').firstChild;
+    poe('adv-tipo', '<b>' + esc(c.tipo) + '</b>' + (x ? '<small>' + ADV.ESPECIAIS[x].curto + '</small>' : v.desempate ? '<small>carta final</small>' : ''));
+    poe('adv-qual', c.ultima ? '<b class="adv-final-t">Última chance!</b>' : 'Dica <b>' + c.k + '</b> de ' + c.total);
+    poe('adv-vale', v.desempate ? '' : 'Vale <b>' + c.vale + '</b>');
+    poe('adv-estado', v.fase !== 'dica' ? '&nbsp;' : !falta ? 'Todo mundo respondeu!' : falta > 4 ? 'Faltam ' + falta + ' pessoas' : (falta > 1 ? 'Faltam ' : 'Falta ') + v.faltam.map(function (id) { return '<b>' + esc(nome(v, id)) + '</b>'; }).join(', '));
+    if (feito.dica !== v.cartas + ':' + n) {
+      feito.dica = v.cartas + ':' + n;
+      p.textContent = c.dicas[n - 1] || '';
+      $('adv-nova').className = 'bloco-creme';
+      void $('adv-nova').offsetWidth; // a animação recomeça
+      $('adv-nova').className = 'bloco-creme adv-chega';
+      cabe(p, 2.7, 1.3);
+      l.innerHTML = c.dicas.slice(0, -1).map(function (t, i) { return '<li><b>' + (i + 1) + '</b> ' + esc(t) + '</li>'; }).reverse().join('');
+      cabe(l, 1.35, 0.9);
+    }
+  }
+
+  // ───────── as portas ─────────
+  // Os bichinhos andam juntos, hesitam e se dividem; só depois as portas contam quem acertou.
+  var ERROS = ['adv-e-buraco', 'adv-e-torta', 'adv-e-panqueca', 'adv-e-mola'], ACERTOS = ['adv-a-festa', 'adv-a-puxa', 'adv-a-arromba', 'adv-a-coroa'];
+  function porta(i) {
+    $('adv-porta' + i).className = 'adv-porta' + (i ? ' adv-dir' : '');
+    $('adv-porta' + i).innerHTML = '<div class="adv-vao"></div><div class="adv-folha"><span>?</span></div><i class="adv-braco">' + FIG.fig('braco') + '</i><i class="adv-mola">' + FIG.fig('mola') + '</i><div class="adv-buraco"></div>';
+  }
+  function chuva(quantos) {
+    var i, h = '', cores = ['#f4523b', '#ffb52e', '#74cdf0', '#ff8fb1', '#fff8e7', '#1f9d63'];
+    for (i = 0; i < quantos; i++) h += '<i style="left:' + (i * 97 % 100) + '%;background:' + cores[i % 6] + ';-webkit-animation-delay:' + (i % 6) * 0.12 + 's;animation-delay:' + (i % 6) * 0.12 + 's"></i>';
+    return '<div class="adv-papeis">' + h + '</div>';
+  }
+  function pintaPortas(jaFoi) {
+    var r = v.portas, lado = v.faseId % 2, certa = lado, errada = 1 - lado, atores = {}, caixa = $('adv-atores'), todos = [], n, tam;
+    [0, 1].forEach(porta);
+    vira('adv-fim-portas', false);
+    r.certos.forEach(function (id) { todos.push([id, certa]); });
+    r.errados.forEach(function (x) { todos.push([x.id, errada]); });
+    // a ordem de entrada é a da sala: quem vai para que lado não se adivinha antes
+    todos = todos.filter(function (t) { return ADV.acha(v, t[0]); }).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    n = todos.length; tam = n < 4 ? 6.4 : n < 7 ? 5.2 : 4.2;
+    caixa.innerHTML = '';
+    function vai(a, x, y) { a.x = x; a.y = y; transforma(a.e, 'translate3d(' + x + 'rem,' + y + 'rem,0)'); }
+    function junto(i, cx, cy, quantos, passo) { // lugar de cada um num grupo em fileiras de até quatro
+      var cols = Math.min(4, quantos), lin = Math.floor(i / cols), nesta = Math.min(cols, quantos - lin * cols);
+      return [cx + (i % cols - (nesta - 1) / 2) * passo - tam / 2, cy + lin * tam * 0.72 - tam];
+    }
+    todos.forEach(function (t, i) {
+      var j = ADV.acha(v, t[0]), e = document.createElement('div'), p = junto(i, 31.2, 37, n, tam * 0.95);
+      e.className = 'adv-ator'; e.style.width = tam + 'rem'; e.style.height = tam * 1.08 + 'rem';
+      e.innerHTML = '<div class="adv-corpinho">' + ADV.bicho(j) + '<i class="adv-torta">' + FIG.fig('torta') + '</i><i class="adv-coroa">' + FIG.fig('coroa') + '</i></div>';
+      caixa.appendChild(e);
+      atores[t[0]] = { e: e, lado: t[1], i: i };
+      vai(atores[t[0]], p[0], p[1]);
+    });
+    poe('adv-banco', r.passaram.length ? '<small>' + (r.passaram.length > 1 ? 'passaram' : 'passou') + '</small>' + r.passaram.map(function (id) { var j = ADV.acha(v, id); return j ? cara(j) : ''; }).join('') + figura(FIG.fig('pipoca')) : '');
+    function cada(f) { var id; for (id in atores) f(atores[id], id); }
+    function classe(c) { caixa.className = c; }
+    function noLado(l) { return todos.filter(function (t) { return t[1] === l; }); }
+    function chega() {
+      [0, 1].forEach(function (l) {
+        var g = noLado(l);
+        g.forEach(function (t, i) { var p = junto(i, l ? 47 : 15.5, 24.6, g.length, tam * 0.8); vai(atores[t[0]], p[0], p[1]); });
+      });
+    }
+    function revelaPortas() {
+      var pc = $('adv-porta' + certa), pe = $('adv-porta' + errada);
+      pc.querySelector('span').innerHTML = FIG.sinal('certo'); pe.querySelector('span').innerHTML = FIG.sinal('errado');
+      pc.className += ' adv-certa' + (r.certos.length ? ' ' + ACERTOS[r.cena.acerto] : '');
+      pe.className += ' adv-errada' + (r.errados.length ? ' ' + ERROS[r.cena.erro] : '');
+      if (r.certos.length) pc.innerHTML += chuva(18);
+      cada(function (a) { a.e.className = 'adv-ator ' + (a.lado === certa ? ACERTOS[r.cena.acerto] : ERROS[r.cena.erro]); });
+      if (r.certos.length) som('sfx/correct', 0.8);
+      if (r.errados.length) setTimeout(function () { if (v && v.fase === 'portas') som(['sfx/whoosh', 'sfx/goo', 'sfx/ice_hit', 'sfx/wrong'][r.cena.erro], 0.7); }, r.certos.length ? 500 : 0);
+    }
+    function conta() {
+      var h = '';
+      r.certos.forEach(function (id) { var j = ADV.acha(v, id); if (j) h += '<div class="adv-certo">' + cara(j) + '<span><b>' + esc(j.nome) + '</b><small>acertou!' + (v.desempate ? '' : ' +' + r.vale) + '</small></span></div>'; });
+      r.errados.forEach(function (x) {
+        var j = ADV.acha(v, x.id);
+        if (j) h += '<div class="adv-errado">' + cara(j) + '<span><b>' + esc(j.nome) + '</b><q>' + esc(x.texto) + '</q><small>' + (j.erros ? '1 erro: no próximo, volta 1' : '2 erros: volta 1 casa') + '</small></span></div>';
+      });
+      $('adv-fim-portas').innerHTML = h;
+      $('adv-fim-portas').className = 'adv-gente' + (n > 6 ? 'c' : n > 2 ? 'b' : 'a');
+      poe('adv-portas-t', r.certos.length ? (r.chance ? 'Os outros têm uma última chance!' : r.certos.length > 1 ? 'Acertaram!' : esc(nome(v, r.certos[0])) + ' acertou!') : 'Ninguém acertou…');
+      if (r.certos.length) narra('acertou'); else if (r.acaba) narra('ninguem');
+    }
+    if (jaFoi) { classe('adv-parado'); chega(); revelaPortas(); conta(); return; }
+    poe('adv-portas-t', 'Será?');
+    classe('adv-anda');
+    som('sfx/shuffle', 0.5);
+    daqui(50, function () { cada(function (a) { var p = junto(a.i, 31.2, 27, n, tam * 0.9); vai(a, p[0], p[1]); }); });
+    daqui(1500, function () { classe('adv-duvida'); });
+    daqui(1700, function () { cada(function (a) { vai(a, a.x + (a.i % 2 ? 2 : -2), a.y); }); });
+    daqui(2200, function () { cada(function (a) { vai(a, a.x + (a.i % 2 ? -4 : 4), a.y); }); });
+    daqui(2800, function () { classe('adv-anda'); chega(); });
+    daqui(3800, function () { classe('adv-parado'); $('adv-porta0').className += ' adv-treme'; $('adv-porta1').className += ' adv-treme'; });
+    daqui(4300, revelaPortas);
+    daqui(5900, conta);
   }
 
   // ───────── tabuleiro e animações em fila ─────────
@@ -294,7 +372,7 @@
   function posicoes() { var o = {}; v.jogadores.forEach(function (j) { o[j.id] = j.pos; }); return o; }
   function zera() {
     vezFila++; fila = []; ocupada = false; clearTimeout(espera); tabuleiro.para();
-    cartoes = []; clearTimeout(mostrando); mostrando = null; aVirar = {};
+    aVirar = {};
     vira('adv-resposta', false); vira('adv-flash', false);
   }
   function enfileira(t) { fila.push(t); anda(); }
@@ -306,108 +384,68 @@
     ocupada = true;
     t(function () { if (meu !== vezFila) return; ocupada = false; anda(); });
   }
-  function flash(html, classe) {
+  // mostra um cartão, espera e libera o próximo passo da fila
+  function destaque(html, classe, dura, pronto) {
     $('adv-flash').className = classe + ' bloco-creme';
     $('adv-flash').innerHTML = html;
-  }
-  // dentro da fila do tabuleiro: mostra, espera e libera o próximo passo
-  function destaque(html, classe, dura, pronto) {
-    flash(html, classe);
     espera = setTimeout(function () { vira('adv-flash', false); pronto(); }, dura);
   }
-  // na tela da carta, um cartão de cada vez: nenhum apaga o outro
-  var cartoes = [], mostrando = null;
-  function cartao(html, classe, dura) { cartoes.push([html, classe, dura]); proximoCartao(); }
-  function proximoCartao() {
-    var c;
-    if (mostrando || !cartoes.length) return;
-    c = cartoes.shift();
-    flash(c[0], c[1]);
-    mostrando = setTimeout(function () { mostrando = null; vira('adv-flash', false); proximoCartao(); }, c[2]);
-  }
-  function cartaoHtml(fig, titulo, quem, texto) {
-    return figura(fig) + '<b>' + titulo + '</b><span>' + quem + '</span><p>' + texto + '</p>';
-  }
 
-  var VERBO = { trocar: 'troca de lugar com', voltar: 'manda voltar', carona: 'leva de carona', presente: 'dá um presente a', ima: 'puxa' };
+  var VERBO = { trocar: 'troca de lugar com', carona: 'leva de carona', presente: 'dá um presente a', ima: 'puxa' };
+  var NADA = { troca_lider: 'Quem acertou já está na frente: ninguém troca de lugar.', ima_sem_alvo: 'O ímã não achou ninguém.', tunel_sem_saida: 'Não há túnel à frente.' };
+  function recado(html) { enfileira(function (pronto) { destaque('<p>' + html + '</p>', 'adv-recado', 1400, pronto); }); }
   function trataAvisos(avisos) {
     avisos.forEach(function (a) {
-      var t, s;
-      if (a.tipo === 'evento') {
-        t = ADV.evento(v, a.evento);
-        cartao(cartaoHtml(FIG.evento(a.evento), t.nome, esc(nome(v, a.quem)), t.efeito), 'adv-evento adv-ev-' + a.evento, 2000);
-        som('sfx/whoosh'); narra('ev_' + a.evento);
-      } else if (a.tipo === 'surpresa') {
-        s = ADV.surpresa(v, a.surpresa);
+      if (a.tipo === 'surpresa') {
         enfileira(function (pronto) {
-          var o = {};
+          var o = {}, s = ADV.surpresa(a.surpresa);
           o[a.casa] = a.surpresa; delete aVirar[a.casa];
           tabuleiro.revela(o);
           som('sfx/reveal_rare'); narra('surpresa');
-          destaque(cartaoHtml(FIG.surpresa(a.surpresa), s.nome, esc(nome(v, a.quem)), s.efeito), 'adv-surpresa', 2100, pronto);
+          destaque(figura(FIG.surpresa(a.surpresa)) + '<b>' + s.nome + '</b><span>' + esc(nome(v, a.quem)) + '</span><p>' + s.efeito + '</p>', 'adv-surpresa', 2100, pronto);
         });
       } else if (a.tipo === 'anda') {
         enfileira(function (pronto) {
           if (atual !== 'adv-tabuleiro') { pronto(); return; }
+          if (a.causa === 'erros') som('sfx/wrong', 0.4);
           tabuleiro.anda(a.passos, a.causa, onde, v.jogadores, function () {}, function () { som('sfx/coin', 0.4); pronto(); });
         });
-      } else if (a.tipo === 'alvo' && VERBO[a.acao]) {
-        avisoRapido(esc(nome(v, a.quem)) + ' ' + VERBO[a.acao] + ' <b>' + esc(nome(v, a.alvo)) + '</b>' + (a.sorteado ? ' (sorteado)' : ''));
-      } else if (a.tipo === 'dado') avisoRapido(esc(nome(v, a.quem)) + ' tirou <b>' + a.valor + '</b> no dado');
-      else if (a.tipo === 'protegido') avisoRapido('O passaporte protegeu <b>' + esc(nome(v, a.quem)) + '</b>!');
-      else if (a.tipo === 'ficha') { avisoRapido('<b>' + esc(nome(v, a.quem)) + '</b> usou uma ficha!'); som('sfx/streak'); }
-      else if (a.tipo === 'nada') avisoRapido(a.motivo === 'troca_mesma_casa' ? 'Todos na mesma casa: nada muda.' : a.motivo === 'ima_sem_alvo' ? 'O ímã não achou ninguém.' : a.motivo === 'sem_dica' ? 'Nenhuma dica na mesa: a vez passa sem palpite.' : 'Não há túnel à frente.');
-      else if (a.tipo === 'alarme') alarme();
+      } else if (a.tipo === 'alvo' && VERBO[a.acao]) recado(esc(nome(v, a.quem)) + ' ' + VERBO[a.acao] + ' <b>' + esc(nome(v, a.alvo)) + '</b>');
+      else if (a.tipo === 'protegido') recado('O passaporte protegeu <b>' + esc(nome(v, a.quem)) + '</b>!');
+      else if (a.tipo === 'nada') recado(NADA[a.motivo]);
     });
   }
-  // recado curto que entra na fila do tabuleiro, ou aparece na hora na carta
-  function avisoRapido(html) {
-    if (v && qualTela() === 'adv-tabuleiro') enfileira(function (pronto) { destaque('<p>' + html + '</p>', 'adv-recado', 1400, pronto); });
-    else cartao('<p>' + html + '</p>', 'adv-recado', 1800);
-  }
 
+  function ic(svg, c) { return '<i class="adv-ic' + (c || '') + '">' + svg + '</i>'; }
   function pintaRanking() {
     var lista = v.jogadores.slice().sort(function (a, b) { return b.pos - a.pos; });
     poe('adv-ranking', lista.map(function (j) {
-      return '<div>' + cara(j) + '<span><b>' + esc(j.nome) + '</b><small>' + (j.espera ? 'entra na próxima' : j.pos >= v.tabuleiro.fim ? 'chegou' : 'casa ' + j.pos) + (j.protegido ? ' · salvo' : '') + (j.fichas ? ' <i class="adv-ficha">?</i>' + (j.fichas > 1 ? '<i class="adv-ficha">?</i>' : '') : '') + '</small></span></div>';
+      return '<div>' + cara(j) + '<span><b>' + esc(j.nome) + '</b><small>' + (j.espera ? 'entra na próxima' : j.pos >= v.tabuleiro.fim ? 'chegou' : 'casa ' + j.pos) + (j.protegido ? ic(FIG.surpresa('passaporte')) : '') + (j.dobro ? ic(FIG.surpresa('dobro')) : '') + (j.erros ? ic(FIG.sinal('errado'), ' adv-x') : '') + '</small></span></div>';
     }).join(''));
   }
+  function quemAcertou() {
+    var ids = Object.keys(v.pontos || {}).filter(function (id) { return ADV.acha(v, id); }).sort(function (a, b) { return v.pontos[b] - v.pontos[a]; });
+    if (!ids.length) return 'Ninguém acertou';
+    return ids.map(function (id) { return esc(nome(v, id)) + (v.desempate ? '' : ' +' + v.pontos[id]); }).join(' · ');
+  }
   function placa() {
-    var r = v.resultado, p = v.pendencia, linha;
-    if (v.descartada) return '<b class="adv-era">Carta descartada</b><span>Quem lia saiu. A resposta fica em segredo.</span>';
-    if (p) return '<b class="adv-era">' + esc(nome(v, p.quem)) + (p.tipo === 'dado' ? ' rola o dado' : ' escolhe alguém') + '</b><span>no celular</span>';
-    if (!r) return '';
-    linha = r.acertou ? esc(nome(v, r.acertou)) + (r.pontos ? ' +' + r.pontos : ' acertou!') : 'Ninguém acertou';
-    if (r.pontosLeitor) linha += ' · ' + esc(nome(v, r.leitor)) + ' (leu) +' + r.pontosLeitor;
-    return '<b class="adv-era">' + esc(v.resposta) + '</b><span>' + linha + '</span>';
+    var p = v.pendencia;
+    if (p) return '<b class="adv-era">' + esc(nome(v, p.quem)) + ' escolhe alguém</b><span>no celular</span>';
+    return v.resposta ? '<b class="adv-era">' + esc(v.resposta) + '</b><span>' + quemAcertou() + '</span>' : '';
   }
-
   function revelaResposta() {
-    var r = v.resultado, meu = vezFila;
+    var alguem = Object.keys(v.pontos || {}).length;
     enfileira(function (pronto) {
-      $('adv-resposta').innerHTML = '<div class="bloco-creme"><p>A resposta era</p><h2>' + esc(v.resposta) + '</h2><h3>' +
-        (r.acertou ? esc(nome(v, r.acertou)) + ' acertou!' : 'Ninguém acertou') + '</h3></div>';
+      $('adv-resposta').innerHTML = '<div class="bloco-creme"><p>A resposta era</p><h2>' + esc(v.resposta) + '</h2><h3>' + quemAcertou() + '</h3></div>';
       vira('adv-resposta', true);
-      som(r.acertou ? 'sfx/correct' : 'sfx/wrong'); narra(r.acertou ? 'acertou' : 'ninguem');
-      espera = setTimeout(function () { if (meu === vezFila) { vira('adv-resposta', false); pronto(); } }, 3000);
+      som(alguem ? 'sfx/reveal_legend' : 'sfx/defeat');
+      espera = setTimeout(function () { vira('adv-resposta', false); pronto(); }, 3300);
     });
-  }
-
-  function alarme() {
-    var i;
-    if (!ctx || barrado()) { som('sfx/wrong', 0.8); return; }
-    for (i = 0; i < 3; i++) {
-      var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * 0.22;
-      o.type = 'square'; o.frequency.value = 880; g.gain.value = 0.12;
-      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.14);
-    }
   }
 
   function aviso(titulo, texto) { $('adv-pausa').innerHTML = '<div class="bloco-creme"><h2>' + titulo + '</h2><p>' + texto + '</p></div>'; vira('adv-pausa', true); }
   var PAUSAS = {
     sozinho: ['Jogo em pausa', 'Precisa de pelo menos duas pessoas ligadas.'],
-    leitor: ['Quem lê caiu', 'Se não voltar, a carta é descartada.'],
-    volta: ['Voltando…', 'Esperando todo mundo religar.'],
     empatados: ['Carta final em espera', 'Os empatados precisam voltar.']
   };
 
@@ -424,35 +462,31 @@
     var antes = v, novaFase, id, entrou;
     v = novo; chegou = Date.now();
     novaFase = !antes || antes.faseId !== v.faseId;
-    if (MUDAS[v.fase]) cala('voz');
     if (v.fase !== 'pausada') vira('adv-pausa', false);
     else aviso(PAUSAS[v.pausa][0], PAUSAS[v.pausa][1]);
     id = v.fase === 'pausada' && antes ? atual : qualTela();
     // outra carta, outra partida ou tela recém-aberta: nada de animar o que já passou
     if (!antes || antes.cartas !== v.cartas || v.fase === 'sala' || v.fase === 'podio') { zera(); onde = posicoes(); }
-    if (antes && !v.resultado && !v.descartada && antes.resultado) zera();
+    if (novaFase) paraTudo();
     if (v.fase === 'sala' || id === 'adv-explica') tabuleiro.limpa(); // outra partida, outro mapa
     if (antes) avisos.forEach(function (a) { if (a.tipo === 'surpresa') aVirar[a.casa] = 1; });
     entrou = mostraTela(id);
     if (id === 'adv-sala') pintaSala();
     if (id === 'adv-podio') { podio(); if (entrou) { som('sfx/victory', 0.8); setTimeout(function () { narra('fim'); }, 900); } }
     if (id === 'adv-explica' && entrou) narra('comeco', function () { narra('regras'); });
-    if (id === 'adv-carta' && v.carta) {
-      pintaCarta();
-      if (antes && antes.cartas !== v.cartas) { narra(v.desempate ? 'desempate' : 'carta'); som('sfx/shuffle'); }
-    }
+    if (v.fase === 'tema' && novaFase) { roleta(); narra(v.desempate ? 'desempate' : 'carta'); }
+    if (id === 'adv-carta' && v.carta) { pintaCarta(); if (novaFase && antes && v.fase === 'dica') { som(v.carta.ultima ? 'sfx/streak' : 'sfx/whoosh', 0.5); if (v.carta.ultima) narra('chance'); } }
+    if (v.fase === 'portas' && novaFase) pintaPortas(resta() < 5500);
     if (id === 'adv-tabuleiro') {
       poe('adv-placa', placa());
       cabeEra();
       if (entrou) {
         // as posições de antes dos pontos, para os bichinhos saírem de onde estavam
-        if (antes) {
-          avisos.forEach(function (a) { if (a.tipo === 'anda') a.passos.forEach(function (p) { if (onde[p.id] === p.ate) onde[p.id] = p.de; }); });
-        }
+        if (antes) avisos.slice().reverse().forEach(function (a) { if (a.tipo === 'anda') a.passos.forEach(function (p) { if (onde[p.id] === p.ate) onde[p.id] = p.de; }); });
         tabuleiro.monta(mapa());
         tabuleiro.arruma(v.jogadores, onde);
         pintaRanking();
-        if (antes && novaFase && v.fase === 'revelada' && v.resultado) revelaResposta();
+        if (antes && novaFase && v.fase === 'revelada') revelaResposta();
       } else tabuleiro.monta(mapa());
     }
     if (antes) trataAvisos(avisos);
@@ -465,21 +499,21 @@
       var i, t;
       e.style.fontSize = '';
       t = parseFloat(window.getComputedStyle(e).fontSize);
-      for (i = 0; i < 12 && e.scrollWidth > e.clientWidth + 1; i++) { t *= 0.92; e.style.fontSize = t + 'px'; }
+      for (i = 0; i < 18 && e.scrollWidth > e.clientWidth + 1; i++) { t *= 0.92; e.style.fontSize = t + 'px'; }
     });
   }
 
   var ultimoTique = -1;
   function tique() {
-    var r, s, t = $('adv-tempo'), f;
+    var r, s, t = $('adv-tempo');
     if (!v || atual !== 'adv-carta') return;
-    f = v.fase; r = resta();
-    if (r == null || f === 'pausada') { t.className = ''; t.textContent = ''; return; }
+    r = resta();
+    if (r == null || v.fase !== 'dica') { t.className = 'adv-vazio'; t.textContent = ''; return; }
     s = Math.ceil(r / 1000);
-    t.className = f === 'contagem' || f === 'ficha' ? (s <= 3 ? 'adv-grande adv-fim-t' : 'adv-grande') : f === 'tolerancia' || f === 'ficha_tolerancia' ? 'adv-grande adv-fim-t' : '';
-    t.textContent = f === 'tolerancia' || f === 'ficha_tolerancia' ? '0' : f === 'leitura' ? '' : s;
-    if ((f === 'contagem' || f === 'ficha') && s <= 4 && s > 0 && s !== ultimoTique) { ultimoTique = s; toca('tique', 'effects/sfx/tique.mp3', 0.6); }
-    if (f !== 'contagem' && f !== 'ficha') ultimoTique = -1;
+    t.className = s <= 5 ? 'adv-fim-t' : '';
+    if (t.textContent !== String(s)) t.textContent = s;
+    if (s <= 5 && s > 0 && s !== ultimoTique) { ultimoTique = s; toca('tique', 'effects/sfx/tique.mp3', 0.6); }
+    if (s > 5) ultimoTique = -1;
   }
   setInterval(tique, 100);
 
@@ -491,11 +525,11 @@
   $('adv-denovo').onclick = function () { pede('sala_de_novo'); };
   document.addEventListener('keydown', liberaSom, true);
   document.addEventListener('click', liberaSom, true);
-  window.addEventListener('resize', function () { if (v && atual === 'adv-tabuleiro') { tabuleiro.monta(mapa()); tabuleiro.arruma(v.jogadores, onde); } if (v && atual === 'adv-carta') { feito['adv-lista'] = null; pintaCarta(); } });
+  window.addEventListener('resize', function () { if (v && atual === 'adv-tabuleiro') { tabuleiro.monta(mapa()); tabuleiro.arruma(v.jogadores, onde); } if (v && atual === 'adv-carta') { feito.dica = null; pintaCarta(); } });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { cala('voz'); cala('efeito'); } });
   if (ctx) {
     setTimeout(function () { if (barrado()) vira('adv-som', true); else if (ctx && !ctx.state) confereRelogio(1); }, 1000);
-    ['sfx/coin', 'sfx/whoosh', 'sfx/victory', 'sfx/tique', 'sfx/correct', 'sfx/wrong'].forEach(function (n) { baixa('effects/' + n + '.mp3'); });
+    ['sfx/coin', 'sfx/whoosh', 'sfx/victory', 'sfx/tique', 'sfx/correct', 'sfx/wrong', 'sfx/shuffle', 'sfx/reveal_common'].forEach(function (n) { baixa('effects/' + n + '.mp3'); });
   }
   abreSala();
 })();

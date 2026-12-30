@@ -4,33 +4,30 @@
   'use strict';
   var BICHOS = window.DG_BICHOS;
 
-  var EVENTOS = {
-    trocar: { nome: 'Troca de lugar!', efeito: 'Escolha alguém para trocar de casa.', curto: 'Troque de lugar com alguém' },
-    voltar: { nome: 'Volta 5!', efeito: 'Escolha alguém para voltar 5 casas.', curto: 'Faça alguém voltar 5 casas' },
-    avancar: { nome: 'Avance 3!', efeito: 'Ande 3 casas agora.', curto: 'Avance 3 casas' },
-    perder: { nome: 'Perdeu a vez!', efeito: 'Nada de palpite desta vez.', curto: 'Perca a vez' },
-    palpite: { nome: 'Palpite a qualquer hora!', efeito: 'Guarde a ficha e use quando quiser.', curto: 'Palpite a qualquer hora' }
-  };
   var SURPRESAS = {
-    palpite: { nome: 'Mais um palpite', efeito: 'Ganha uma ficha de palpite.' },
     carona: { nome: 'Carona', efeito: 'Anda 3 e leva mais alguém junto.' },
     mala: { nome: 'Mala perdida', efeito: 'Volta 4 casas para procurar.' },
     vento: { nome: 'Vento a favor', efeito: 'Quem está por último anda 5.' },
     ima: { nome: 'Ímã', efeito: 'Puxa a pessoa mais perto para cá.' },
     tunel: { nome: 'Túnel', efeito: 'Vai direto para a próxima saída.' },
     passaporte: { nome: 'Passaporte carimbado', efeito: 'Protege da próxima coisa ruim.' },
-    dado: { nome: 'Dado maluco', efeito: 'Role o dado no celular e ande.' },
-    dobro: { nome: 'Dica em dobro', efeito: 'Na próxima vez, abre dois números.' },
+    dobro: { nome: 'Pontos em dobro', efeito: 'O próximo acerto vale o dobro.' },
     presente: { nome: 'Presente', efeito: 'Dê 3 casas para outra pessoa.' }
+  };
+  var ESPECIAIS = {
+    dobro: { nome: 'Vale o dobro!', efeito: 'Cada dica vale duas vezes mais.', curto: 'vale o dobro' },
+    rapida: { nome: 'Carta relâmpago!', efeito: 'Só 20 segundos para cada dica.', curto: '20 segundos' },
+    troca: { nome: 'Troca-troca!', efeito: 'Quem acertar primeiro troca de lugar com alguém à frente.', curto: 'troca de lugar' }
   };
   var FAIXAS = { ate7: 'até 7 anos', '8a10': '8 a 10 anos', '11a15': '11 a 15 anos', '16mais': '16 ou mais' };
   var DURACOES = { rapida: ['Rápida', 'mais ou menos 20 min'], normal: ['Normal', 'mais ou menos 40 min'], longa: ['Longa', 'mais ou menos 60 min'] };
+  var IDADES = { todas: ['Todas as idades', 'fáceis e difíceis'], criancada: ['Criançada', 'só as mais fáceis'] };
   var REGRAS = [
-    'Quem lê mostra uma dica por vez.',
-    'Na sua vez, escolha um número e arrisque.',
-    'Acertou cedo? Anda mais (mínimo 5 casas).',
-    'Há surpresas. Vence quem for mais longe.',
-    'Fora da vez, segredo! Só fala com ficha.'
+    'Cada carta tem 10 dicas, da mais difícil para a mais fácil.',
+    'Todo mundo responde ao mesmo tempo, em segredo, no celular.',
+    'Acertou cedo? Anda mais: a 1ª dica vale 10 casas; a última, 1.',
+    'Passar não custa nada. A cada 2 erros, volta 1 casa.',
+    'Alguém acertou? Os outros têm uma última chance.'
   ];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (x) { return '&#' + x.charCodeAt(0) + ';'; }); }
@@ -41,10 +38,8 @@
     return null;
   }
   function nome(v, id) { var j = acha(v, id); return j ? j.nome : 'alguém'; }
-  // com duas pessoas não há ficha: o palpite vira outra coisa (a conta é a mesma do servidor)
-  function emDupla(v) { return v.jogadores.filter(function (j) { return !j.espera; }).length < 3; }
-  function evento(v, id) { return id === 'palpite' && emDupla(v) ? { nome: 'Palpite extra!', efeito: 'Dois palpites nesta vez.', curto: 'Dois palpites nesta vez' } : EVENTOS[id]; }
-  function surpresa(v, id) { return id === 'palpite' && emDupla(v) ? { nome: 'Mais um palpite', efeito: 'Em dupla, vale andar 2 casas.' } : SURPRESAS[id]; }
+  function surpresa(id) { return SURPRESAS[id]; }
+  function idade(v) { return v.cfg.faixas.indexOf('16mais') >= 0 || v.cfg.faixas.indexOf('11a15') >= 0 ? 'todas' : 'criancada'; }
 
   // armazenamento que não quebra quando o navegador não deixa
   var guarda = {
@@ -112,5 +107,5 @@
   var conta = 0;
   function pedido() { return (++conta).toString(36) + '-' + Math.floor(Math.random() * 1e12).toString(36); }
 
-  window.ADV = { evento: evento, surpresa: surpresa, EVENTOS: EVENTOS, SURPRESAS: SURPRESAS, FAIXAS: FAIXAS, DURACOES: DURACOES, REGRAS: REGRAS, esc: esc, bicho: bicho, acha: acha, nome: nome, guarda: guarda, posta: posta, liga: liga, pedido: pedido };
+  window.ADV = { surpresa: surpresa, idade: idade, SURPRESAS: SURPRESAS, ESPECIAIS: ESPECIAIS, IDADES: IDADES, FAIXAS: FAIXAS, DURACOES: DURACOES, REGRAS: REGRAS, esc: esc, bicho: bicho, acha: acha, nome: nome, guarda: guarda, posta: posta, liga: liga, pedido: pedido };
 })();

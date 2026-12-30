@@ -7,18 +7,16 @@ import { servidor, monta, jogador, semente, toca, errosDe, ESCUTA } from './mesa
 
 const MESAS = process.argv.slice(2).map(Number).filter(Boolean);
 const NOMES = ['Ana', 'Bruno', 'Carla', 'Davi', 'Eva', 'Fabio', 'Gil', 'Heloisa', 'Iris', 'Joao', 'Lia', 'Manu', 'Nina'];
-const TELA = { sala: 'adv-sala', explica: 'adv-explica', podio: 'adv-podio' };
+const TELA = { sala: 'adv-sala', explica: 'adv-explica', podio: 'adv-podio', tema: 'adv-tema', dica: 'adv-carta', portas: 'adv-portas' };
 
 const problemas = [];
 const ruim = (m) => { problemas.push(m); console.log('✖ ' + m); };
 
 async function vazou(mesa) {
-  const vistas = await Promise.all(mesa.celulares.map((c) => c.eval('window.__v && window.__v.secreto ? window.__v.secreto.resposta : null')));
-  const resposta = vistas.find(Boolean);
-  if (!resposta) return;
   for (const p of mesa.todos) {
-    const [aberta, fase, achou] = await p.eval(`[!!(window.__v && window.__v.resposta), window.__v && window.__v.fase, document.documentElement.outerHTML.includes(${JSON.stringify(resposta)})]`);
-    if (achou && !aberta) ruim(`resposta na tela de ${p.nome} antes da hora (fase ${fase})`);
+    const achou = await p.eval(`(() => { const v = window.__v; if (!v || v.resposta) return ''; const t = document.documentElement.outerHTML.replace(/<input[^>]*>/g, '');
+      const meu = v.meu && v.meu.texto ? 1 : 0, n = (t.match(/resposta.secreta/gi) || []).length; return n > meu ? v.fase : ''; })()`);
+    if (achou) ruim(`resposta na tela de ${p.nome} antes da hora (fase ${achou})`);
   }
 }
 
@@ -29,14 +27,14 @@ async function recarrega(p, ehTv, fase) {
     await dorme(250);
     if (ehTv) {
       const [tela, f] = await p.eval(`[document.querySelector('.adv-tela:not(.adv-some)').id, window.__v.fase]`);
-      const certas = TELA[f] ? [TELA[f]] : ['adv-carta', 'adv-tabuleiro'];
+      const certas = TELA[f] ? [TELA[f]] : ['adv-tabuleiro'];
       if (!certas.includes(tela)) ruim(`TV recarregada na fase ${f} mostrou ${tela}`);
     } else if (await p.eval(`!!document.getElementById('adv-form')`)) ruim(`${p.nome} recarregou em ${fase} e voltou ao formulário`);
   } catch (e) { ruim(`recarga de ${p.nome} na fase ${fase}: ${e.message}`); }
 }
 
 async function partida(mesa, sorteio, fases, rotulo) {
-  const jogada = jogador(mesa, sorteio), t0 = Date.now();
+  const jogada = jogador(mesa, sorteio, { sabe: 0.4 }), t0 = Date.now();
   if (!fases.has('sala')) { fases.add('sala'); await recarrega(mesa.telao, true, 'sala'); await recarrega(mesa.celulares[1], false, 'sala'); }
   await toca(mesa.celulares[0], 'duracao', 0);
   await toca(mesa.celulares[0], 'comecar');
