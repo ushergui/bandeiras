@@ -2,11 +2,11 @@
 // toques também; só a posição na trilha, as fichas e a ordem da carta são postas
 // no banco temporário do teste, com o servidor parado.
 //   node adivinha/teste/navegador/cenas.mjs [pasta-das-fotos]
-import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, readdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { abreChrome, dorme } from './cdp.mjs';
 import { servidor, monta, toca, errosDe, ESCUTA } from './mesa.mjs';
+import { prepara as monte, naFase } from './preparada.mjs';
 
 const FOTOS = process.argv[2];
 if (FOTOS) mkdirSync(FOTOS, { recursive: true });
@@ -15,45 +15,13 @@ const confere = (ok, o) => { console.log((ok ? '  ok  ' : '  ✖   ') + o); if (
 const chrome = await abreChrome();
 const foto = (p, nome) => FOTOS && p.foto(join(FOTOS, nome + '.png'));
 const faseDe = (p) => p.eval('window.__v.fase');
-const naFase = (p, f, ms = 25000) => p.espera(`window.__v && window.__v.fase === '${f}'`, ms);
 
-// começa a partida por toques, para o servidor, mexe no banco e volta com a pausa "volta"
-async function prepara(muda, { fotoVolta, nomes = ['Ana', 'Bruno', 'Carla'] } = {}) {
-  let srv = await servidor();
-  const mesa = await monta(chrome, srv, nomes, { antesTv: ESCUTA, antesCel: ESCUTA });
-  const { telao, celulares, codigo } = mesa;
-  await toca(celulares[0], 'comecar');
-  await toca(celulares[0], 'pular');
-  await naFase(telao, 'escolha');
-  const ids = await Promise.all(celulares.map((c) => c.eval('window.__v.voce')));
-  const { porta, dadosDir } = srv;
-  await srv.mata();
-  for (const c of celulares) await c.vai('about:blank');
-  const db = new DatabaseSync(join(dadosDir, readdirSync(dadosDir).find((a) => /\.(db|sqlite3?)$/.test(a))));
-  const linha = db.prepare('SELECT dados FROM adv_salas WHERE codigo = ?').get(codigo);
-  const d = JSON.parse(linha.dados), e = d.estado;
-  e.carta.itens.sort((a, b) => (a.dica === undefined) - (b.dica === undefined)); // o nº 1 é sempre dica
-  const papel = { leitor: e.leitor, vez: e.vez, outro: ids.find((i) => i !== e.leitor && i !== e.vez) };
-  muda(e, papel);
-  db.prepare('UPDATE adv_salas SET dados = ? WHERE codigo = ?').run(JSON.stringify(d), codigo);
-  db.close();
-  srv = await servidor({ porta, dadosDir });
-  await telao.vai(srv.base + '/adivinha/tv');
-  await telao.espera('window.__v', 30000);
-  const abreCel = async (c) => { await c.vai(`${srv.base}/adivinha?s=${codigo}`); await c.espera('window.__v'); };
-  const na = (p) => celulares[ids.indexOf(papel[p])];
-  // primeiro voltam dois, sem a pessoa da vez: é quando aparece a espera por quem falta
-  for (const c of celulares) if (c !== na('vez')) await abreCel(c);
-  if (fotoVolta) {
-    await dorme(600);
-    confere(await telao.eval(`window.__v.pausa === 'volta' && !!document.querySelector('#adv-pausa:not(.adv-some)')`), 'servidor reiniciado: a TV mostra a pausa de volta');
-    await foto(telao, fotoVolta);
-  }
-  await abreCel(na('vez'));
-  await naFase(telao, 'escolha', 40000);
-  const de = (p) => celulares[ids.indexOf(papel[p])];
-  return { srv, mesa, telao, celulares, codigo, papel, de, volta: `${srv.base}/adivinha?s=${codigo}` };
-}
+// a sala preparada, conferindo no caminho a pausa de quem reiniciou
+const prepara = (muda, { fotoVolta, nomes } = {}) => monte(chrome, muda, { nomes, naVolta: fotoVolta && (async (telao) => {
+  await dorme(600);
+  confere(await telao.eval(`window.__v.pausa === 'volta' && !!document.querySelector('#adv-pausa:not(.adv-some)')`), 'servidor reiniciado: a TV mostra a pausa de volta');
+  await foto(telao, fotoVolta);
+}) });
 async function abreDica(c) {
   await dorme(420);
   await c.de('vez').clica('[data-a=escolher][data-v="1"]');

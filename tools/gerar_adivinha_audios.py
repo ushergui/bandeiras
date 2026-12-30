@@ -15,13 +15,13 @@ FALAS = {
     "ev_trocar": "Troca de lugar!",
     "ev_voltar": "Alguém vai voltar cinco casas!",
     "ev_avancar": "Avance três casas!",
-    "ev_perder": "Ih, perdeu a vez!",
+    "ev_perder": "Perdeu a vez!",
     "ev_palpite": "Ganhou um palpite extra!",
     "surpresa": "Surpresa no caminho!",
     "acertou": "Acertou!",
     "ninguem": "Essa ninguém adivinhou!",
     "desempate": "Deu empate! Vamos para a carta final!",
-    "fim": "Temos um campeão! Palmas!",
+    "fim": "Fim de jogo! Palmas!",
 }
 
 PASTA = "assets/audio/adivinha"

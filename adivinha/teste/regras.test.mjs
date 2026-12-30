@@ -383,6 +383,13 @@ test('o fim da carta dura mais quando há surpresas para mostrar', () => {
   assert.equal(com.e.fase, 'fim_carta'); assert.equal(com.e.prazo - com.agora, VALORES.fimCarta + 2 * VALORES.porSurpresa);
 });
 
+test('a tela sabe quanto vale acertar agora', () => {
+  const m = mesa(); const vale = () => visao(m.e, 'tv', baralho, m.agora).carta.vale;
+  assert.equal(vale(), null);
+  m.abre(1); assert.equal(vale(), VALORES.pontosBase - 1);
+  m.acerta(); assert.equal(vale(), null);
+});
+
 // ───────── fim de partida ─────────
 function fecha(m) { m.passa(VALORES.revelada); m.passa(VALORES.fimCarta); }
 test('vence quem passa da chegada no fim da carta; dois passando, quem foi mais longe', () => {

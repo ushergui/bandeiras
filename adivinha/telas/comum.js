@@ -28,7 +28,8 @@
   var REGRAS = [
     'Quem lê mostra uma dica por vez.',
     'Na sua vez, escolha um número e arrisque em voz alta.',
-    'Acertou cedo? Anda mais casas. Vence quem chegar mais longe.'
+    'Acertou cedo? Anda mais casas. Vence quem chegar mais longe.',
+    'Alguns números e casas escondem surpresas.'
   ];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (x) { return '&#' + x.charCodeAt(0) + ';'; }); }

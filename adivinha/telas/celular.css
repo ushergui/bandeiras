@@ -93,6 +93,7 @@
 .adv-duas .adv-pessoa { flex-direction: column; justify-content: center; gap: 0; padding: 4px 6px 6px; text-align: center; font-size: .95rem; }
 .adv-duas .adv-pessoa b { flex: none; width: 100%; white-space: normal; line-height: 1.1; overflow-wrap: anywhere; }
 .adv-duas .adv-pessoa span { font-size: .8rem; }
+[data-a] { touch-action: manipulation; }
 .adv-era { font-size: 1.9rem; }
 .adv-pontos { font-family: 'Lilita One', sans-serif; font-size: 2rem; color: #ffd36b; }
 

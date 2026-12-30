@@ -11,7 +11,7 @@
   function chave(k) { return 'adv_' + k + VAGA; }
 
   var codigo = '', segredo = '', eu = null, v = null, chegou = 0, ligacao = null;
-  var modo = 'entrar', erro = '', trocou = 0, mesmaTela = false, ultimoHtml = {}, vezDe = '';
+  var modo = 'entrar', erro = '', trocou = 0, ultimoHtml = {}, vezDe = '';
   var meuBicho = guarda.le(chave('bicho')) || BICHOS.lista[Math.floor(Math.random() * BICHOS.lista.length)];
   var meuNome = guarda.le(chave('nome')) || '';
 
@@ -22,10 +22,45 @@
   function resta() { return v && v.restante != null ? Math.max(0, v.restante - (Date.now() - chegou)) : null; }
 
   function poe(id, html) {
+    var novo;
     if (ultimoHtml[id] === html) return false;
     ultimoHtml[id] = html;
-    $(id).innerHTML = html;
+    novo = document.createElement('div');
+    novo.innerHTML = html;
+    molda($(id), novo);
     return true;
+  }
+
+  // Acerta a tela sem trocar o que continua nela: um botão que some e volta
+  // entre o dedo encostar e soltar engole o toque.
+  function marca(n) {
+    if (n.nodeType !== 1) return '#' + n.nodeType;
+    return n.getAttribute('data-a') ? 'a:' + n.getAttribute('data-a') + ':' + n.getAttribute('data-v') : n.id ? 'i:' + n.id : n.tagName;
+  }
+  // botão recém-aparecido: por um instante não aceita toque
+  function estreia(n) {
+    var agora = Date.now();
+    if (n.nodeType !== 1) return;
+    if (n.getAttribute('data-a')) n.__desde = agora;
+    [].forEach.call(n.querySelectorAll('[data-a]'), function (b) { b.__desde = agora; });
+  }
+  function molda(velho, novo) {
+    var querem = [].slice.call(novo.childNodes), i, k, q, tem, m;
+    for (i = 0; i < querem.length; i++) {
+      q = querem[i]; k = marca(q); tem = velho.childNodes[i];
+      if (!tem || marca(tem) !== k) {
+        tem = null;
+        if (k.charAt(1) === ':') for (m = i + 1; m < velho.childNodes.length; m++) if (marca(velho.childNodes[m]) === k) { tem = velho.childNodes[m]; break; }
+        if (!tem) { estreia(q); velho.insertBefore(q, velho.childNodes[i] || null); continue; }
+        velho.insertBefore(tem, velho.childNodes[i]);
+      }
+      if (tem.nodeType !== 1) { if (tem.nodeValue !== q.nodeValue) tem.nodeValue = q.nodeValue; continue; }
+      for (m = tem.attributes.length - 1; m >= 0; m--) if (!q.hasAttribute(tem.attributes[m].name)) tem.removeAttribute(tem.attributes[m].name);
+      for (m = 0; m < q.attributes.length; m++) if (tem.getAttribute(q.attributes[m].name) !== q.attributes[m].value) tem.setAttribute(q.attributes[m].name, q.attributes[m].value);
+      // o desenho (svg) só muda por inteiro
+      if (tem.tagName === 'I' || tem.tagName === 'svg') { if (tem.innerHTML !== q.innerHTML) tem.innerHTML = q.innerHTML; } else molda(tem, q);
+    }
+    while (velho.childNodes.length > querem.length) velho.removeChild(velho.lastChild);
   }
 
   // ───────── entrar ─────────
@@ -116,9 +151,15 @@
     var antes = v;
     v = novo; chegou = Date.now(); eu = ADV.acha(v, v.voce);
     if (!eu) return;
-    if (!antes || antes.faseId !== v.faseId) { esconde(); erro = ''; avisaVez(); }
-    // o tempo acabar não troca os botões de lugar: o toque de quem lê continua valendo
-    mesmaTela = !!antes && ((antes.fase === 'contagem' && v.fase === 'tolerancia') || (antes.fase === 'ficha' && v.fase === 'ficha_tolerancia'));
+    if (!antes || antes.faseId !== v.faseId) {
+      esconde(); erro = ''; avisaVez();
+      // fase nova: ninguém aperta sem querer o que acabou de mudar. O tempo acabar
+      // não conta, porque os botões de quem lê ficam onde estavam.
+      if (!antes || !((antes.fase === 'contagem' && v.fase === 'tolerancia') || (antes.fase === 'ficha' && v.fase === 'ficha_tolerancia'))) {
+        trocou = Date.now(); fases++;
+        window.scrollTo(0, 0);
+      }
+    }
     if (antes && antes.leitor !== v.leitor) esconde();
     pinta();
   }
@@ -280,9 +321,8 @@
   function pinta() {
     if (modo !== 'jogo' || !v || !eu) return;
     poe('adv-topo', v.fase === 'sala' ? '' : topo());
-    // só refaz o que mudou: refazer a cada mensagem come o toque de quem está apertando
-    if (poe('adv-tela', tela()) && !mesmaTela) { trocou = Date.now(); window.scrollTo(0, 0); }
-    mesmaTela = false;
+    poe('adv-tela', tela());
+    if (segurando) mostra();
     poe('adv-pe', v.podeFicha ? botao('ficha', 'Usar ficha de palpite', 'rosa', 'adv-grandao') : '');
     tique();
   }
@@ -297,8 +337,9 @@
   setInterval(function () { if (v && modo === 'jogo') tique(); }, 200);
 
   // a resposta só existe na página enquanto o dedo está em cima
-  function mostra() { if ($('adv-resposta') && v && v.secreto) { $('adv-resposta').textContent = v.secreto.resposta; $('adv-segredo').className = 'adv-segredo adv-vendo'; } }
-  function esconde() { if ($('adv-resposta')) { $('adv-resposta').textContent = ''; $('adv-segredo').className = 'adv-segredo'; } }
+  var segurando = false;
+  function mostra() { if ($('adv-resposta') && v && v.secreto) { segurando = true; $('adv-resposta').textContent = v.secreto.resposta; $('adv-segredo').className = 'adv-segredo adv-vendo'; } }
+  function esconde() { segurando = false; if ($('adv-resposta')) { $('adv-resposta').textContent = ''; $('adv-segredo').className = 'adv-segredo'; } }
   function noSegredo(alvo) { while (alvo && alvo !== document.body) { if (alvo.id === 'adv-segredo') return true; alvo = alvo.parentNode; } return false; }
   ['touchstart', 'mousedown'].forEach(function (t) { document.addEventListener(t, function (ev) { if (noSegredo(ev.target)) mostra(); }, { passive: true }); });
   ['touchend', 'touchcancel', 'mouseup', 'blur'].forEach(function (t) { window.addEventListener(t, esconde); });
@@ -368,15 +409,41 @@
     denovo: function () { pede('sala_de_novo'); }
   };
   var LIVRES = { bicho: 1, sair: 1, ficar: 1, 'sair-sim': 1 };
-  document.addEventListener('click', function (ev) {
-    var b = ev.target;
-    while (b && b !== document.body && !(b.getAttribute && b.getAttribute('data-a'))) b = b.parentNode;
-    if (!b || b === document.body) return;
+  // O que vale é o botão em que o dedo encostou, mesmo que a tela mude antes de soltar.
+  var aperto = null, fases = 0, PONTEIRO = !!window.PointerEvent;
+  function botaoDe(alvo) {
+    while (alvo && alvo !== document.body && !(alvo.getAttribute && alvo.getAttribute('data-a'))) alvo = alvo.parentNode;
+    return alvo && alvo !== document.body ? alvo : null;
+  }
+  function pedido(b) {
     var a = b.getAttribute('data-a');
     // toque duplo não acerta o botão que acabou de aparecer no lugar
-    if (!LIVRES[a] && Date.now() - trocou < 400) return;
+    return { a: a, v: b.getAttribute('data-v'), cedo: !LIVRES[a] && Date.now() - Math.max(trocou, b.__desde || 0) < 400, fases: fases };
+  }
+  function faz(p) {
+    if (p.cedo || (!LIVRES[p.a] && p.fases !== fases)) return;
     if (!trava) acende();
-    if (ACOES[a]) ACOES[a](b.getAttribute('data-v'));
+    if (ACOES[p.a]) ACOES[p.a](p.v);
+  }
+  if (PONTEIRO) {
+    document.addEventListener('pointerdown', function (ev) {
+      var b = ev.button ? null : botaoDe(ev.target);
+      aperto = b ? pedido(b) : null;
+      if (aperto) { aperto.id = ev.pointerId; aperto.x = ev.clientX; aperto.y = ev.clientY; }
+    });
+    // arrastou (rolar a tela) ou o navegador tomou o gesto: não é toque
+    window.addEventListener('pointercancel', function () { aperto = null; });
+    window.addEventListener('pointerup', function (ev) {
+      var p = aperto;
+      if (!p || ev.pointerId !== p.id) return;
+      aperto = null;
+      if (Math.abs(ev.clientX - p.x) < 16 && Math.abs(ev.clientY - p.y) < 16) faz(p);
+    });
+  }
+  // teclado e leitor de tela (e navegador sem PointerEvent)
+  document.addEventListener('click', function (ev) {
+    var b = botaoDe(ev.target);
+    if (b && (!PONTEIRO || !ev.detail)) faz(pedido(b));
   });
 
   // o gesto de voltar não tira ninguém da partida

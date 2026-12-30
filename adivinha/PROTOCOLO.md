@@ -92,7 +92,7 @@ sozinho: ofereça "usar aqui".
 | `jogadores[]` | na ordem da sala: `{id, nome, bicho, pos, fichas, protegido, dobro, naoLe, conectado, espera}` |
 | `leitor`, `vez`, `respondendo` | ids. `respondendo` é quem usou a ficha, ou a própria vez |
 | `tabuleiro` | `{fim, saidas[], casas:{posição: surpresa}}`; só as casas já visíveis. `null` na sala |
-| `carta` | `{tipo, faixa, total, abertas[], escolhido}`. `abertas[]`: `{n, tipo:'dica', texto}` ou `{n, tipo:'evento', evento}` |
+| `carta` | `{tipo, faixa, total, abertas[], escolhido, vale}`. `vale`: casas que anda quem acertar agora (`null` antes da 1ª dica, depois de revelada e na carta final sem pontos). `abertas[]`: `{n, tipo:'dica', texto}` ou `{n, tipo:'evento', evento}` |
 | `pendencia` | `{tipo, quem, opcoes[]}` quando alguém precisa escolher alvo ou rolar o dado |
 | `confirma` | `{quem, veredito}` (`acertou` ou `ninguem`) |
 | `resposta`, `resultado` | **só depois** de confirmado: `resultado = {acertou, pontos, leitor, pontosLeitor, abertos}` |

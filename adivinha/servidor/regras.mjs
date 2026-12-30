@@ -673,6 +673,9 @@ export function restaurar(estado, agora, falta) {
 
 // ───────── o que cada um recebe ─────────
 // Monta do zero, só com o permitido: texto de dica fechada e resposta só para quem lê.
+// a resposta desta carta já saiu (ou a carta foi embora)
+const mostradaAgora = (e, real) => !!e.descartada || real === 'revelada' || !!e.resultado;
+
 export function visao(e, quem, baralho, agora) {
   const eu = quem === 'tv' ? null : e.jogadores[quem];
   const souLeitor = !!eu && e.leitor === quem;
@@ -698,6 +701,9 @@ export function visao(e, quem, baralho, agora) {
     return i.dica !== undefined ? { n, tipo: 'dica', texto: c.dicas[i.dica].t } : { n, tipo: 'evento', evento: i.evento };
   };
   v.carta = { tipo: c.tipo, faixa: c.faixa, total: e.carta.itens.length, abertas: e.carta.abertas.map(item), escolhido: e.carta.lendo };
+  // quanto anda quem acertar agora (nada antes da 1ª dica, nem na carta final que não pontua)
+  const pontua = !e.desempate || e.desempate.pontua;
+  v.carta.vale = !mostradaAgora(e, real) && pontua && e.carta.abertas.length ? VALORES.pontosBase - e.carta.abertas.length : null;
   if (e.pendencia) v.pendencia = { tipo: e.pendencia.tipo, quem: e.pendencia.quem, opcoes: e.pendencia.opcoes };
   if (real === 'confirmando') v.confirma = { quem: e.confirma.quem, veredito: e.confirma.veredito };
   const mostrada = !e.descartada && (real === 'revelada' || e.resultado);

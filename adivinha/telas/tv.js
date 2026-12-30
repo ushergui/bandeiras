@@ -213,7 +213,7 @@
     var d = ADV.DURACOES[v.cfg.duracao], n = v.jogadores.length, b = $('adv-comecar');
     poe('adv-cfg', 'Partida <b>' + d[0].toLowerCase() + '</b> (' + d[1] + ') · cartas: ' + faixas);
     b.disabled = n < 2;
-    b.textContent = n < 2 ? 'Esperando jogadores' : 'Começar';
+    if (b.textContent !== (n < 2 ? 'Esperando jogadores' : 'Começar')) b.textContent = n < 2 ? 'Esperando jogadores' : 'Começar';
     poe('adv-gente', v.jogadores.map(function (j) {
       return '<div class="adv-pessoa' + (j.conectado ? '' : ' adv-fora') + '">' + cara(j) + '<b>' + esc(j.nome) + '</b>' + (j.naoLe ? '<small>não lê</small>' : '') + '</div>';
     }).join(''));
@@ -246,6 +246,7 @@
     for (i = 1; i <= c.total; i++) html += '<span class="adv-num' + (abertos[i] ? ' adv-usado adv-' + abertos[i] : '') + (i === c.escolhido ? ' adv-escolhido' : '') + '">' + i + '</span>';
     poe('adv-numeros', html);
     poe('adv-estado', estado());
+    poe('adv-valendo', c.vale ? 'Acertando agora: <b>+' + c.vale + '</b>' : '');
     ult = c.abertas[c.abertas.length - 1];
     poe('adv-nova', ult ? '<p>' + itemHtml(ult) + '</p>' : '<p class="adv-vazio">Nenhuma dica ainda</p>');
     // os eventos já aparecem em roxo nos números: a lista fica só com as dicas, em letra maior
@@ -368,7 +369,7 @@
   function pintaRanking() {
     var lista = v.jogadores.slice().sort(function (a, b) { return b.pos - a.pos; });
     poe('adv-ranking', lista.map(function (j) {
-      return '<div>' + cara(j) + '<span><b>' + esc(j.nome) + '</b><small>' + (j.espera ? 'entra na próxima' : j.pos >= v.tabuleiro.fim ? 'na chegada' : 'casa ' + j.pos) + (j.protegido ? ' · protegido' : '') + (j.fichas ? ' · ' + j.fichas + 'f' : '') + '</small></span></div>';
+      return '<div>' + cara(j) + '<span><b>' + esc(j.nome) + '</b><small>' + (j.espera ? 'entra na próxima' : j.pos >= v.tabuleiro.fim ? 'na chegada' : 'casa ' + j.pos) + (j.protegido ? ' · protegido' : '') + (j.fichas ? ' <i class="adv-ficha">?</i>' + (j.fichas > 1 ? '<i class="adv-ficha">?</i>' : '') : '') + '</small></span></div>';
     }).join(''));
   }
   function placa() {

@@ -76,8 +76,10 @@ html { font-size: 1.6vw; }
 .adv-num.adv-usado { background: #1d1a2b; color: #8d89a3; box-shadow: none; }
 .adv-num.adv-evento { background: #6b3fa0; color: #fff8e7; }
 .adv-num.adv-escolhido { background: #ffb52e; -webkit-transform: scale(1.15) rotate(-5deg); transform: scale(1.15) rotate(-5deg); }
-#adv-tempo { text-align: center; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 2.4rem; height: 9rem; line-height: 4rem; margin-top: .2rem; }
-#adv-tempo.adv-grande { font-size: 7rem; line-height: 8.4rem; }
+#adv-tempo { text-align: center; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 2.4rem; height: 7.4rem; line-height: 3.6rem; margin-top: .2rem; }
+#adv-valendo { margin-top: .5rem; text-align: center; font-size: 1rem; line-height: 1.3; opacity: .85; white-space: nowrap; }
+#adv-valendo b { color: #ffd36b; font-size: 1.15rem; }
+#adv-tempo.adv-grande { font-size: 6.6rem; line-height: 7.4rem; }
 #adv-tempo.adv-fim-t { color: #ffd36b; -webkit-animation: adv-bate 1s ease-out infinite; animation: adv-bate 1s ease-out infinite; }
 @-webkit-keyframes adv-bate { 0% { -webkit-transform: scale(1.25); } 40% { -webkit-transform: scale(1); } }
 @keyframes adv-bate { 0% { transform: scale(1.25); } 40% { transform: scale(1); } }
@@ -126,6 +128,8 @@ html { font-size: 1.6vw; }
 #adv-ranking b, #adv-ranking small { display: block; white-space: normal; word-wrap: break-word; overflow-wrap: break-word; }
 #adv-ranking b { font-size: .8rem; }
 #adv-ranking small { font-size: .65rem; }
+/* ficha de palpite: a moedinha com interrogação */
+.adv-ficha { display: inline-block; width: .95rem; height: .95rem; margin-left: .1rem; border-radius: 50%; background: #ffb52e; color: #1d1a2b; font-style: normal; font-weight: 800; font-size: .68rem; line-height: .95rem; text-align: center; vertical-align: top; }
 
 /* resposta, eventos, surpresas e avisos */
 #adv-resposta, #adv-pausa { position: absolute; z-index: 20; left: 0; top: 0; width: 100%; height: 100%; text-align: center; background: rgba(29,26,43,.72); }
