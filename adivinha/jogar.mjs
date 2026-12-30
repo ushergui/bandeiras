@@ -1,13 +1,14 @@
-// Sobe o jogo no computador, com o baralho de mentira, para a TV e os celulares da mesma rede.
+// Sobe o jogo no computador, com as cartas de verdade se estiverem ao lado do projeto (senão, as de mentira), para a TV e os celulares da mesma rede.
 //   node adivinha/jogar.mjs [porta]
 // Para vários jogadores num navegador só, abra /adivinha?vaga=2, ?vaga=3…
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 process.env.PORT = process.argv[2] || process.env.PORT || '8100';
-process.env.ADIVINHA_BARALHO ||= fileURLToPath(new URL('teste/baralho-falso.json', import.meta.url));
+const cartas = fileURLToPath(new URL('../../AdivinhaAi-cartas/cartas.json', import.meta.url));
+process.env.ADIVINHA_BARALHO ||= existsSync(cartas) ? cartas : fileURLToPath(new URL('teste/baralho-falso.json', import.meta.url));
 process.env.DADOS_DIR ||= mkdtempSync(join(tmpdir(), 'adv-jogar-'));
 process.env.ADIVINHA_HOST = '';
 
