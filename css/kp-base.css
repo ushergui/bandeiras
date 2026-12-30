@@ -1,0 +1,155 @@
+/* Visual de papel: peças comuns. Carrega DEPOIS de todos os outros.
+   Só aparência: fundo, cor, sombra e letra. Padding, altura e margem continuam os de antes.
+   Todo nome novo começa com kp-. Guia: planos/GUIA-VISUAL.md */
+
+@font-face { font-family: 'Baloo 2'; font-weight: 600 800; font-display: swap; src: url(fontes/baloo2.woff2) format('woff2'); }
+@font-face { font-family: 'Lilita One'; font-display: swap; src: url(fontes/lilita.woff2) format('woff2'); }
+@font-face { font-family: 'Alfa Slab One'; font-display: swap; src: url(fontes/alfa.woff2) format('woff2'); }
+@font-face { font-family: 'Abril Fatface'; font-display: swap; src: url(fontes/abril.woff2) format('woff2'); }
+@font-face { font-family: 'Bowlby One'; font-display: swap; src: url(fontes/bowlby.woff2) format('woff2'); }
+@font-face { font-family: 'Chango'; font-display: swap; src: url(fontes/chango.woff2) format('woff2'); }
+
+:root {
+  --kp-tinta: #1d1a2b; --kp-tinta2: #575168; --kp-creme: #fff8e7;
+  --kp-manga: #ffb52e; --kp-coral: #f4523b; --kp-azul: #2b59c3; --kp-verde: #1a8f59; --kp-ceu: #74cdf0; --kp-rosa: #ff8fb1; --kp-roxo: #6b3fa0; --kp-kraft: #c48f5c;
+  --kp-fonte: 'Baloo 2', Nunito, sans-serif;
+  --kp-titulo: 'Lilita One', 'Baloo 2', Nunito, sans-serif;
+  --kp-area: #12808a;
+}
+/* cor por área: cada tela diz a sua em data-kp-area; os lotes 2 a 5 usam var(--kp-area) */
+[data-kp-area="jogar"] { --kp-area: #12808a; }
+[data-kp-area="album"] { --kp-area: #2b59c3; }
+[data-kp-area="passaporte"] { --kp-area: #c48f5c; }
+[data-kp-area="ranking"] { --kp-area: #e8761c; }
+[data-kp-area="trocas"] { --kp-area: #e9492f; }
+
+/* ───────── ícones (imagem vem de js/kp.js) ───────── */
+.kp-i { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.25em; flex: none; font-style: normal; background: center / contain no-repeat; }
+span.kp-i { line-height: 1; }
+
+/* ───────── letras ───────── */
+h1 { font-family: var(--kp-titulo); font-weight: 400; letter-spacing: 0; background: none; color: var(--kp-creme); -webkit-text-fill-color: currentColor; }
+.hub-title, .setup-mode, .modal-content h2, .modal-content h3, .avatar-picker-header { font-family: var(--kp-titulo); font-weight: 400; letter-spacing: .02em; }
+.modal-content .letras { font-size: 1.05em; }
+
+/* ───────── botões ───────── */
+.btn-primary, .mode-button, .setup-opt, .setup-back, .icon-btn, .hub-logout, .auth-tab, .link-btn, .auth-account-chip,
+.modal-content button, .toast, .avatar-pick-btn { font-family: var(--kp-fonte); }
+/* a Baloo é mais alta que a Nunito: segura a altura da linha para o botão não crescer */
+.btn-primary, .setup-back, .hub-logout, .auth-tab, .link-btn, .auth-account-chip, .modal-content button, .toast, .avatar-pick-btn { line-height: 1.3; }
+
+.btn-primary, .btn-primary:hover, #level-up-continue-button, #close-achievement-button, #close-constructive-button {
+  background: var(--kp-botao-manga) 0 0 / 100% 100% no-repeat border-box; color: var(--kp-tinta); border: 0; box-shadow: none; font-weight: 800; }
+.btn-primary:hover { filter: brightness(1.06); }
+#level-up-continue-button, #close-achievement-button, #close-constructive-button { min-height: 52px; padding: 10px 30px 14px; font: 800 1.1rem var(--kp-fonte); }
+
+/* opções do menu: um papel de cada cor. A borda continua ocupando o mesmo espaço, só fica sem cor. */
+.mode-button, .mode-button:hover, .mode-button.special-mode, .mode-button.party-mode {
+  background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent !important; border-radius: 0; box-shadow: none; color: var(--kp-tinta); }
+.mode-button[data-gamemode="BandeiraPorPais"] { background-image: var(--kp-botao-coral); color: var(--kp-tinta); }
+.mode-button[data-gamemode="NomePorBandeira"] { background-image: var(--kp-botao-ceu); }
+.mode-button[data-gamemode="PaisPorCapital"] { background-image: var(--kp-botao-rosa); }
+.mode-button[data-gamemode="ContinentePorPais"] { background-image: var(--kp-botao-manga); }
+.mode-button[data-gamemode="Forca"] { background-image: var(--kp-botao-kraft); }
+.mode-button:active { transform: scale(.96) rotate(-1deg); }
+
+.setup-opt, .setup-opt:hover { background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; box-shadow: none; color: var(--kp-tinta); }
+.setup-opt.selected { background-image: var(--kp-botao-manga); border-color: transparent; box-shadow: none; color: var(--kp-tinta); transform: rotate(-1.2deg) scale(1.02); }
+.setup-opt span, .setup-opt .so-sub, .setup-opt.selected span { color: inherit; }
+
+.setup-back, .setup-back:hover, .icon-btn, .icon-btn:hover, .hub-logout, .hub-logout:hover, .auth-account-chip, .auth-account-chip:hover, .avatar-pick-btn {
+  background: var(--kp-creme); color: var(--kp-tinta); border-color: transparent; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.setup-back:active, .icon-btn:active, .hub-logout:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+.auth-account-chip .aa-remove { color: var(--kp-tinta); background: rgba(29,26,43,.12); }
+
+.auth-tabs { background: rgba(29,26,43,.1); border-radius: 4px; }
+.auth-tab { border-radius: 3px; color: var(--kp-tinta2); }
+.auth-tab.active { background: var(--kp-botao-manga) 0 0 / 100% 100% no-repeat; color: var(--kp-tinta); box-shadow: none; }
+
+/* ───────── papéis ───────── */
+.auth-card, .hub-stat, .pp-stat, .adm-item, .sound-menu {
+  --text-white: var(--kp-tinta); --text-muted: var(--kp-tinta2); color: var(--kp-tinta); border-color: transparent; border-radius: 0; box-shadow: none;
+  background: var(--kp-bloco-creme) 0 0 / 100% 100% no-repeat border-box; }
+.hub-stat, .pp-stat, .adm-item { background-image: var(--kp-botao-creme); }
+.hub-stat .hs-value, .hub-stat .hs-label, .pp-stat .pps-v, .pp-stat .pps-l, .adm-item-main { color: var(--kp-tinta); }
+.hub-stat .hs-value, .pp-stat .pps-v { font-family: var(--kp-titulo); font-weight: 400; background: none; -webkit-text-fill-color: currentColor; }
+.adm-tag { color: #8a4b00; }
+.sound-menu { box-shadow: 0 6px 0 rgba(0,0,0,.3); background: var(--kp-creme); border-radius: 4px; }
+.sound-opt { color: var(--kp-tinta); } .sound-opt:hover { background: rgba(29,26,43,.08); }
+.sound-opt input { accent-color: var(--kp-verde); }
+
+/* campos de escrever: papel branco com traço de tinta */
+.auth-card input[type="text"], .auth-card input[type="password"], #auth-form input[type="text"], #auth-form input[type="password"],
+.adm-row input, .otc-field input, #dcm-friend {
+  background: #fff; color: var(--kp-tinta); border-color: var(--kp-tinta); border-radius: 3px; }
+.auth-card input::placeholder, .adm-row input::placeholder, .otc-field input::placeholder { color: #7a748a; opacity: 1; }
+.auth-error { background: var(--kp-coral); color: var(--kp-tinta); border-color: transparent; border-radius: 3px; }
+
+/* ───────── janelas ───────── */
+.modal-backdrop { background: rgba(29,26,43,.78) !important; }
+.modal-content {
+  --text-white: var(--kp-tinta); --text-muted: var(--kp-tinta2); color: var(--kp-tinta);
+  background: var(--kp-bloco-creme) 0 0 / 100% 100% no-repeat border-box !important;
+  border-color: transparent !important; border-radius: 0 !important; box-shadow: none !important; }
+.modal-content h2 { color: var(--kp-tinta); }
+/* janelas cheias de listas e cartas: papel cor de tinta (as figurinhas brilham melhor) */
+#pack-modal .modal-content, #ranking-modal .modal-content, #tm-picker-modal .modal-content, #ot-compose-modal .modal-content, #duel-compose-modal .modal-content {
+  --text-white: var(--kp-creme); --text-muted: #c9c3da; color: var(--kp-creme);
+  background-image: var(--kp-bloco-tinta) !important; }
+#pack-modal .modal-content h2, #ranking-modal .modal-content h2, #tm-picker-modal .modal-content h2, #ot-compose-modal .modal-content h2, #duel-compose-modal .modal-content h2 { color: var(--kp-creme); }
+.avatar-picker-inner { background: var(--kp-bloco-tinta) 0 0 / 100% 100% no-repeat; border-color: transparent; border-radius: 0; box-shadow: none; }
+.tmp-x, .avatar-picker-close { background: var(--kp-creme); color: var(--kp-tinta); border-radius: 4px; border-color: transparent; }
+
+/* cores que vinham escritas no HTML da janela */
+#facts-content { background: #fff !important; color: var(--kp-tinta) !important; border-radius: 3px !important; border-left-color: var(--kp-azul) !important; }
+#facts-badge { background: var(--kp-azul) !important; color: var(--kp-creme) !important; border-radius: 3px !important; }
+#facts-country-name { color: var(--kp-azul) !important; }
+#play-facts-audio-btn, #next-fact-btn, #close-facts-button {
+  border-radius: 0 !important; background: var(--kp-botao-manga) 0 0 / 100% 100% no-repeat !important; color: var(--kp-tinta) !important; }
+#next-fact-btn { background-image: var(--kp-botao-ceu) !important; }
+#close-facts-button { background-image: var(--kp-botao-rosa) !important; }
+#constructive-feedback-modal .modal-content p { color: var(--kp-tinta) !important; }
+#constructive-name-right, #constructive-feedback-modal p[style*="32CD32"] { color: #0f6b3f !important; }
+#constructive-img-right { border-color: var(--kp-verde) !important; }
+#live-invite-modal .link-btn { color: var(--kp-tinta); }
+.avatar-picker-inner .avatar-picker-close { background: none; color: var(--kp-creme); }
+
+/* metas de hoje: cores que eram para fundo escuro */
+.packs-help-card .ph-row { background: rgba(29,26,43,.06); border-color: rgba(29,26,43,.14); border-radius: 4px; }
+.packs-help-card .ph-row.done { background: rgba(26,143,89,.16); border-color: rgba(26,143,89,.5); }
+.packs-help-card .ph-label b { color: #8a4b00; }
+.packs-help-card .ph-row.done .ph-label b, .packs-help-card .ph-row.done .ph-prog { color: #0f6b3f; }
+.packs-help-card .ph-check { border-color: rgba(29,26,43,.45); }
+.packs-help-card .ph-row.done .ph-check { background: var(--kp-verde); border-color: var(--kp-verde); color: #fff; }
+.packs-help-card .ph-prog { background: rgba(29,26,43,.1); color: var(--kp-tinta); }
+
+/* preparo: as cores por nível tinham mais peso que o papel */
+#game-setup .setup-opt.selected { background: var(--kp-botao-manga) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; box-shadow: none; }
+#game-setup .setup-levels .setup-opt:nth-child(5).selected { background-image: var(--kp-botao-coral); }
+#game-setup .setup-opt span { color: var(--kp-tinta); }
+.setup-opt > .kp-i, .kp-par > .kp-i { width: 1.7em; height: 1.7em; }
+.kp-par { display: flex; justify-content: center; font-style: normal; }
+
+/* ───────── avisos ───────── */
+.toast, .toast.success, .toast.error, .toast.info, .toast.toast-fact {
+  background: var(--kp-faixa-creme) 0 0 / 100% 100% no-repeat border-box; color: var(--kp-tinta); border-color: transparent; border-radius: 0; box-shadow: none; }
+.toast.success { background-image: var(--kp-faixa-manga); }
+.toast.error { background-image: var(--kp-faixa-coral); }
+.toast.info { background-image: var(--kp-faixa-ceu); }
+.toast.toast-fact { background-image: var(--kp-bloco-creme); }
+.toast.toast-fact b { color: var(--kp-roxo); }
+#offline-banner { background: var(--kp-manga); color: var(--kp-tinta); border-top-color: var(--kp-tinta); font-family: var(--kp-fonte); }
+
+/* ───────── foco no teclado ───────── */
+:focus-visible { outline: 3px dashed var(--kp-creme); outline-offset: 2px; }
+.modal-content :focus-visible, .auth-card :focus-visible, .sound-menu :focus-visible { outline-color: var(--kp-tinta); }
+#pack-modal :focus-visible, #ranking-modal :focus-visible, #tm-picker-modal :focus-visible, #ot-compose-modal :focus-visible, #duel-compose-modal :focus-visible { outline-color: var(--kp-creme); }
+
+@media (prefers-reduced-motion: reduce) { .setup-opt.selected, .mode-button:active { transform: none; } }
+
+/* onde o emoji mandava no tamanho da linha, o ícone ocupa a mesma caixa */
+.apb-gift > .kp-i { width: 1.25em; height: 1em; vertical-align: top; }
+.mb-icon > .kp-i, .nav-ic > .kp-i, .at-icon > .kp-i, .dc-icon > .kp-i, .ot-wild-ic > .kp-i, .rk-medal > .kp-i { width: 1.1em; height: 1em; vertical-align: top; }
+.icon-btn > .kp-i { width: 1.45rem; height: 1.45rem; vertical-align: 0; }
+.pack-emoji > .kp-i { width: 1.3em; height: 1.3em; }
+.memory-card-front > .kp-i { width: 1.2em; height: 1.2em; }

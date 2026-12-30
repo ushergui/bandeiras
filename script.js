@@ -488,6 +488,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let roundStartAt = 0;
     let lastAudioPath = null;
 
+    // ícone desenhado (js/kp.js) no lugar do emoji de interface
+    const kpi = (nome) => (window.DG_KP ? window.DG_KP.ic(nome) : '');
+    // emojis que costumam vir no texto do aviso -> ícone que os substitui
+    const TOAST_ICONES = { '🎁': 'presente', '🤝': 'troca', '🏅': 'medalha1', '🔐': 'chave', '🎉': 'estrela', '😤': 'espadas', '⚔️': 'espadas', '🏃': 'relogio', '📨': 'instalar', '📌': 'pino', '🎰': 'dado', '🔥': 'fogo' };
+
     // --- TOAST NOTIFICATIONS ---
     function showToast(message, type = 'info', ms) {
         const container = document.getElementById('toast-container');
@@ -496,13 +501,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const toast = document.createElement('div');
         toast.className = `toast toast-${type} ${type}`;
 
-        let icon = 'ℹ️';
-        if (type === 'success') icon = '✅';
-        if (type === 'error') icon = '❌';
-        if (message.toLowerCase().includes('pacotinho') || message.includes('+') && message.includes('pacote')) icon = '🎁';
-        if (type === 'fact') { icon = '📌'; type = 'info'; toast.className = 'toast toast-fact info'; }
+        let icon = 'info';
+        if (type === 'success') icon = 'certo';
+        if (type === 'error') icon = 'errado';
+        if (message.toLowerCase().includes('pacotinho') || message.includes('+') && message.includes('pacote')) icon = 'presente';
+        if (type === 'fact') { icon = 'pino'; type = 'info'; toast.className = 'toast toast-fact info'; }
+        for (const [emoji, nome] of Object.entries(TOAST_ICONES)) {
+            if (!message.includes(emoji)) continue;
+            if (icon === 'certo' || icon === 'info') icon = nome;
+            message = message.split(emoji).join('').replace(/ {2,}/g, ' ').trim();
+        }
 
-        toast.innerHTML = `<span>${icon}</span> <span></span>`;
+        toast.innerHTML = `<span>${kpi(icon)}</span> <span></span>`;
         toast.lastElementChild.textContent = message;
         container.appendChild(toast);
 
@@ -1148,7 +1158,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 el.style.opacity = part <= s.wrong ? '1' : '0';
             });
         }
-        document.getElementById('forca-wrong').textContent = `❌ ${s.wrong}/${FORCA_MAX}`;
+        document.getElementById('forca-wrong').innerHTML = `${kpi('errado')} ${s.wrong}/${FORCA_MAX}`;
 
         const wordEl = document.getElementById('forca-word');
         wordEl.innerHTML = '';
@@ -1435,7 +1445,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const tipEl = document.getElementById('constructive-text');
                     if (tipEl) tipEl.textContent = tip || 'Repare na diferença entre as duas:';
                     document.getElementById('constructive-feedback-modal').classList.remove('hidden');
-                    elements.feedback.textContent = tip ? '💡 Dica pra não errar de novo' : 'Atenção à diferença!';
+                    elements.feedback.innerHTML = tip ? `${kpi('lampada')} Dica pra não errar de novo` : 'Atenção à diferença!';
                 } else {
                     elements.feedback.textContent = `Era ${correctAnswer.artigo} ${correctAnswer.nome}.`;
                 }
@@ -1503,7 +1513,7 @@ document.addEventListener('DOMContentLoaded', () => {
             el.dataset.index = i; el.dataset.id = c.id;
             el.innerHTML = `
                 <div class="memory-card-inner">
-                    <div class="memory-card-front">🌍</div>
+                    <div class="memory-card-front">${kpi('globo')}</div>
                     <div class="memory-card-back memory-card-back--${c.type}">
                         ${c.type === 'flag' ? `<img src="${c.content}" alt="">` : `<div class="memory-text">${c.content}</div>`}
                     </div>
@@ -1580,7 +1590,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function tickTTTimer() {
         const left = Math.max(0, (gameState.ttEndAt || 0) - Date.now());
         const secs = Math.ceil(left / 1000);
-        if (elements.stat3) elements.stat3.textContent = `⏱️ ${secs}s`;
+        if (elements.stat3) elements.stat3.innerHTML = `${kpi('relogio')} ${secs}s`;
         updateProgressBar(100 - (left / (gameConfig.duration * 1000)) * 100);
         if (left <= 0) { clearTTTimer(); gameOver(true); }
     }
@@ -1648,7 +1658,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (gameConfig.type === 'Contrarrelogio') {
             const tot = session.correct + session.wrong;
-            elements.instruction.textContent = '⏱️ Tempo esgotado!';
+            elements.instruction.innerHTML = `${kpi('relogio')} Tempo esgotado!`;
             elements.feedback.textContent = `Você acertou ${session.correct} de ${tot} em ${gameConfig.duration}s!`;
             elements.feedback.style.color = '#32CD32';
         } else {
@@ -1686,7 +1696,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <h3>O que rolou nesta partida</h3>
             <div class="ls-row">
                 <span><b>${session.correct}</b>/${tot} acertos</span>
-                ${session.mastered ? `<span class="ls-good"><b>${session.mastered}</b> ${session.mastered === 1 ? 'bandeira dominada' : 'bandeiras dominadas'} 🏅</span>` : ''}
+                ${session.mastered ? `<span class="ls-good"><b>${session.mastered}</b> ${session.mastered === 1 ? 'bandeira dominada' : 'bandeiras dominadas'} ${kpi('medalha1')}</span>` : ''}
             </div>
             ${missed.length ? `<p class="ls-review">Revisar depois: <b>${missed.join(' · ')}</b></p>` : (tot ? '<p class="ls-review">Sem erros nessa! 👏</p>' : '')}`;
         box.classList.toggle('hidden', tot === 0);
@@ -1820,24 +1830,24 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateStats() {
         if (gameConfig.mode === 'Memoria') {
             const pairsLeft = gameState.totalQuestionsInLevel - (gameState.pairsFound || 0);
-            elements.stat1.textContent = `🃏 ${pairsLeft}`;
-            elements.stat2.textContent = `🔀 ${memoryMoves}`;
-            elements.stat3.textContent = `⭐ ${gameState.score}`;
+            elements.stat1.innerHTML = `${kpi('cartas')} ${pairsLeft}`;
+            elements.stat2.innerHTML = `${kpi('embaralha')} ${memoryMoves}`;
+            elements.stat3.innerHTML = `${kpi('estrela')} ${gameState.score}`;
             updateProgressBar((gameState.pairsFound / gameState.totalQuestionsInLevel) * 100);
         } else if (gameConfig.type === 'Contrarrelogio') {
             // ⏱ (stat3) e a barra vêm do cronômetro da partida (tickTTTimer),
             // não do tamanho do baralho -- aqui só o placar de acertos/sequência
-            elements.stat1.textContent = `🎯 ${session.correct}`;
-            elements.stat2.textContent = `🔥 ${gameState.streak}`;
+            elements.stat1.innerHTML = `${kpi('alvo')} ${session.correct}`;
+            elements.stat2.innerHTML = `${kpi('fogo')} ${gameState.streak}`;
         } else {
-            elements.stat1.textContent = `⭐ ${gameState.score}`;
-            elements.stat2.textContent = `🔥 ${gameState.streak}`;
+            elements.stat1.innerHTML = `${kpi('estrela')} ${gameState.score}`;
+            elements.stat2.innerHTML = `${kpi('fogo')} ${gameState.streak}`;
             let cur, tot;
             if (gameState.duel) {
-                elements.stat3.textContent = `📍 ${Math.min(gameState.roundNum || 1, gameState.duelTotal)}/${gameState.duelTotal}`;
+                elements.stat3.innerHTML = `${kpi('pino')} ${Math.min(gameState.roundNum || 1, gameState.duelTotal)}/${gameState.duelTotal}`;
                 cur = gameState.duelIdx; tot = gameState.duelTotal;
             } else {
-                elements.stat3.textContent = gameConfig.lives === 'infinite' ? `❤️ ∞` : `❤️ ${gameState.chances}`;
+                elements.stat3.innerHTML = `${kpi('coracao')} ${gameConfig.lives === 'infinite' ? '∞' : Number(gameState.chances)}`;
                 cur = gameState.totalQuestionsInLevel - gameState.availableCountries.length;
                 tot = gameState.totalQuestionsInLevel || 1;
             }
@@ -2166,7 +2176,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!btn) return;
         const sfxOn = () => !!(window.SFX && window.SFX.enabled);
         const paint = () => {
-            btn.textContent = (sfxOn() || voiceOn) ? '🔊' : '🔇';
+            btn.innerHTML = kpi((sfxOn() || voiceOn) ? 'som' : 'mudo');
             btn.classList.toggle('muted', !(sfxOn() || voiceOn));
             if (cbSfx) cbSfx.checked = sfxOn();
             if (cbVoice) cbVoice.checked = voiceOn;
@@ -2343,23 +2353,23 @@ document.addEventListener('DOMContentLoaded', () => {
         const pathWav = base + '.wav';
 
         if (textEl) textEl.textContent = 'Reproduzindo...';
-        if (iconEl) iconEl.textContent = '🔊';
+        if (iconEl) iconEl.innerHTML = kpi('som');
 
         factAudioInstance = new Audio(pathMp3);
         const playPromise = factAudioInstance.play();
         if (playPromise !== undefined) {
             playPromise.then(() => {
                 if (textEl) textEl.textContent = 'Pausar Áudio';
-                if (iconEl) iconEl.textContent = '⏸️';
+                if (iconEl) iconEl.innerHTML = kpi('pausa');
             }).catch(() => {
                 factAudioInstance = new Audio(pathWav);
                 factAudioInstance.play().then(() => {
                     if (textEl) textEl.textContent = 'Pausar Áudio';
-                    if (iconEl) iconEl.textContent = '⏸️';
+                    if (iconEl) iconEl.innerHTML = kpi('pausa');
                 }).catch((e) => {
                     console.log('Audio de curiosidade em geracao ou bloqueado:', e);
                     if (textEl) textEl.textContent = 'Ouvir Narradora';
-                    if (iconEl) iconEl.textContent = '🔊';
+                    if (iconEl) iconEl.innerHTML = kpi('som');
                 });
             });
         }
@@ -2378,7 +2388,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const iconEl = document.getElementById('facts-audio-icon');
         const textEl = document.getElementById('facts-audio-text');
         if (textEl) textEl.textContent = 'Ouvir Narradora';
-        if (iconEl) iconEl.textContent = '🔊';
+        if (iconEl) iconEl.innerHTML = kpi('som');
     }
 
     if(buttons.playAgain) buttons.playAgain.addEventListener('click', () => startGame(gameConfig));
@@ -2483,7 +2493,7 @@ document.addEventListener('DOMContentLoaded', () => {
             list.innerHTML = '<p class="rk-empty">Nenhum detetive nesta categoria ainda. Jogue uma partida!</p>';
             return;
         }
-        const medal = ['🥇', '🥈', '🥉'];
+        const medal = [kpi('medalha1'), kpi('medalha2'), kpi('medalha3')];
         if (podium) {
             podium.innerHTML = l.slice(0, 3).map((r, i) =>
                 `<div class="rk-pod rk-pod-${i + 1}${r.nome === currentUser ? ' me' : ''}">
@@ -3168,9 +3178,9 @@ document.addEventListener('DOMContentLoaded', () => {
             ${threatHTML}
             ${canGlueHere ? `<button class="fz-glue-btn" type="button">Colar no álbum →</button>` : ''}
             ${fpaisHTML}
-            ${saiba.text ? `<button class="fz-more-btn" type="button">Saber mais ✨</button>
+            ${saiba.text ? `<button class="fz-more-btn" type="button">Saber mais ${kpi('estrela')}</button>
               <div class="fz-more hidden"><p>${saiba.text}</p>
-              ${saiba.audio ? `<button class="fz-play" type="button">🔊 Ouvir</button>` : ''}</div>` : ''}`;
+              ${saiba.audio ? `<button class="fz-play" type="button">${kpi('som')} Ouvir</button>` : ''}</div>` : ''}`;
 
         const glueBtn = info.querySelector('.fz-glue-btn');
         // cola de verdade (antes só navegava pro álbum e ficava esperando você
@@ -3324,7 +3334,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isElemBook && elementosView === null) elementosView = elementosDefaultView();
         if (toggleBtn) {
             toggleBtn.hidden = !isElemBook;
-            toggleBtn.textContent = elementosView === 'tabela' ? '📋 Ver em lista' : '🔲 Ver tabela periódica';
+            toggleBtn.innerHTML = elementosView === 'tabela' ? `${kpi('lista')} Ver em lista` : `${kpi('grade')} Ver tabela periódica`;
         }
         const showTable = isElemBook && elementosView === 'tabela';
         grid.classList.toggle('hidden', showTable);
@@ -3638,7 +3648,7 @@ document.addEventListener('DOMContentLoaded', () => {
             line = '<span class="dc-mut">Cancelado</span>';
         } else if (d.status === 'completo') {
             const win = r.myScore > r.theirScore, tie = r.myScore === r.theirScore;
-            line = `<b class="${win ? 'dc-win' : tie ? '' : 'dc-lose'}">${win ? '🏆 Você venceu' : tie ? '🤝 Empate' : 'Você perdeu'}</b>
+            line = `<b class="${win ? 'dc-win' : tie ? '' : 'dc-lose'}">${win ? `${kpi('trofeu')} Você venceu` : tie ? `${kpi('troca')} Empate` : 'Você perdeu'}</b>
                     <span class="dc-mut">${r.myScore} × ${r.theirScore} · ${esc(r.theirName)}</span>`;
         } else if (!r.myDone) {
             line = r.isMural
@@ -3649,7 +3659,7 @@ document.addEventListener('DOMContentLoaded', () => {
             line = `<span class="dc-mut">Você fez ${r.myScore} · aguardando ${esc(r.theirName)}</span>`;
             if (r.meFrom && !d.to_done) btn = `<button class="tm-btn dc-cancel" data-duel="${d.id}">Cancelar</button>`;
         }
-        return `<div class="dc-card"><div class="dc-top"><span class="dc-icon">${m.icon}</span>
+        return `<div class="dc-card"><div class="dc-top"><span class="dc-icon">${m.kp ? kpi(m.kp) : m.icon}</span>
             <span class="dc-mode">${esc(m.label)}<small> · nível ${esc(d.difficulty)}</small></span></div>
             <div class="dc-line">${line}</div>${btn}</div>`;
     }
@@ -3737,7 +3747,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dcmKind = b.dataset.kind;
         document.querySelectorAll('#dcm-kind .dcm-mode').forEach(x => x.classList.toggle('sel', x === b));
         const muralBtn = document.querySelector('#dcm-target .dcm-mode[data-target="mural"]');
-        if (muralBtn) muralBtn.textContent = dcmKind === 'live' ? '🌐 Sala aberta' : '📌 Mural (qualquer amigo)';
+        if (muralBtn) muralBtn.innerHTML = dcmKind === 'live' ? `${kpi('globo')} Sala aberta` : `${kpi('pino')} Mural (qualquer amigo)`;
         dcmRefresh();
     }));
     document.querySelectorAll('#dcm-modes .dcm-mode').forEach(b => b.addEventListener('click', () => {
@@ -3880,11 +3890,12 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         const m = MODE_META[duel.mode] || { icon: '⚡', label: duel.mode };
         const nq = (duel.questions || []).length;
-        const paceLbl = { 8000: ' · ⚡ rápido', 13000: '', 20000: ' · 🐢 calmo' }[_live.pace] || '';
+        const paceLbl = { 8000: ' · rápido', 13000: '', 20000: ' · calmo' }[_live.pace] || '';
         document.getElementById('lr-me-av').textContent = Auth.avatarOf(currentUser) || '🌍';
         document.getElementById('lr-me-name').textContent = currentUser || 'você';
         document.getElementById('lr-me-status').textContent = '…';
-        document.getElementById('lr-mode').textContent = `${m.icon} ${m.label} · nível ${duel.difficulty} · ${nq} perguntas${paceLbl}`;
+        document.getElementById('lr-mode').textContent = ` ${m.label} · nível ${duel.difficulty} · ${nq} perguntas${paceLbl}`;
+        document.getElementById('lr-mode').insertAdjacentHTML('afterbegin', kpi(m.kp || 'raio'));
         document.getElementById('lr-ready').classList.remove('hidden');
         document.getElementById('lr-ready').disabled = false;
         document.getElementById('lr-start').classList.add('hidden');
@@ -4118,8 +4129,9 @@ document.addEventListener('DOMContentLoaded', () => {
         buttons.next.classList.add('hidden'); buttons.facts.classList.add('hidden'); buttons.hint.classList.add('hidden');
         buttons.playAgain.classList.add('hidden');
 
-        const head = r.forfeit ? '🏆 Você venceu!' : iWon ? '🏆 VOCÊ VENCEU!' : tie ? '🤝 EMPATE!' : '😤 Você perdeu';
+        const head = r.forfeit ? 'Você venceu!' : iWon ? 'VOCÊ VENCEU!' : tie ? 'EMPATE!' : 'Você perdeu';
         elements.instruction.textContent = head;
+        elements.instruction.insertAdjacentHTML('afterbegin', kpi(r.forfeit || iWon ? 'trofeu' : tie ? 'troca' : 'espadas') + ' ');
         elements.feedback.innerHTML = r.forfeit
             ? `${esc(_live.oppName)} caiu da partida.`
             : `<b>${esc(currentUser)}</b> ${esc(myScore)} &nbsp;×&nbsp; ${esc(oppScore)} <b>${esc(_live.oppName)}</b>`;
@@ -4203,11 +4215,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const host = d.host_user === meUid;
             const who = host ? (d.guest_name || (d.invited_user ? 'convidado' : 'sala aberta')) : d.host_name;
             const label = d.status === 'jogando' ? 'em jogo' : d.status === 'pronto' ? 'pronto pra começar' : 'esperando';
-            return `<div class="dc-card"><div class="dc-top"><span class="dc-icon">${m.icon}</span>
+            return `<div class="dc-card"><div class="dc-top"><span class="dc-icon">${m.kp ? kpi(m.kp) : m.icon}</span>
                 <span class="dc-mode">${esc(m.label)}<small> · nível ${esc(d.difficulty)} · ao vivo</small></span></div>
                 <div class="dc-line"><span class="dc-mut">${host ? 'sua sala' : 'de ' + esc(d.host_name)} · ${label}</span></div>
                 ${d.status === 'jogando' ? '' : `<button class="btn-primary dc-play" data-live="${d.id}" data-host="${host ? 1 : 0}">
-                    ${host ? '▶ Entrar na sala' : '⚡ Entrar e jogar'}</button>`}</div>`;
+                    ${host ? '▶ Entrar na sala' : `${kpi('raio')} Entrar e jogar`}</button>`}</div>`;
         }).join('') : '<p class="ot-empty">Nenhum duelo ao vivo agora. Toque em “Novo desafio” → “Ao vivo”.</p>';
 
         const badge = document.getElementById('duel-live-badge');
@@ -4235,7 +4247,8 @@ document.addEventListener('DOMContentLoaded', () => {
         _liveInviteShownFor = row.id;
         const m = MODE_META[row.mode] || { icon: '⚡', label: row.mode };
         document.getElementById('lim-from').textContent = row.host_name;
-        document.getElementById('lim-mode').textContent = `${m.icon} ${m.label} · nível ${row.difficulty}`;
+        document.getElementById('lim-mode').textContent = ` ${m.label} · nível ${row.difficulty}`;
+        document.getElementById('lim-mode').insertAdjacentHTML('afterbegin', kpi(m.kp || 'raio'));
         const modal = document.getElementById('live-invite-modal');
         modal.classList.remove('hidden');
         if (window.SFX) window.SFX.play('achievement');
@@ -5450,7 +5463,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function kpBotaoSala() {
         const s = kpGuardada();
         document.getElementById('kp-join-tx').textContent = s ? `Voltar à sala ${s.code}` : 'Jogar na TV';
-        document.getElementById('auth-tv').textContent = s ? `📺 Voltar à sala ${s.code}` : '📺 Só vou jogar na TV (sem conta)';
+        document.getElementById('auth-tv').textContent = s ? ` Voltar à sala ${s.code}` : ' Só vou jogar na TV (sem conta)';
+        document.getElementById('auth-tv').insertAdjacentHTML('afterbegin', kpi('tv'));
     }
     let _ficaT = null;
     function kpFica() {
@@ -5671,7 +5685,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return `<span class="ot-mini"><img src="${img}" alt="" onerror="this.style.display='none'"><b>${nome}</b></span>`;
     }
     function otItemHTML(x) {
-        if (x && x.any) return `<span class="ot-mini ot-wild"><span class="ot-wild-ic">🎲</span><b>qualquer<br>que falta</b></span>`;
+        if (x && x.any) return `<span class="ot-mini ot-wild"><span class="ot-wild-ic">${kpi('dado')}</span><b>qualquer<br>que falta</b></span>`;
         if (x && x.sec) {
             const m = CONTINENT_META[x.sec] || {};
             return `<span class="ot-mini ot-wild"><span class="ot-wild-ic">${m.emoji || '📚'}</span><b>qualquer<br>${esc(x.sec)}</b></span>`;
@@ -5735,7 +5749,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const list = await OnlineTrades.mine();
         _otTrades = _otTrades.filter(t => !list.some(x => x.id === t.id)).concat(list);
         if (!list.length) { box.innerHTML = '<p class="ot-empty">Você ainda não tem trocas.</p>'; return; }
-        const rot = { aberta: '⏳ aberta', aceita: '✅ aceita', recusada: '❌ recusada', cancelada: '🚫 cancelada', expirada: '⌛ expirada' };
+        const rot = { aberta: `${kpi('relogio')} aberta`, aceita: `${kpi('certo')} aceita`, recusada: `${kpi('errado')} recusada`, cancelada: `${kpi('errado')} cancelada`, expirada: `${kpi('relogio')} expirada` };
         box.innerHTML = list.map(t => {
             const sou = OnlineTrades.myName();
             const ehMinha = t.from_username === sou;
@@ -6540,7 +6554,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (buttons.openMore) {
                 const left = getPacksCount();
                 buttons.openMore.disabled = left <= 0;
-                buttons.openMore.textContent = left > 0 ? `🎁 Abrir mais (${left})` : 'Sem pacotes';
+                buttons.openMore.innerHTML = left > 0 ? `${kpi('presente')} Abrir mais (${Number(left)})` : 'Sem pacotes';
             }
             requestAnimationFrame(() => fitFigNames(elements.openedStickers));
         }, 650);
@@ -6787,20 +6801,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ─── FASE 3: CONFIGURAÇÃO DA PARTIDA (tela única) ─────
     const MODE_META = {
-        BandeiraPorPais:   { icon: '🏳️', label: 'Qual a Bandeira?' },
-        NomePorBandeira:   { icon: '🔎', label: 'De que País é?' },
-        PaisPorCapital:    { icon: '🏛️', label: 'De qual país é esta capital?' },
-        ContinentePorPais: { icon: '🌎', label: 'Qual o Continente?' },
-        Mapa:              { icon: '🗺️', label: 'Que Formato é?' },
-        Forca:             { icon: '🪢', label: 'A Lendária Forca' },
-        Memoria:           { icon: '🃏', label: 'Jogo da Memória' },
+        BandeiraPorPais:   { icon: '🏳️', kp: 'bandeira', label: 'Qual a Bandeira?' },
+        NomePorBandeira:   { icon: '🔎', kp: 'lupa', label: 'De que País é?' },
+        PaisPorCapital:    { icon: '🏛️', kp: 'predio', label: 'De qual país é esta capital?' },
+        ContinentePorPais: { icon: '🌎', kp: 'globo', label: 'Qual o Continente?' },
+        Mapa:              { icon: '🗺️', kp: 'mapa', label: 'Que Formato é?' },
+        Forca:             { icon: '🪢', kp: 'balao', label: 'A Lendária Forca' },
+        Memoria:           { icon: '🃏', kp: 'cartas', label: 'Jogo da Memória' },
     };
     const setupEl = document.getElementById('game-setup');
 
     function openSetup(mode) {
         gameConfig = { mode, type: null, level: null, lives: 'infinite', pool: 'paises', duration: null };
-        const meta = MODE_META[mode] || { icon: '🎮', label: mode };
-        document.getElementById('setup-mode-icon').textContent = meta.icon;
+        const meta = MODE_META[mode] || { icon: '🎮', kp: 'controle', label: mode };
+        document.getElementById('setup-mode-icon').innerHTML = kpi(meta.kp);
         document.getElementById('setup-mode-name').textContent = meta.label;
         setupEl.querySelectorAll('.setup-opt.selected').forEach(o => o.classList.remove('selected'));
         const poolDefault = setupEl.querySelector('.setup-opt[data-setup="pool"][data-value="paises"]');
@@ -7226,7 +7240,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!b) {
             b = document.createElement('div');
             b.id = 'offline-banner';
-            b.textContent = '📴 Sem internet — jogando offline. Sincroniza ao voltar.';
+            b.textContent = 'Sem internet — jogando offline. Sincroniza ao voltar.';
             document.body.appendChild(b);
         }
     }

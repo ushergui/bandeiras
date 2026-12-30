@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="css/app-shell.css?v=20260912a">
     <link rel="stylesheet" href="css/screens.css?v=20261229a">
     <link rel="stylesheet" href="css/papel.css?v=20261229i">
+    <link rel="stylesheet" href="css/kp-base.css?v=20261230a">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="countries.js?v=20261228b"></script>
@@ -31,6 +32,7 @@
     <script src="js/sfx.js?v=20261228n"></script>
     <script src="js/bichos.js?v=20261229a"></script>
     <script src="js/arte.js?v=20261229i"></script>
+    <script src="js/kp.js?v=20261230a"></script>
     <script src="js/pinta.js?v=20261229i"></script>
     <script src="js/nomes.js?v=20261229i"></script>
     <script src="js/config.js?v=20260909d"></script>
@@ -42,7 +44,7 @@
 
     <div class="main-container" id="main-container">
 
-                <div id="profile-menu" class="screen auth-screen">
+                <div data-kp-area="jogar" id="profile-menu" class="screen auth-screen">
             <div class="auth-hero">
                 <img class="auth-logo-img" src="assets/img/logo.png" alt="Detetive Global" width="150" height="150">
                 <p class="profile-subtitle">Aprenda as bandeiras do mundo brincando</p>
@@ -57,7 +59,7 @@
                 <form id="auth-form" autocomplete="on">
                     <div class="auth-avatar-row hidden" data-signup>
                         <div class="avatar-preview-bubble" id="avatar-preview-bubble">🌍</div>
-                        <button type="button" class="avatar-pick-btn" id="open-avatar-picker">Escolher avatar ✨</button>
+                        <button type="button" class="avatar-pick-btn" id="open-avatar-picker">Escolher avatar <i class="kp-i kp-i-estrela" aria-hidden="true"></i></button>
                     </div>
                     <input type="hidden" id="selected-avatar" value="🌍">
 
@@ -74,7 +76,7 @@
 
                     <p id="auth-error" class="auth-error hidden"></p>
                     <button type="submit" id="auth-submit" class="btn-primary">Entrar</button>
-                    <button type="button" id="auth-tv" class="link-btn" hidden>📺 Só vou jogar na TV (sem conta)</button>
+                    <button type="button" id="auth-tv" class="link-btn" hidden><i class="kp-i kp-i-tv" aria-hidden="true"></i> Só vou jogar na TV (sem conta)</button>
                 </form>
 
                 <div id="auth-accounts" class="hidden"></div>
@@ -82,7 +84,7 @@
             </div>
         </div>
 
-        <div id="set-password" class="screen auth-screen hidden">
+        <div data-kp-area="jogar" id="set-password" class="screen auth-screen hidden">
             <div class="auth-hero">
                 <img class="auth-logo-img" src="assets/img/logo.png" alt="Detetive Global" width="120" height="120">
                 <p class="profile-subtitle">Bem-vindo! Crie a <b>sua</b> senha</p>
@@ -106,7 +108,7 @@
         <div id="admin-menu" class="screen admin hidden">
             <header class="setup-head">
                 <button class="setup-back" id="admin-back" aria-label="Voltar">Voltar</button>
-                <span class="setup-mode"><span class="mb-icon">🔑</span><span>Contas dos amigos</span></span>
+                <span class="setup-mode"><span class="mb-icon"><i class="kp-i kp-i-chave" aria-hidden="true"></i></span><span>Contas dos amigos</span></span>
             </header>
 
             <section class="adm-new">
@@ -127,7 +129,7 @@
             <p id="adm-msg" class="adm-msg hidden"></p>
         </div>
 
-        <div id="main-menu" class="screen hub hidden">
+        <div data-kp-area="jogar" id="main-menu" class="screen hub hidden">
             <img class="hub-logo-wide" src="assets/img/logo-horizontal.png" alt="Detetive Global">
             <header class="hub-header">
                 <div class="hub-user">
@@ -135,21 +137,21 @@
                     <span class="hub-hello">Olá,<br><b id="welcome-message">explorador</b></span>
                 </div>
                 <div class="hub-actions">
-                    <button id="install-app-btn" class="icon-btn" title="Instalar o app no aparelho" aria-label="Instalar app" hidden>📲</button>
+                    <button id="install-app-btn" class="icon-btn" title="Instalar o app no aparelho" aria-label="Instalar app" hidden><i class="kp-i kp-i-instalar" aria-hidden="true"></i></button>
                     <div class="sound-wrap">
-                        <button id="sound-toggle" class="icon-btn" title="Som" aria-label="Som">🔊</button>
+                        <button id="sound-toggle" class="icon-btn" title="Som" aria-label="Som"><i class="kp-i kp-i-som" aria-hidden="true"></i></button>
                         <div id="sound-menu" class="sound-menu hidden">
                             <label class="sound-opt">
-                                <span>🔔 Efeitos sonoros</span>
+                                <span><i class="kp-i kp-i-sino" aria-hidden="true"></i> Efeitos sonoros</span>
                                 <input type="checkbox" id="opt-sfx">
                             </label>
                             <label class="sound-opt">
-                                <span>🗣️ Vozes</span>
+                                <span><i class="kp-i kp-i-fala" aria-hidden="true"></i> Vozes</span>
                                 <input type="checkbox" id="opt-voice">
                             </label>
                         </div>
                     </div>
-                    <button id="hub-admin-btn" class="icon-btn" title="Contas dos amigos" aria-label="Contas" hidden>🔑</button>
+                    <button id="hub-admin-btn" class="icon-btn" title="Contas dos amigos" aria-label="Contas" hidden><i class="kp-i kp-i-chave" aria-hidden="true"></i></button>
                     <button id="change-profile-btn" class="hub-logout" title="Sair da conta">Sair</button>
                 </div>
             </header>
@@ -173,25 +175,25 @@
                 <h2 class="hub-title">Modos de jogo</h2>
                 <div class="menu-grid hub-modes">
                     <button class="mode-button" data-gamemode="BandeiraPorPais">
-                        <span class="mb-icon">🏳️</span><span>Qual a Bandeira?</span>
+                        <span class="mb-icon"><i class="kp-i kp-i-bandeira" aria-hidden="true"></i></span><span>Qual a Bandeira?</span>
                     </button>
                     <button class="mode-button" data-gamemode="NomePorBandeira">
-                        <span class="mb-icon">🔎</span><span>De que País é?</span>
+                        <span class="mb-icon"><i class="kp-i kp-i-lupa" aria-hidden="true"></i></span><span>De que País é?</span>
                     </button>
                     <button class="mode-button" data-gamemode="PaisPorCapital">
-                        <span class="mb-icon">🏛️</span><span>De que País é a Capital?</span>
+                        <span class="mb-icon"><i class="kp-i kp-i-predio" aria-hidden="true"></i></span><span>De que País é a Capital?</span>
                     </button>
                     <button class="mode-button" data-gamemode="ContinentePorPais">
-                        <span class="mb-icon">🌎</span><span>Qual o Continente?</span>
+                        <span class="mb-icon"><i class="kp-i kp-i-globo" aria-hidden="true"></i></span><span>Qual o Continente?</span>
                     </button>
                     <button class="mode-button" data-gamemode="Mapa">
-                        <span class="mb-icon">🗺️</span><span>Que Formato é?</span>
+                        <span class="mb-icon"><i class="kp-i kp-i-mapa" aria-hidden="true"></i></span><span>Que Formato é?</span>
                     </button>
                     <button class="mode-button special-mode" data-gamemode="Forca">
-                        <span class="mb-icon">🪢</span><span>A Lendária Forca</span>
+                        <span class="mb-icon"><i class="kp-i kp-i-balao" aria-hidden="true"></i></span><span>A Lendária Forca</span>
                     </button>
                     <button class="mode-button special-mode" data-gamemode="Memoria">
-                        <span class="mb-icon">🃏</span><span>Jogo da Memória</span>
+                        <span class="mb-icon"><i class="kp-i kp-i-cartas" aria-hidden="true"></i></span><span>Jogo da Memória</span>
                     </button>
                 </div>
             </section>
@@ -200,20 +202,20 @@
                 <h2 class="hub-title">Jogar com amigos</h2>
                 <div class="menu-grid hub-party">
                     <button class="mode-button" id="btn-duels">
-                        <span class="mb-icon">⚔️</span><span>Desafiar amigo</span>
+                        <span class="mb-icon"><i class="kp-i kp-i-espadas" aria-hidden="true"></i></span><span>Desafiar amigo</span>
                     </button>
                     <button class="mode-button" id="btn-kp-join">
-                        <span class="mb-icon">📺</span><span id="kp-join-tx">Jogar na TV</span>
+                        <span class="mb-icon"><i class="kp-i kp-i-tv" aria-hidden="true"></i></span><span id="kp-join-tx">Jogar na TV</span>
                     </button>
                 </div>
             </section>
         </div>
 
-        <div id="game-setup" class="screen setup hidden">
+        <div data-kp-area="jogar" id="game-setup" class="screen setup hidden">
             <header class="setup-head">
                 <button class="setup-back" id="setup-back" aria-label="Voltar">Voltar</button>
                 <span class="setup-mode">
-                    <span id="setup-mode-icon" class="mb-icon">🏳️</span>
+                    <span id="setup-mode-icon" class="mb-icon"><i class="kp-i kp-i-bandeira" aria-hidden="true"></i></span>
                     <span id="setup-mode-name">Qual a Bandeira?</span>
                 </span>
             </header>
@@ -222,15 +224,15 @@
                 <h2 class="hub-title">Como jogar</h2>
                 <div class="setup-opts setup-cols-2">
                     <button class="setup-opt" data-setup="type" data-value="Jornada">
-                        <span class="so-title">🚀 Jornada</span>
+                        <span class="so-title"><i class="kp-i kp-i-foguete" aria-hidden="true"></i> Jornada</span>
                         <span class="so-sub">Níveis que vão ficando difíceis</span>
                     </button>
                     <button class="setup-opt" data-setup="type" data-value="Rápido">
-                        <span class="so-title">⚡ Rápido</span>
+                        <span class="so-title"><i class="kp-i kp-i-raio" aria-hidden="true"></i> Rápido</span>
                         <span class="so-sub">Treino livre, você escolhe tudo</span>
                     </button>
                     <button class="setup-opt hidden" id="setup-type-tt" data-setup="type" data-value="Contrarrelogio">
-                        <span class="so-title">⏱️ Contrarrelógio</span>
+                        <span class="so-title"><i class="kp-i kp-i-relogio" aria-hidden="true"></i> Contrarrelógio</span>
                         <span class="so-sub">Sem enrolação: só o nome do país e 4 opções — acerte o máximo até o tempo acabar</span>
                     </button>
                 </div>
@@ -239,18 +241,18 @@
             <section class="setup-sec hidden" id="setup-sec-duration">
                 <h2 class="hub-title">Duração</h2>
                 <div class="setup-opts setup-cols-3">
-                    <button class="setup-opt" data-setup="duration" data-value="30">⏱️<span>30s</span></button>
-                    <button class="setup-opt" data-setup="duration" data-value="60">⏱️<span>1 min</span></button>
-                    <button class="setup-opt" data-setup="duration" data-value="120">⏱️<span>2 min</span></button>
+                    <button class="setup-opt" data-setup="duration" data-value="30"><i class="kp-i kp-i-relogio" aria-hidden="true"></i><span>30s</span></button>
+                    <button class="setup-opt" data-setup="duration" data-value="60"><i class="kp-i kp-i-relogio" aria-hidden="true"></i><span>1 min</span></button>
+                    <button class="setup-opt" data-setup="duration" data-value="120"><i class="kp-i kp-i-relogio" aria-hidden="true"></i><span>2 min</span></button>
                 </div>
             </section>
 
             <section class="setup-sec hidden" id="setup-sec-pool">
                 <h2 class="hub-title">Bandeiras de</h2>
                 <div class="setup-opts setup-cols-3">
-                    <button class="setup-opt selected" data-setup="pool" data-value="paises">🌍<span>Países</span></button>
+                    <button class="setup-opt selected" data-setup="pool" data-value="paises"><i class="kp-i kp-i-globo" aria-hidden="true"></i><span>Países</span></button>
                     <button class="setup-opt" data-setup="pool" data-value="estados">🇧🇷<span>Estados BR</span></button>
-                    <button class="setup-opt" data-setup="pool" data-value="ambos">🌎<span>Os dois</span></button>
+                    <button class="setup-opt" data-setup="pool" data-value="ambos"><i class="kp-i kp-i-mapa" aria-hidden="true"></i><span>Os dois</span></button>
                 </div>
             </section>
 
@@ -268,19 +270,19 @@
             <section class="setup-sec" id="setup-sec-lives">
                 <h2 class="hub-title">Chances</h2>
                 <div class="setup-opts setup-cols-3">
-                    <button class="setup-opt" data-setup="lives" data-value="infinite">♾️<span>Infinitas</span></button>
-                    <button class="setup-opt" data-setup="lives" data-value="5">❤️<span>5 erros</span></button>
-                    <button class="setup-opt" data-setup="lives" data-value="10">❤️❤️<span>10 erros</span></button>
+                    <button class="setup-opt" data-setup="lives" data-value="infinite"><i class="kp-i kp-i-infinito" aria-hidden="true"></i><span>Infinitas</span></button>
+                    <button class="setup-opt" data-setup="lives" data-value="5"><i class="kp-i kp-i-coracao" aria-hidden="true"></i><span>5 erros</span></button>
+                    <button class="setup-opt" data-setup="lives" data-value="10"><i class="kp-par" aria-hidden="true"><i class="kp-i kp-i-coracao"></i><i class="kp-i kp-i-coracao"></i></i><span>10 erros</span></button>
                 </div>
             </section>
 
             <button class="btn-primary setup-start" id="setup-start" disabled>Começar</button>
         </div>
 
-        <div id="passport-menu" class="screen passport hidden">
+        <div data-kp-area="passaporte" id="passport-menu" class="screen passport hidden">
             <header class="pp-head">
                 <button class="setup-back back-button" data-target="main-menu" aria-label="Voltar">Voltar</button>
-                <span class="setup-mode"><span class="mb-icon">🛂</span><span>Meu Passaporte</span></span>
+                <span class="setup-mode"><span class="mb-icon"><i class="kp-i kp-i-passaporte" aria-hidden="true"></i></span><span>Meu Passaporte</span></span>
             </header>
 
             <div class="pp-overall">
@@ -289,7 +291,7 @@
             </div>
 
             <div class="pp-stats">
-                <div class="pp-stat"><span class="pps-v" id="pp-dominadas">0</span><span class="pps-l">dominadas 🏅</span></div>
+                <div class="pp-stat"><span class="pps-v" id="pp-dominadas">0</span><span class="pps-l">dominadas <i class="kp-i kp-i-medalha1" aria-hidden="true"></i></span></div>
                 <div class="pp-stat"><span class="pps-v" id="pp-aprendendo">0</span><span class="pps-l">aprendendo</span></div>
                 <div class="pp-stat"><span class="pps-v" id="pp-descobrir">0</span><span class="pps-l">a descobrir</span></div>
             </div>
@@ -307,11 +309,11 @@
             <div id="passport-grid" class="passport-grid"></div>
         </div>
 
-        <div id="album-menu" class="screen album hidden">
+        <div data-kp-area="album" id="album-menu" class="screen album hidden">
             <button id="album-home" class="setup-back album-home" aria-label="Início">Início</button>
             <header class="album-head">
                 <div class="album-title">
-                    <span class="at-icon">📘</span>
+                    <span class="at-icon"><i class="kp-i kp-i-album" aria-hidden="true"></i></span>
                     <div>
                         <h2>Álbum de Figurinhas</h2>
                         <span class="album-overall"><b id="album-progress">0%</b> completo · <span id="album-count">0/0</span></span>
@@ -319,7 +321,7 @@
                 </div>
                 <div class="album-pack-wrap">
                     <button id="open-pack-btn" class="album-pack-btn">
-                        <span class="apb-gift">🎁</span>
+                        <span class="apb-gift"><i class="kp-i kp-i-presente" aria-hidden="true"></i></span>
                         <span class="apb-txt">Abrir pacote</span>
                         <span class="apb-count" id="packs-count">0</span>
                     </button>
@@ -330,7 +332,7 @@
             <div class="album-overall-bar"><span id="album-overall-fill"></span></div>
 
             <button id="open-trades-btn" class="album-trades-btn">
-                🔄 Trocar repetidas <span id="repeats-count" class="apb-count">0</span>
+                <i class="kp-i kp-i-troca" aria-hidden="true"></i> Trocar repetidas <span id="repeats-count" class="apb-count">0</span>
             </button>
 
             <div id="continent-nav" class="continent-nav"></div>
@@ -358,16 +360,16 @@
             <span id="glue-nav-count">0</span>
             <button id="glue-nav-next" type="button" aria-label="Próxima figurinha pra colar">▼</button>
         </div>
-        <button id="album-top-btn" class="album-top-btn hidden" type="button" aria-label="Voltar ao topo">⬆</button>
+        <button id="album-top-btn" class="album-top-btn hidden" type="button" aria-label="Voltar ao topo"><i class="kp-i kp-i-cima" aria-hidden="true"></i></button>
 
-        <div id="trades-menu" class="screen trades hidden">
+        <div data-kp-area="trocas" id="trades-menu" class="screen trades hidden">
             <header class="setup-head">
                 <button class="setup-back" id="trades-back" aria-label="Voltar">Voltar</button>
-                <span class="setup-mode"><span class="mb-icon">🔄</span><span>Trocar figurinhas</span></span>
+                <span class="setup-mode"><span class="mb-icon"><i class="kp-i kp-i-troca" aria-hidden="true"></i></span><span>Trocar figurinhas</span></span>
             </header>
 
             <section class="trade-machine">
-                <h3>🎰 Máquina de troca</h3>
+                <h3><i class="kp-i kp-i-dado" aria-hidden="true"></i> Máquina de troca</h3>
                 <p>Deposite <b>7 figurinhas repetidas</b> e puxe a alavanca pra ganhar <b>1 que você não tem</b>.</p>
 
                 <div class="slot" id="tm-slot">
@@ -399,7 +401,7 @@
                 <div class="tm-row">
                     <span id="tm-count" class="tm-count">0 / 7</span>
                     <div class="tm-bar"><span id="tm-progress" class="tm-fill"></span></div>
-                    <button id="tm-auto" class="tm-btn">🎲 Juntar aleatório</button>
+                    <button id="tm-auto" class="tm-btn"><i class="kp-i kp-i-dado" aria-hidden="true"></i> Juntar aleatório</button>
                     <button id="tm-add" class="tm-btn">Escolher na mão</button>
                     <button id="tm-pull" class="btn-primary" disabled>Puxar a alavanca</button>
                 </div>
@@ -407,14 +409,14 @@
 
             <section id="online-trades" class="online-trades hidden">
                 <div class="ot-tabs">
-                    <button class="ot-tab active" data-ot="mural">📌 Mural</button>
+                    <button class="ot-tab active" data-ot="mural"><i class="kp-i kp-i-pino" aria-hidden="true"></i> Mural</button>
                     <button class="ot-tab" data-ot="minhas">Minhas trocas <span id="ot-mine-badge" class="apb-count" hidden>0</span></button>
                 </div>
 
                 <div id="ot-mural" class="ot-pane">
                     <div class="ot-new-row">
                         <button id="ot-new" class="btn-primary ot-new">+ Oferta no mural</button>
-                        <button id="ot-new-direct" class="tm-btn ot-new">🎯 Direto pra alguém</button>
+                        <button id="ot-new-direct" class="tm-btn ot-new"><i class="kp-i kp-i-alvo" aria-hidden="true"></i> Direto pra alguém</button>
                     </div>
                     <div id="ot-mural-list" class="ot-list"></div>
                 </div>
@@ -443,18 +445,18 @@
             </div>
         </div>
 
-        <div id="duels-menu" class="screen duels hidden">
+        <div data-kp-area="trocas" id="duels-menu" class="screen duels hidden">
             <header class="setup-head">
                 <button class="setup-back" id="duels-back" aria-label="Voltar">Voltar</button>
-                <span class="setup-mode"><span class="mb-icon">⚔️</span><span>Desafiar amigo</span></span>
+                <span class="setup-mode"><span class="mb-icon"><i class="kp-i kp-i-espadas" aria-hidden="true"></i></span><span>Desafiar amigo</span></span>
             </header>
 
-            <button id="duel-new" class="btn-primary duel-new">➕ Novo desafio</button>
+            <button id="duel-new" class="btn-primary duel-new"><i class="kp-i kp-i-estrela" aria-hidden="true"></i> Novo desafio</button>
 
             <div class="ot-tabs duel-tabs">
                 <button class="ot-tab active" data-dt="meus">Meus desafios <span id="duel-mine-badge" class="apb-count" hidden>0</span></button>
-                <button class="ot-tab" data-dt="live">⚡ Ao vivo <span id="duel-live-badge" class="apb-count" hidden>0</span></button>
-                <button class="ot-tab" data-dt="mural">📌 Mural</button>
+                <button class="ot-tab" data-dt="live"><i class="kp-i kp-i-raio" aria-hidden="true"></i> Ao vivo <span id="duel-live-badge" class="apb-count" hidden>0</span></button>
+                <button class="ot-tab" data-dt="mural"><i class="kp-i kp-i-pino" aria-hidden="true"></i> Mural</button>
             </div>
             <div id="duel-meus" class="ot-pane"><div id="duel-mine-list" class="ot-list"></div></div>
             <div id="duel-live" class="ot-pane hidden"><div id="duel-live-list" class="ot-list"></div></div>
@@ -463,10 +465,10 @@
             <p class="trades-hint" id="duels-offline-hint" hidden>O modo de desafio precisa de internet.</p>
         </div>
 
-        <div id="live-room" class="screen live-room hidden">
+        <div data-kp-area="trocas" id="live-room" class="screen live-room hidden">
             <header class="setup-head">
                 <button class="setup-back" id="lr-back" aria-label="Voltar">Voltar</button>
-                <span class="setup-mode"><span class="mb-icon">⚡</span><span>Duelo ao vivo</span></span>
+                <span class="setup-mode"><span class="mb-icon"><i class="kp-i kp-i-raio" aria-hidden="true"></i></span><span>Duelo ao vivo</span></span>
             </header>
 
             <div class="lr-vs">
@@ -495,7 +497,7 @@
 
         <div id="live-invite-modal" class="modal-backdrop hidden">
             <div class="modal-content">
-                <h2>⚡ Duelo ao vivo!</h2>
+                <h2><i class="kp-i kp-i-raio" aria-hidden="true"></i> Duelo ao vivo!</h2>
                 <p><b id="lim-from">Alguém</b> te chamou pra um duelo <b>ao vivo</b>.</p>
                 <p class="lim-mode" id="lim-mode"></p>
                 <button id="lim-accept" class="btn-primary">Aceitar e jogar</button>
@@ -512,24 +514,24 @@
 
                 <p class="dcm-label">Tipo</p>
                 <div class="dcm-modes" id="dcm-kind">
-                    <button class="dcm-mode sel" data-kind="async">📮 Assíncrono <small>joga cada um na sua hora</small></button>
-                    <button class="dcm-mode" data-kind="live">⚡ Ao vivo <small>os dois jogando juntos</small></button>
+                    <button class="dcm-mode sel" data-kind="async"><i class="kp-i kp-i-instalar" aria-hidden="true"></i> Assíncrono <small>joga cada um na sua hora</small></button>
+                    <button class="dcm-mode" data-kind="live"><i class="kp-i kp-i-raio" aria-hidden="true"></i> Ao vivo <small>os dois jogando juntos</small></button>
                 </div>
 
                 <p class="dcm-label">Modo</p>
                 <div class="dcm-modes" id="dcm-modes">
-                    <button class="dcm-mode" data-mode="BandeiraPorPais">🏳️ Qual a Bandeira?</button>
-                    <button class="dcm-mode" data-mode="NomePorBandeira">🔎 De que País é?</button>
-                    <button class="dcm-mode" data-mode="PaisPorCapital">🏛️ Capital</button>
-                    <button class="dcm-mode" data-mode="ContinentePorPais">🌎 Continente</button>
-                    <button class="dcm-mode" data-mode="Mapa">🗺️ Que Formato é?</button>
+                    <button class="dcm-mode" data-mode="BandeiraPorPais"><i class="kp-i kp-i-bandeira" aria-hidden="true"></i> Qual a Bandeira?</button>
+                    <button class="dcm-mode" data-mode="NomePorBandeira"><i class="kp-i kp-i-lupa" aria-hidden="true"></i> De que País é?</button>
+                    <button class="dcm-mode" data-mode="PaisPorCapital"><i class="kp-i kp-i-predio" aria-hidden="true"></i> Capital</button>
+                    <button class="dcm-mode" data-mode="ContinentePorPais"><i class="kp-i kp-i-mapa" aria-hidden="true"></i> Continente</button>
+                    <button class="dcm-mode" data-mode="Mapa"><i class="kp-i kp-i-mapa" aria-hidden="true"></i> Que Formato é?</button>
                 </div>
 
                 <p class="dcm-label" id="dcm-pool-label" hidden>Bandeiras de</p>
                 <div class="dcm-modes" id="dcm-pool" hidden>
-                    <button class="dcm-mode sel" data-pool="paises">🌍 Países</button>
+                    <button class="dcm-mode sel" data-pool="paises"><i class="kp-i kp-i-globo" aria-hidden="true"></i> Países</button>
                     <button class="dcm-mode" data-pool="estados">🇧🇷 Estados BR</button>
-                    <button class="dcm-mode" data-pool="ambos">🌎 Os dois</button>
+                    <button class="dcm-mode" data-pool="ambos"><i class="kp-i kp-i-mapa" aria-hidden="true"></i> Os dois</button>
                 </div>
 
                 <p class="dcm-label">Dificuldade</p>
@@ -551,15 +553,15 @@
 
                 <p class="dcm-label" id="dcm-pace-label" hidden>Ritmo (tempo por pergunta)</p>
                 <div class="dcm-modes" id="dcm-pace" hidden>
-                    <button class="dcm-mode" data-pace="rapido">⚡ Rápido <small>8s</small></button>
-                    <button class="dcm-mode sel" data-pace="normal">⏱ Normal <small>13s</small></button>
-                    <button class="dcm-mode" data-pace="calmo">🐢 Calmo <small>20s</small></button>
+                    <button class="dcm-mode" data-pace="rapido"><i class="kp-i kp-i-raio" aria-hidden="true"></i> Rápido <small>8s</small></button>
+                    <button class="dcm-mode sel" data-pace="normal"><i class="kp-i kp-i-relogio" aria-hidden="true"></i> Normal <small>13s</small></button>
+                    <button class="dcm-mode" data-pace="calmo"><i class="kp-i kp-i-relogio" aria-hidden="true"></i> Calmo <small>20s</small></button>
                 </div>
 
                 <p class="dcm-label">Pra quem</p>
                 <div class="dcm-modes" id="dcm-target">
-                    <button class="dcm-mode" data-target="mural">📌 Mural (qualquer amigo)</button>
-                    <button class="dcm-mode" data-target="direto">🎯 Um amigo</button>
+                    <button class="dcm-mode" data-target="mural"><i class="kp-i kp-i-pino" aria-hidden="true"></i> Mural (qualquer amigo)</button>
+                    <button class="dcm-mode" data-target="direto"><i class="kp-i kp-i-alvo" aria-hidden="true"></i> Um amigo</button>
                 </div>
                 <div id="dcm-friend-row" class="dcm-friend hidden">
                     <input type="text" id="dcm-friend" placeholder="usuário do amigo" autocapitalize="none" spellcheck="false">
@@ -570,13 +572,13 @@
             </div>
         </div>
 
-        <div id="game-screen" class="screen game hidden">
+        <div data-kp-area="jogar" id="game-screen" class="screen game hidden">
             <div class="game-topbar">
                 <button id="back-to-menu-button" class="game-exit">Sair</button>
                 <div class="stats-bar">
-                    <span id="stat-1">⭐ 0</span>
-                    <span id="stat-2">🔥 0</span>
-                    <span id="stat-3">❤️ 5</span>
+                    <span id="stat-1"><i class="kp-i kp-i-estrela" aria-hidden="true"></i> 0</span>
+                    <span id="stat-2"><i class="kp-i kp-i-fogo" aria-hidden="true"></i> 0</span>
+                    <span id="stat-3"><i class="kp-i kp-i-coracao" aria-hidden="true"></i> 5</span>
                 </div>
             </div>
 
@@ -593,7 +595,7 @@
 
             <div class="game-question">
                 <h2 id="instruction">...</h2>
-                <button id="replay-audio-btn" class="replay-audio" aria-label="Ouvir de novo" hidden>🔊</button>
+                <button id="replay-audio-btn" class="replay-audio" aria-label="Ouvir de novo" hidden><i class="kp-i kp-i-som" aria-hidden="true"></i></button>
             </div>
             <div id="question-media" class="question-media hidden"></div>
 
@@ -647,8 +649,8 @@
 
             <div class="game-controls">
                 <button id="play-again-button" class="hidden">Jogar de novo</button>
-                <button id="hint-button" class="hidden">💡 Dica <small>−3</small></button>
-                <button id="facts-button" class="hidden">Saber mais ✨</button>
+                <button id="hint-button" class="hidden"><i class="kp-i kp-i-lampada" aria-hidden="true"></i> Dica <small>−3</small></button>
+                <button id="facts-button" class="hidden">Saber mais <i class="kp-i kp-i-estrela" aria-hidden="true"></i></button>
                 <button id="next-button" class="hidden">Próxima →</button>
             </div>
         </div>
@@ -886,16 +888,16 @@
 
     <nav id="app-nav" class="app-nav hidden" aria-label="Navegação principal">
         <button class="nav-item active" data-nav="jogar">
-            <span class="nav-ic">🎮</span><span class="nav-tx">Jogar</span>
+            <span class="nav-ic"><i class="kp-i kp-i-controle" aria-hidden="true"></i></span><span class="nav-tx">Jogar</span>
         </button>
         <button class="nav-item" data-nav="album">
-            <span class="nav-ic">📘</span><span class="nav-tx">Álbum</span>
+            <span class="nav-ic"><i class="kp-i kp-i-album" aria-hidden="true"></i></span><span class="nav-tx">Álbum</span>
         </button>
         <button class="nav-item" data-nav="passport">
-            <span class="nav-ic">🛂</span><span class="nav-tx">Passaporte</span>
+            <span class="nav-ic"><i class="kp-i kp-i-passaporte" aria-hidden="true"></i></span><span class="nav-tx">Passaporte</span>
         </button>
         <button class="nav-item" data-nav="ranking">
-            <span class="nav-ic">🏆</span><span class="nav-tx">Ranking</span>
+            <span class="nav-ic"><i class="kp-i kp-i-trofeu" aria-hidden="true"></i></span><span class="nav-tx">Ranking</span>
         </button>
     </nav>
 
@@ -915,10 +917,10 @@
         </div>
     </div>
 
-    <div id="ranking-modal" class="modal-backdrop hidden">
+    <div data-kp-area="ranking" id="ranking-modal" class="modal-backdrop hidden">
         <div class="modal-content rk-card">
             <header class="rk-head">
-                <h2>🏆 Ranking</h2>
+                <h2><i class="kp-i kp-i-trofeu" aria-hidden="true"></i> Ranking</h2>
                 <button id="close-ranking-button" class="tmp-x" aria-label="Fechar">✕</button>
             </header>
             <div id="ranking-filter" class="rk-filter"></div>
@@ -930,17 +932,17 @@
         <div id="facts-modal" class="modal-backdrop hidden">
         <div class="modal-content" style="max-width: 520px; text-align: center;">
             <h2 id="facts-modal-title" style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 5px;">
-                <span>💡 Curiosidades</span>
+                <span><i class="kp-i kp-i-lampada" aria-hidden="true"></i> Curiosidades</span>
                 <span id="facts-country-name" style="color: #3b82f6; font-size: 0.9em;"></span>
             </h2>
             <div id="facts-badge" style="display: inline-block; font-size: 0.85em; font-weight: bold; background: #eef4fb; color: #3b82f6; padding: 4px 12px; border-radius: 20px; margin-bottom: 12px;">Curiosidade 1 de 10</div>
             <p id="facts-content" style="font-size: 1.05em; line-height: 1.6; text-align: left; background: #f8fafc; color: #334155; padding: 18px; border-radius: 14px; border-left: 5px solid #3b82f6; min-height: 80px; box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);"></p>
             <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap;">
                 <button id="play-facts-audio-btn" style="background-color: #10B981; color: white; display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 12px; font-weight: bold; border: none; cursor: pointer; transition: transform 0.15s;">
-                    <span id="facts-audio-icon">🔊</span> <span id="facts-audio-text">Ouvir Narradora</span>
+                    <span id="facts-audio-icon"><i class="kp-i kp-i-som" aria-hidden="true"></i></span> <span id="facts-audio-text">Ouvir Narradora</span>
                 </button>
                 <button id="next-fact-btn" style="background-color: #3B82F6; color: white; display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 12px; font-weight: bold; border: none; cursor: pointer; transition: transform 0.15s;">
-                    <span>🎲 Outra Curiosidade</span>
+                    <span><i class="kp-i kp-i-dado" aria-hidden="true"></i> Outra Curiosidade</span>
                 </button>
                 <button id="close-facts-button" style="background-color: #64748B; color: white; padding: 10px 18px; border-radius: 12px; font-weight: bold; border: none; cursor: pointer;">Fechar</button>
             </div>
@@ -956,10 +958,10 @@
                     <div class="pack-glow"></div>
                     <span class="pack-back"></span>
                     <span class="pack-lid"></span>
-                    <span class="pack-emoji">🎁</span>
-                    <span class="pack-brand">🌍 Detetive Global</span>
+                    <span class="pack-emoji"><i class="kp-i kp-i-presente" aria-hidden="true"></i></span>
+                    <span class="pack-brand"><i class="kp-i kp-i-globo" aria-hidden="true"></i> Detetive Global</span>
                     <span class="pack-tear-line"></span>
-                    <span class="pack-hint">✋ Arraste para rasgar</span>
+                    <span class="pack-hint"><i class="kp-i kp-i-mao" aria-hidden="true"></i> Arraste para rasgar</span>
                     <span class="pack-glint"></span>
                 </div>
             </div>
@@ -968,7 +970,7 @@
                 <div id="pack-decide-list"></div>
             </div>
             <div id="pack-end-actions" class="pack-end-actions hidden">
-                <button id="pack-open-more" class="pack-end-more">🎁 Abrir mais</button>
+                <button id="pack-open-more" class="pack-end-more"><i class="kp-i kp-i-presente" aria-hidden="true"></i> Abrir mais</button>
                 <button id="close-pack-button" class="btn-primary">Ir para o álbum</button>
             </div>
         </div>
@@ -1018,7 +1020,7 @@
 
     <div id="packs-help-modal" class="modal-backdrop hidden">
         <div class="modal-content packs-help-card">
-            <h2>🎁 Metas de hoje</h2>
+            <h2><i class="kp-i kp-i-presente" aria-hidden="true"></i> Metas de hoje</h2>
             <p class="packs-help-sub">Cada meta te dá pacotes. O que já está com ✓ você conquistou hoje.</p>
             <div id="packs-help-list" class="packs-help-list"></div>
             <button id="packs-help-close" class="btn-primary">Entendi</button>
@@ -1071,7 +1073,7 @@
     </div>
 
     <script src="js/vendor/gsap.min.js?v=20260911a"></script>
-    <script src="script.js?v=20261229i"></script>
+    <script src="script.js?v=20261230a"></script>
     <script src="js/data-online.js?v=20261229i"></script>
 </body>
 

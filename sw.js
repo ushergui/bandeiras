@@ -5,7 +5,7 @@
    - /assets/** (bandeiras, formas, áudios, ícones): cache-first
    - CDNs (fontes, confetti): stale-while-revalidate
 */
-const VERSION = 'v42-2026-12-29';
+const VERSION = 'v43-2026-12-30';
 const SHELL_CACHE = `shell-${VERSION}`;
 const ASSET_CACHE = `assets-${VERSION}`;
 const RUNTIME_CACHE = `runtime-${VERSION}`;
@@ -19,6 +19,14 @@ const SHELL_ASSETS = [
   '/css/app-shell.css',
   '/css/screens.css',
   '/css/papel.css',
+  '/css/kp-base.css',
+  '/js/kp.js',
+  '/css/fontes/baloo2.woff2',
+  '/css/fontes/lilita.woff2',
+  '/css/fontes/alfa.woff2',
+  '/css/fontes/abril.woff2',
+  '/css/fontes/bowlby.woff2',
+  '/css/fontes/chango.woff2',
   '/assets/papel/grao.png',
   '/script.js',
   '/countries.js',
@@ -78,7 +86,7 @@ async function staleWhileRevalidate(request, cacheName) {
       return resp;
     })
     .catch(() => null);
-  return cached || network || fetch(request);
+  return cached || (await network) || (await caches.match(request, { ignoreSearch: true })) || fetch(request);
 }
 
 async function cacheFirst(request, cacheName) {
@@ -90,7 +98,7 @@ async function cacheFirst(request, cacheName) {
     if (resp && (resp.ok || resp.type === 'opaque')) cache.put(request, resp.clone());
     return resp;
   } catch (err) {
-    return cached || Response.error();
+    return (await caches.match(request, { ignoreSearch: true })) || Response.error();
   }
 }
 
