@@ -234,3 +234,24 @@ test('sem baralho ou com baralho ruim: aviso claro, sem trecho do arquivo no log
   assert.ok(erros.length >= 3 && !erros.join().includes('NAO-PODE'));
   assert.ok(cartas.length > 0);
 });
+
+test('sair encerra a ligação, o segredo deixa de valer e o jogo segue', async () => {
+  const srv = await sobe();
+  const mesa = await monta(srv, 4);
+  await mesa.tv.faz('comecar');
+  const vez = mesa.de(mesa.tv.v.vez);
+  assert.deepEqual((await vez.faz('sair')).json, { ok: true });
+  assert.equal(mesa.tv.v.jogadores.length, 3); assert.notEqual(mesa.tv.v.vez, vez.id);
+  assert.equal((await vez.faz('escolher', { numero: 1 })).status, 404);
+  await mesa.de(mesa.tv.v.vez).faz('escolher', { numero: 1 });
+  assert.equal(mesa.tv.v.fase, 'leitura');
+  await srv.desce();
+});
+
+test('limite de salas: a vazia mais antiga dá lugar', async () => {
+  const srv = await sobe();
+  const primeira = (await posta(srv.base, 'sala', {})).json;
+  for (let i = 0; i < 205; i++) { srv.tempo.avanca(6000); assert.equal((await posta(srv.base, 'sala', {})).status, 200); }
+  assert.equal((await posta(srv.base, 'entrar', { codigo: primeira.codigo, nome: 'a' })).status, 404);
+  await srv.desce();
+});

@@ -46,6 +46,12 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     try { fn(); } catch (e) { console.error('Adivinha: erro na sala', e.name); }
   }
 
+  // tira da lista antes de encerrar: escrever numa resposta já encerrada dá erro
+  function encerra(sala, c) {
+    sala.conexoes.delete(c);
+    c.res.end();
+  }
+
   function manda(sala, c, avisos) {
     if (c.res.writableLength > LIMITES.atrasoMaximo) return c.res.destroy(); // parou de ler
     c.res.write(`data: ${JSON.stringify({ t: 'estado', v: { codigo: sala.codigo, ...visao(sala.estado, c.quem, baralho, agora()) }, avisos })}\n\n`);
@@ -72,7 +78,12 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
   }
 
   function nova(familia) {
-    if (salas.size >= LIMITES.salas) return { erro: 'muitas_salas' };
+    if (salas.size >= LIMITES.salas) {
+      // cheio: sai a sala sem ninguém ligado há mais tempo, para quem cria à toa não travar a família
+      const vazia = [...salas.values()].filter((x) => !x.conexoes.size).sort((a, b) => a.mexida - b.mexida)[0];
+      if (!vazia) return { erro: 'muitas_salas' };
+      apaga(vazia);
+    }
     let codigo;
     do codigo = Array.from({ length: 4 }, () => LETRAS[randomInt(LETRAS.length)]).join(''); while (salas.has(codigo));
     if (!/^[A-Za-z0-9_-]{16,64}$/.test(familia || '')) familia = aleatorio();
@@ -112,7 +123,7 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     const r = pede(sala, { ...comando, quem });
     if (r.ok && comando.tipo === 'sair') {
       for (const [h, id] of Object.entries(sala.donos)) if (id === quem) delete sala.donos[h];
-      for (const c of sala.conexoes) if (c.quem === quem) c.res.end();
+      for (const c of [...sala.conexoes]) if (c.quem === quem) encerra(sala, c);
       grava(sala);
     }
     return r;
@@ -122,12 +133,11 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     // a conexão nova manda: derruba a antiga do mesmo aparelho (ou a tela mais velha)
     const minhas = [...sala.conexoes].filter((c) => c.quem === quem);
     while (minhas.length >= (quem === 'tv' ? LIMITES.telasPorSala : 1)) {
-      const velha = minhas.shift();
-      sala.conexoes.delete(velha);
-      velha.res.end();
+      encerra(sala, minhas.shift());
     }
     const c = { quem, res };
     sala.conexoes.add(c);
+    res.on('error', () => {});
     cancelar(sala.graca.get(quem));
     res.on('close', () => {
       sala.conexoes.delete(c);
@@ -146,7 +156,7 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     cancelar(sala.relogio);
     for (const t of sala.graca.values()) cancelar(t);
     salas.delete(sala.codigo);
-    for (const c of sala.conexoes) c.res.end();
+    for (const c of [...sala.conexoes]) encerra(sala, c);
     banco.apagar(sala.codigo);
   }
 
