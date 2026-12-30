@@ -33,6 +33,7 @@ export function partida({ n, casas, seed, acaso = true }) {
   for (let i = n - 1; i > 0; i--) { const j = Math.floor(s() * (i + 1)); [habil[i], habil[j]] = [habil[j], habil[i]]; }
   for (const id of ids) { manda({ tipo: 'entrar', quem: id, nome: id }); manda({ tipo: 'conexao', quem: id, ligado: true }); }
   manda({ tipo: 'comecar', quem: 'tv' });
+  joga('pular', 'tv'); passa(VALORES.explica / 1000);
   e.tabuleiro = montaTabuleiro(casas, s);
   if (!acaso) e.tabuleiro.casas = {};
 

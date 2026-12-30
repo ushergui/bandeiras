@@ -122,6 +122,7 @@ export function jogador(mesa, srv, semeia = 1, { guardaFicha = false } = {}) {
     const v = mesa.tv.v, leitor = mesa.de(v.leitor);
     const passa = async (ms) => { srv.tempo.avanca(ms ?? (v.restante ?? 1000) + 1); await assentar(); };
     srv.tempo.avanca(150);
+    if (v.fase === 'explica') return mesa.tv.faz('pular');
     if (v.fase === 'escolha') {
       const c = mesa.de(v.vez), fechados = Array.from({ length: v.carta.total }, (_, i) => i + 1).filter((n) => !v.carta.abertas.some((a) => a.n === n));
       if (s() < 0.05) return passa();

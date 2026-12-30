@@ -16,9 +16,16 @@ export const PEDIDOS = {
 // o que cada pedido pode trazer; quem pede sai sempre do segredo, nunca do corpo
 const ACOES = {
   perfil: ['nome', 'bicho'], nao_leio: ['valor'], sair: [], config: ['duracao', 'faixas'], comecar: [], sala_de_novo: [],
-  escolher: ['numero'], abrir: [], acertou: [], errou: [], confirmar: [], desfazer: [], alvo: ['alvo'], rolar: [], ficha: [],
+  pular: [], escolher: ['numero'], abrir: [], acertou: [], errou: [], confirmar: [], desfazer: [], alvo: ['alvo'], rolar: [], ficha: [],
 };
-const DA_TV = ['config', 'comecar', 'sala_de_novo'];
+const DA_TV = ['config', 'comecar', 'sala_de_novo', 'pular'];
+
+// as telas: só estes endereços, cada um com o seu arquivo
+const TELAS = new Map([
+  ['/adivinha', 'celular.html'], ['/adivinha/', 'celular.html'], ['/adivinha/tv', 'tv.html'], ['/adivinha/tv/', 'tv.html'],
+  ...['comum.js', 'celular.js', 'celular.css', 'tv.js', 'tv.css', 'tabuleiro.js', 'figuras.js'].map((f) => ['/adivinha/t/' + f, f]),
+]);
+const TIPOS = { html: 'text/html', js: 'application/javascript', css: 'text/css' };
 
 export function lerBaralho(caminho) {
   let cartas;
@@ -154,12 +161,12 @@ export function criarAdivinha({ baralho: caminho, dadosDir, agora = Date.now, so
   async function tratar(req, res, path) {
     const ehApi = path.startsWith('/adivinha/api/');
     try {
-      const tela = ['/adivinha', '/adivinha/', '/adivinha/tv', '/adivinha/tv/'].includes(path);
+      const tela = TELAS.get(path);
       if (!ehApi && !tela) return responde(res, 404, 'não encontrado', 'text/plain');
       if (motivo) return avisoIndisponivel(res, ehApi, motivo);
       if (ehApi) return await api(req, res, path.slice('/adivinha/api/'.length));
       if (req.method !== 'GET' && req.method !== 'HEAD') return responde(res, 405, '', 'text/plain');
-      responde(res, 200, pagina('O motor do jogo está no ar. As telas ainda estão sendo feitas.'), 'text/html');
+      responde(res, 200, readFileSync(new URL('../telas/' + tela, import.meta.url), 'utf8'), TIPOS[tela.split('.').pop()]);
     } catch (e) {
       console.error('Adivinha: erro no pedido', e.name);
       responde(res, 500, { erro: 'servidor' });

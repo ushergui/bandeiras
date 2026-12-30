@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- TV do Adivinha Aí!. Feita para navegadores antigos (LG webOS): só CSS e JS simples. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Adivinha Aí! na TV</title>
+<link rel="icon" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alfa+Slab+One&family=Baloo+2:wght@600;800&family=Bowlby+One&family=Chango&family=Lilita+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/adivinha/t/tv.css">
+</head>
+<body class="adv-corpo">
+<div id="adv-fundo"><div class="morro adv-morro"></div><div class="morro adv-morro adv-morro2"></div></div>
+
+<div class="adv-tela" id="adv-abrindo"><h1 class="adv-titulo" data-adv-letras="Adivinha Aí!">Adivinha Aí!</h1><p id="adv-abrindo-msg">Abrindo a sala…</p></div>
+
+<div class="adv-tela adv-some" id="adv-sala">
+  <div class="adv-qr bloco-creme fita"><div id="adv-qr"></div><p>Aponte a câmera aqui</p></div>
+  <div class="adv-entrada">
+    <h1 class="adv-titulo" data-adv-letras="Adivinha Aí!">Adivinha Aí!</h1>
+    <p>No celular, abra <b id="adv-endereco"></b> e digite</p>
+    <div id="adv-codigo"></div>
+    <p id="adv-cfg"></p>
+    <button type="button" id="adv-comecar" class="botao-manga" disabled>Esperando jogadores</button>
+  </div>
+  <div id="adv-gente"></div>
+</div>
+
+<div class="adv-tela adv-some" id="adv-explica">
+  <h1 class="adv-titulo" data-adv-letras="Como se joga">Como se joga</h1>
+  <ol id="adv-regras"></ol>
+  <p class="adv-nota">Dá para pular no celular.</p>
+</div>
+
+<div class="adv-tela adv-some" id="adv-carta">
+  <div class="adv-cab">
+    <div id="adv-tipo"></div>
+    <div id="adv-leitor"></div>
+    <div id="adv-vez"></div>
+  </div>
+  <div class="adv-esq">
+    <div id="adv-numeros"></div>
+    <div id="adv-tempo"></div>
+  </div>
+  <div class="adv-dir">
+    <div id="adv-estado"></div>
+    <div id="adv-nova"></div>
+    <ul id="adv-lista"></ul>
+  </div>
+  <div id="adv-faixa"><i class="adv-linha"></i><div id="adv-faixa-gente"></div><b id="adv-faixa-fim"></b></div>
+</div>
+
+<div class="adv-tela adv-some" id="adv-tabuleiro">
+  <div id="adv-placa"></div>
+  <div id="adv-mapa"></div>
+  <div id="adv-ranking"></div>
+</div>
+
+<div class="adv-tela adv-some" id="adv-podio">
+  <div id="adv-vencedor"></div>
+  <div id="adv-final"></div>
+  <button type="button" id="adv-denovo" class="botao-manga">Jogar de novo</button>
+  <div id="adv-confete"></div>
+</div>
+
+<div id="adv-resposta" class="adv-some"></div>
+<div id="adv-flash" class="adv-some"></div>
+<div id="adv-pausa" class="adv-some"></div>
+<div id="adv-rede" class="adv-some">Religando com o jogo…</div>
+<button type="button" id="adv-som" class="adv-some botao-coral">Sem som. Aperte OK para ligar</button>
+<div id="adv-grao"></div>
+
+<noscript>Este navegador está com o JavaScript desligado.</noscript>
+<script src="/js/bichos.js"></script>
+<script src="/js/arte.js"></script>
+<script src="/adivinha/t/figuras.js"></script>
+<script src="/adivinha/t/comum.js"></script>
+<script src="/adivinha/t/tabuleiro.js"></script>
+<script src="/adivinha/t/tv.js"></script>
+</body>
+</html>

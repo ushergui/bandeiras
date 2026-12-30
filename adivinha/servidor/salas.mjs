@@ -52,6 +52,12 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     c.res.end();
   }
 
+  // a conexão substituída precisa saber, senão ela religa e derruba a nova, sem fim
+  function troca(sala, c) {
+    c.res.write('event: trocada\ndata: 1\n\n');
+    encerra(sala, c);
+  }
+
   function manda(sala, c, avisos) {
     if (c.res.writableLength > LIMITES.atrasoMaximo) return c.res.destroy(); // parou de ler
     c.res.write(`data: ${JSON.stringify({ t: 'estado', v: { codigo: sala.codigo, ...visao(sala.estado, c.quem, baralho, agora()) }, avisos })}\n\n`);
@@ -133,7 +139,7 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     // a conexão nova manda: derruba a antiga do mesmo aparelho (ou a tela mais velha)
     const minhas = [...sala.conexoes].filter((c) => c.quem === quem);
     while (minhas.length >= (quem === 'tv' ? LIMITES.telasPorSala : 1)) {
-      encerra(sala, minhas.shift());
+      troca(sala, minhas.shift());
     }
     const c = { quem, res };
     sala.conexoes.add(c);

@@ -20,8 +20,9 @@ recebem e pedem. Nada do Supabase.
 
 | Endereço | O que é |
 |---|---|
-| `GET /adivinha` | celular (hoje, página provisória) |
-| `GET /adivinha/tv` | TV (hoje, página provisória) |
+| `GET /adivinha` | celular (`?s=ABCD` já traz o código; `?vaga=2` abre outra pessoa no mesmo navegador) |
+| `GET /adivinha/tv` | TV |
+| `GET /adivinha/t/<arquivo>` | scripts e estilos das telas (lista fechada em `rotas.mjs`) |
 | `GET /adivinha/api/saude` | `{ok, cartas}` |
 | `POST /adivinha/api/sala` | a TV cria a sala |
 | `POST /adivinha/api/entrar` | o celular entra ou volta |
@@ -58,6 +59,7 @@ Recebe `{ok:true}` ou `{erro}`. A resposta **nunca** traz estado nem segredo.
 | `config` | TV ou pessoa | `sala` | `duracao?` (`rapida`, `normal`, `longa`), `faixas?` (`ate7`, `8a10`, `11a15`, `16mais`) | ajusta a partida |
 | `comecar` | TV ou pessoa | `sala` | | precisa de 2 pessoas e de alguém que leia |
 | `sala_de_novo` | TV ou pessoa | `podio` | | volta à sala com as mesmas pessoas |
+| `pular` | TV ou pessoa | `explica` | `fase` | pula a explicação |
 | `escolher` | pessoa da vez | `escolha` | `numero` (1 a `carta.total`), `fase` | escolhe o número |
 | `abrir` | quem lê | `leitura` | `fase` | mostra na TV e começa a contagem |
 | `acertou` | quem lê | `contagem`, `tolerancia`, `ficha`, `ficha_tolerancia`, `julgar` | `fase` | vai para `confirmando` |
@@ -77,6 +79,8 @@ Erros: `atrasado`, `fase`, `nao_e_voce`, `numero`, `alvo`, `ficha`, `nada_para_d
 
 `data: {"t":"estado","v":{...},"avisos":[...]}` a cada mudança e logo ao ligar.
 `event: vivo` a cada 15 s. Se passar ~40 s sem nada, religue.
+`event: trocada`: outra ligação do mesmo aparelho tomou o lugar desta. Feche (`close()`) e não religue
+sozinho: ofereça "usar aqui".
 
 ### `v`, igual para todos
 
@@ -111,7 +115,9 @@ Nunca vai para ninguém: a ordem dos itens, o texto de dica fechada (fora `lendo
 `{tipo:'evento', evento, quem}` · `{tipo:'surpresa', surpresa, quem, casa}` ·
 `{tipo:'alvo', acao, quem, alvo, sorteado}` · `{tipo:'dado', quem, valor}` ·
 `{tipo:'protegido', quem}` · `{tipo:'ficha', quem}` · `{tipo:'alarme'}` ·
-`{tipo:'carta_descartada'}` · `{tipo:'nada', motivo}` (`troca_mesma_casa`, `ima_sem_alvo`, `tunel_sem_saida`)
+`{tipo:'carta_descartada'}` · `{tipo:'nada', motivo}` (`troca_mesma_casa`, `ima_sem_alvo`, `tunel_sem_saida`) ·
+`{tipo:'anda', causa, passos:[{id, de, ate}]}` (quem andou, na ordem; `causa`: `pontos`, `avancar`, `voltar`,
+`trocar`, `carona`, `presente`, `dado` ou o nome da surpresa)
 
 Eventos: `trocar`, `voltar`, `avancar`, `perder`, `palpite`.
 Surpresas: `palpite`, `carona`, `mala`, `vento`, `ima`, `tunel`, `passaporte`, `dado`, `dobro`, `presente`.
@@ -121,6 +127,7 @@ Surpresas: `palpite`, `carona`, `mala`, `vento`, `ima`, `tunel`, `passaporte`, `
 | Fase | Prazo | Se vencer | Quem age | O que a TV mostra |
 |---|---|---|---|---|
 | `sala` | | | todos | código, QR, pessoas |
+| `explica` | 10 s | sorteia a 1ª carta | TV ou pessoa (`pular`) | como se joga |
 | `escolha` | 10 s | sorteia o número | pessoa da vez | dicas abertas |
 | `leitura` | 45 s (aviso faltando 15) | abre sozinho | quem lê | número escolhido |
 | `contagem` | 10 s | `tolerancia` + aviso `alarme` | quem lê | contagem, tique nos últimos segundos |

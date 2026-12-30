@@ -7,7 +7,7 @@ export const VALORES = {
   numeros: 20, dicas: 15,
   escolha: 10_000, contagem: 10_000, tolerancia: 2_000, ficha: 10_000,
   confirmar: 3_000, julgar: 10_000, alvo: 10_000, revelada: 8_000, fimCarta: 6_000,
-  abrir: 45_000, abrirAviso: 15_000, leitorCaiu: 20_000,
+  abrir: 45_000, abrirAviso: 15_000, explica: 10000, leitorCaiu: 20_000,
   pontosBase: 21, leitorSemAcerto: 5, avanceEvento: 3, voltarEvento: 5,
   maxFichas: 2, maxJogadores: 12, desempateCartas: 3,
   casasSemSurpresa: 8, umaOcultaACada: 5, umaVisivelACada: 15, saidaTunelACada: 8,
@@ -181,6 +181,15 @@ function depoisDoItem(e, agora, sorteio) {
 function anda(j, n) { j.pos = Math.max(0, j.pos + n); }
 const aviso = (e, o) => { e.avisos.push(o); };
 
+// conta para as telas quem andou e de onde para onde, na ordem em que aconteceu
+function mexe(e, causa, fn) {
+  const antes = lista(e).map((j) => [j, j.pos]);
+  const r = fn();
+  const passos = antes.filter(([j, de]) => j.pos !== de).map(([j, de]) => ({ id: j.id, de, ate: j.pos }));
+  if (passos.length) aviso(e, { tipo: 'anda', causa, passos });
+  return r;
+}
+
 // devolve true se a proteção segurou (e foi gasta)
 function protegido(e, alvo) {
   if (!alvo.protegido) return false;
@@ -194,7 +203,7 @@ function outros(e, id) { return presentes(e).filter((j) => j.id !== id); }
 function evento(e, nome, agora, sorteio) {
   const eu = e.jogadores[e.vez];
   aviso(e, { tipo: 'evento', evento: nome, quem: eu.id });
-  if (nome === 'avancar') { anda(eu, VALORES.avanceEvento); return depoisDoItem(e, agora, sorteio); }
+  if (nome === 'avancar') { mexe(e, 'avancar', () => anda(eu, VALORES.avanceEvento)); return depoisDoItem(e, agora, sorteio); }
   if (nome === 'perder') return passaVez(e, agora, sorteio);
   if (nome === 'palpite') {
     if (jogando(e).length > 2) eu.fichas = Math.min(VALORES.maxFichas, eu.fichas + 1);
@@ -225,17 +234,19 @@ function resolve(e, alvoId, agora, sorteio) {
   if (!eu) { /* saiu: nada a fazer */ }
   else if (p.tipo === 'dado') {
     const n = 1 + inteiro(sorteio, 6);
-    anda(eu, n);
     aviso(e, { tipo: 'dado', quem: eu.id, valor: n });
+    mexe(e, 'dado', () => anda(eu, n));
   } else {
     const validos = p.opcoes.filter((id) => e.jogadores[id]);
     const alvo = e.jogadores[alvoId || um(sorteio, validos)];
     if (alvo) {
       aviso(e, { tipo: 'alvo', acao: p.tipo, quem: eu.id, alvo: alvo.id, sorteado: !alvoId });
-      if (p.tipo === 'trocar') { if (!protegido(e, alvo)) [eu.pos, alvo.pos] = [alvo.pos, eu.pos]; }
-      else if (p.tipo === 'voltar') { if (!protegido(e, alvo)) anda(alvo, -VALORES.voltarEvento); }
-      else if (p.tipo === 'carona') { anda(eu, VALORES.carona); anda(alvo, VALORES.carona); }
-      else if (p.tipo === 'presente') anda(alvo, VALORES.presente);
+      mexe(e, p.tipo, () => {
+        if (p.tipo === 'trocar') { if (!protegido(e, alvo)) [eu.pos, alvo.pos] = [alvo.pos, eu.pos]; }
+        else if (p.tipo === 'voltar') { if (!protegido(e, alvo)) anda(alvo, -VALORES.voltarEvento); }
+        else if (p.tipo === 'carona') { anda(eu, VALORES.carona); anda(alvo, VALORES.carona); }
+        else if (p.tipo === 'presente') anda(alvo, VALORES.presente);
+      });
     }
   }
   if (p.origem === 'evento') return depoisDoItem(e, agora, sorteio);
@@ -256,21 +267,21 @@ function surpresas(e, agora, sorteio) {
     aviso(e, { tipo: 'surpresa', surpresa: t, quem: eu.id, casa: onde });
     if (t === 'palpite') {
       if (jogando(e).length > 2) eu.fichas = Math.min(VALORES.maxFichas, eu.fichas + 1);
-      else anda(eu, VALORES.maisPalpiteEmDupla);
-    } else if (t === 'mala') anda(eu, -VALORES.mala);
+      else mexe(e, t, () => anda(eu, VALORES.maisPalpiteEmDupla));
+    } else if (t === 'mala') mexe(e, t, () => anda(eu, -VALORES.mala));
     else if (t === 'vento') {
       const min = Math.min(...jogando(e).map((j) => j.pos));
-      jogando(e).filter((j) => j.pos === min).forEach((j) => anda(j, VALORES.vento));
+      mexe(e, t, () => jogando(e).filter((j) => j.pos === min).forEach((j) => anda(j, VALORES.vento)));
     } else if (t === 'ima') {
       const longe = outros(e, eu.id).filter((j) => j.pos !== eu.pos);
       if (!longe.length) { aviso(e, { tipo: 'nada', motivo: 'ima_sem_alvo' }); continue; }
       const d = Math.min(...longe.map((j) => Math.abs(j.pos - eu.pos)));
       const alvo = um(sorteio, longe.filter((j) => Math.abs(j.pos - eu.pos) === d));
       aviso(e, { tipo: 'alvo', acao: 'ima', quem: eu.id, alvo: alvo.id, sorteado: false });
-      if (!(alvo.pos > eu.pos && protegido(e, alvo))) alvo.pos = eu.pos; // só é ruim para quem volta
+      if (!(alvo.pos > eu.pos && protegido(e, alvo))) mexe(e, t, () => { alvo.pos = eu.pos; }); // só é ruim para quem volta
     } else if (t === 'tunel') {
       const saida = e.tabuleiro.saidas.find((p) => p > eu.pos);
-      if (saida) eu.pos = saida; else aviso(e, { tipo: 'nada', motivo: 'tunel_sem_saida' });
+      if (saida) mexe(e, t, () => { eu.pos = saida; }); else aviso(e, { tipo: 'nada', motivo: 'tunel_sem_saida' });
     } else if (t === 'passaporte') eu.protegido = true;
     else if (t === 'dobro') eu.dobro = true;
     else if (t === 'dado') return pedeAlvo(e, { tipo: 'dado', quem: eu.id, opcoes: [], origem: 'casa' }, agora, sorteio);
@@ -289,7 +300,7 @@ function acerto(e, pid, agora) {
   e.juiz = null; e.desfaz = null; e.pendencia = null; e.carta.lendo = null;
   const pontua = !e.desempate || e.desempate.pontua;
   const pts = pontua ? VALORES.pontosBase - n : 0, ptsLeitor = pontua ? n : 0;
-  anda(quem, pts); anda(leitor, ptsLeitor);
+  mexe(e, 'pontos', () => { anda(quem, pts); anda(leitor, ptsLeitor); });
   e.resultado = { acertou: pid, pontos: pts, leitor: e.leitor, pontosLeitor: ptsLeitor, abertos: n };
   e.fila = e.desempate ? [] : [quem, leitor].map((j) => ({ id: j.id, casa: j.pos }));
   fase(e, 'revelada', agora, VALORES.revelada);
@@ -299,7 +310,7 @@ function ninguem(e, agora) {
   const leitor = e.jogadores[e.leitor], d = e.desempate;
   e.juiz = null; e.desfaz = null; e.carta.lendo = null;
   const pts = !d || d.pontua ? VALORES.leitorSemAcerto : 0;
-  anda(leitor, pts);
+  mexe(e, 'pontos', () => anda(leitor, pts));
   e.resultado = { acertou: null, pontos: 0, leitor: e.leitor, pontosLeitor: pts, abertos: e.carta.abertas.length };
   e.fila = d ? [] : [{ id: leitor.id, casa: leitor.pos }];
   fase(e, 'revelada', agora, VALORES.revelada);
@@ -420,6 +431,7 @@ function venceu(e, agora, sorteio, baralho) {
     }
     case 'alvo': case 'dado': return resolve(e, null, agora, sorteio);
     case 'revelada': return surpresas(e, agora, sorteio);
+    case 'explica': return novaCarta(e, agora, sorteio, baralho);
     case 'fim_carta': return proximaCarta(e, agora, sorteio, baralho);
     case 'pausada': { // têm prazo: quem lê caiu, e a espera depois de um reinício
       if (e.pausa.motivo === 'volta') {
@@ -530,7 +542,9 @@ function comando(e, c, agora, sorteio, baralho) {
       for (const j of lista(e)) Object.assign(j, { pos: 0, fichas: 0, protegido: false, dobro: false, espera: false });
       e.tabuleiro = montaTabuleiro(CASAS[e.cfg.duracao][p.length], sorteio);
       e.cartas = 0; e.ultimoLeitor = null; e.desempate = null; e.vencedores = null;
-      return novaCarta(e, agora, sorteio, baralho);
+      // a explicação vem antes da primeira carta, para os prazos dela não correrem por baixo
+      Object.assign(e, { carta: null, leitor: null, vez: null, resultado: null, descartada: false, pendencia: null, juiz: null, confirma: null, desfaz: null, fila: [], contado: false });
+      return fase(e, 'explica', agora, VALORES.explica);
     }
     case 'sala_de_novo': {
       if (e.fase !== 'podio') recusa('fora_do_podio');
@@ -542,6 +556,12 @@ function comando(e, c, agora, sorteio, baralho) {
   }
 
   // daqui para baixo são jogadas: precisam valer para a fase que está na tela
+  if (c.tipo === 'pular') { // a TV também pode
+    if (!eu && c.quem !== 'tv') recusa('quem');
+    if (c.fase !== e.faseId) recusa('atrasado');
+    if (e.fase !== 'explica') recusa('fase');
+    return novaCarta(e, agora, sorteio, baralho);
+  }
   if (!eu) recusa('quem');
   if (c.fase !== e.faseId) recusa('atrasado');
   const sou = (id) => { if (eu.id !== id) recusa('nao_e_voce'); };

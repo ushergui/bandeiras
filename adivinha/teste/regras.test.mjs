@@ -21,6 +21,7 @@ function mesa(n = 4, extra = {}) {
   };
   for (let i = 0; i < n; i++) { manda({ tipo: 'entrar', quem: 'p' + i, nome: 'P' + i }); manda({ tipo: 'conexao', quem: 'p' + i, ligado: true }); }
   assert.equal(manda({ tipo: 'comecar', quem: 'tv' }).erro, undefined);
+  assert.equal(manda({ tipo: 'pular', quem: 'tv', fase: e.faseId }).erro, undefined);
   e.leitor = 'p0'; e.ultimoLeitor = 'p0'; e.vez = 'p1';
   e.tabuleiro = { fim: 100, casas: {}, saidas: [8, 16, 24, 92] };
   e.carta.itens = [...Array.from({ length: 15 }, (_, i) => ({ dica: i })), ...['trocar', 'voltar', 'avancar', 'perder', 'palpite'].map((ev) => ({ evento: ev }))];
@@ -344,6 +345,35 @@ test('tabuleiros têm no mínimo 30 casas', () => {
   for (const [nome, casas] of Object.entries(CASAS)) assert.ok(casas.every((c) => c >= 30), nome);
 });
 
+test('explicação: antes da 1ª carta, sem prazo correndo por baixo; pode pular, e vence sozinha', () => {
+  const nova = () => {
+    let e = novoEstado(); const s = semente(3); let agora = 1000;
+    const manda = (c) => { const r = aplicar(e, c, agora, s, baralho); e = r.estado; return r; };
+    for (const id of ['a', 'b', 'c']) { manda({ tipo: 'entrar', quem: id, nome: id }); manda({ tipo: 'conexao', quem: id, ligado: true }); }
+    manda({ tipo: 'comecar', quem: 'tv' });
+    return { manda, get e() { return e; }, passa(ms) { agora += ms; e = tique(e, agora, s, baralho).estado; }, agora: () => agora, s };
+  };
+  const m = nova();
+  assert.equal(m.e.fase, 'explica'); assert.equal(m.e.carta, null); assert.equal(m.e.cartas, 0);
+  assert.equal(visao(m.e, 'a', baralho, m.agora()).secreto, undefined);
+  assert.equal(m.manda({ tipo: 'pular', quem: 'x', fase: m.e.faseId }).erro, 'quem');
+  assert.equal(m.manda({ tipo: 'pular', quem: 'a', fase: m.e.faseId - 1 }).erro, 'atrasado');
+  m.passa(VALORES.explica);
+  assert.equal(m.e.fase, 'escolha'); assert.equal(m.e.cartas, 1); assert.equal(m.e.prazo - m.agora(), VALORES.escolha);
+  const n = nova(); n.manda({ tipo: 'pular', quem: 'b', fase: n.e.faseId }); assert.equal(n.e.fase, 'escolha');
+  const q = nova(); q.manda({ tipo: 'conexao', quem: 'a', ligado: false }); q.manda({ tipo: 'conexao', quem: 'b', ligado: false });
+  assert.equal(q.e.fase, 'pausada'); q.passa(60_000); assert.equal(q.e.cartas, 0);
+  q.manda({ tipo: 'conexao', quem: 'a', ligado: true }); assert.equal(q.e.fase, 'explica');
+});
+test('cada andada vem nos avisos, na ordem, para as telas animarem', () => {
+  const m = mesa(); m.abre(1); m.e.tabuleiro.casas[20] = { tipo: 'mala', vista: false }; m.avisos.length = 0;
+  m.acerta(); m.passa(VALORES.revelada);
+  assert.deepEqual(m.avisos.filter((a) => a.tipo === 'anda'), [
+    { tipo: 'anda', causa: 'pontos', passos: [{ id: 'p0', de: 0, ate: 1 }, { id: 'p1', de: 0, ate: 20 }] },
+    { tipo: 'anda', causa: 'mala', passos: [{ id: 'p1', de: 20, ate: 16 }] },
+  ]);
+});
+
 // ───────── fim de partida ─────────
 function fecha(m) { m.passa(VALORES.revelada); m.passa(VALORES.fimCarta); }
 test('vence quem passa da chegada no fim da carta; dois passando, quem foi mais longe', () => {
@@ -386,14 +416,14 @@ test('não começa sozinho nem se ninguém quer ler; quem marcou "não leio" nã
   m({ tipo: 'entrar', quem: 'b', nome: 'B' }); m({ tipo: 'conexao', quem: 'b', ligado: true });
   m({ tipo: 'nao_leio', quem: 'a', valor: true }); m({ tipo: 'nao_leio', quem: 'b', valor: true });
   assert.equal(m({ tipo: 'comecar', quem: 'a' }).erro, 'ninguem_quer_ler');
-  m({ tipo: 'nao_leio', quem: 'b', valor: false }); m({ tipo: 'comecar', quem: 'a' });
+  m({ tipo: 'nao_leio', quem: 'b', valor: false }); m({ tipo: 'comecar', quem: 'a' }); m({ tipo: 'pular', quem: 'a', fase: e.faseId });
   assert.equal(e.leitor, 'b'); assert.equal(e.vez, 'a');
 });
 test('cartas não repetem até acabarem, e respeitam a faixa', () => {
   let e = novoEstado({ faixas: ['8a10'] }); const s = semente(3); let agora = 1;
   const m = (c) => { const r = aplicar(e, c, agora, s, baralho); e = r.estado; };
   for (const q of ['a', 'b']) { m({ tipo: 'entrar', quem: q, nome: q }); m({ tipo: 'conexao', quem: q, ligado: true }); }
-  m({ tipo: 'comecar', quem: 'a' });
+  m({ tipo: 'comecar', quem: 'a' }); m({ tipo: 'pular', quem: 'a', fase: e.faseId });
   const vistas = [e.carta.id];
   for (let i = 0; i < 400 && vistas.length < 3; i++) {
     agora = e.prazo; const antes = e.cartas; e = tique(e, agora, s, baralho).estado;
@@ -406,7 +436,7 @@ test('partidas ao acaso terminam sem estado impossível', () => {
     const s = semente(semeia), n = 2 + (semeia % 11); let e = novoEstado({ duracao: 'rapida' }); let agora = 1;
     const m = (c) => { const r = aplicar(e, c, agora, s, baralho); e = r.estado; return r; };
     for (let i = 0; i < n; i++) { m({ tipo: 'entrar', quem: 'p' + i, nome: 'P' }); m({ tipo: 'conexao', quem: 'p' + i, ligado: true }); }
-    m({ tipo: 'comecar', quem: 'tv' });
+    m({ tipo: 'comecar', quem: 'tv' }); m({ tipo: 'pular', quem: 'tv', fase: e.faseId });
     let passos = 0;
     while (e.fase !== 'podio') {
       assert.ok(++passos < 8000, `partida ${semeia} não termina (fase ${e.fase})`);

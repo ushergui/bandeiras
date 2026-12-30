@@ -68,6 +68,7 @@ test('processo morto no meio da carta volta com a mesma partida', async () => {
       c.segredo = r.segredo; c.id = r.id; await c.liga(base, s.codigo); gente.push(c);
     }
     await tv.faz('comecar');
+    await tv.faz('pular');
     const de = (id) => gente.find((c) => c.id === id);
     await de(tv.v.vez).faz('escolher', { numero: 3 });
     await de(tv.v.leitor).faz('abrir');

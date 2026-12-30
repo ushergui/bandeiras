@@ -12,6 +12,7 @@ for (const n of [2, 4, 12]) {
     const mesa = await monta(srv, n);
     await mesa.tv.faz('config', { duracao: 'rapida' });
     assert.deepEqual((await mesa.tv.faz('comecar')).json, { ok: true });
+    await mesa.tv.faz('pular');
     await ate(jogador(mesa, srv, n), mesa, (v) => v.fase === 'podio');
     assert.ok(mesa.tv.v.vencedores.length >= 1);
     for (const c of mesa.todos) assert.equal(c.v.fase, 'podio');
@@ -27,6 +28,7 @@ test('segredo na reconexão e depois de reiniciar o servidor', async () => {
   let srv = await sobe();
   const mesa = await monta(srv, 4);
   await mesa.tv.faz('comecar');
+  await mesa.tv.faz('pular');
   const jogada = jogador(mesa, srv, 9);
   await ate(jogada, mesa, (v) => v.fase === 'contagem' && v.carta.abertas.length >= 2);
   const antes = mesa.tv.v;
@@ -57,6 +59,7 @@ test('só o código da sala não faz ninguém passar por quem lê nem pela TV', 
   const srv = await sobe();
   const mesa = await monta(srv, 3);
   await mesa.tv.faz('comecar');
+  await mesa.tv.faz('pular');
   const { leitor, vez } = mesa.tv.v, codigo = mesa.codigo;
   const intruso = (await posta(srv.base, 'entrar', { codigo, nome: 'Intruso' })).json;
   const i = new Cliente('intruso'); i.segredo = intruso.segredo; await i.liga(srv.base, codigo);
@@ -85,6 +88,7 @@ test('quedas: pessoa da vez passa a vez; quem lê descarta a carta sem mostrar a
   const srv = await sobe();
   const mesa = await monta(srv, 4);
   await mesa.tv.faz('comecar');
+  await mesa.tv.faz('pular');
   const { vez, leitor } = mesa.tv.v;
 
   mesa.de(vez).desliga(); await dorme(30);
@@ -108,6 +112,7 @@ test('tempo pela rede: 10 s, alarme, 2 s de tolerância, dois toques na ficha e 
   let srv = await sobe();
   const mesa = await monta(srv, 5);
   await mesa.tv.faz('comecar');
+  await mesa.tv.faz('pular');
   const jogada = jogador(mesa, srv, 4, { guardaFicha: true });
   await ate(jogada, mesa, (v) => v.fase === 'contagem');
 
@@ -196,6 +201,7 @@ test('cartas vistas ficam com a família, mesmo em sala nova', async () => {
   const srv = await sobe();
   const primeira = await monta(srv, 2);
   await primeira.tv.faz('comecar');
+  await primeira.tv.faz('pular');
   const vista = primeira.de(primeira.tv.v.leitor).v.secreto.resposta;
   const respostas = [];
   for (let i = 0; i < 5; i++) {
@@ -208,6 +214,7 @@ test('cartas vistas ficam com a família, mesmo em sala nova', async () => {
       c.segredo = r.segredo; c.id = r.id; await c.liga(srv.base, s.codigo); gente.push(c);
     }
     await tv.faz('comecar');
+    await tv.faz('pular');
     respostas.push(gente.find((c) => c.id === tv.v.leitor).v.secreto.resposta);
   }
   assert.ok(!respostas.includes(vista));
@@ -239,6 +246,7 @@ test('sair encerra a ligação, o segredo deixa de valer e o jogo segue', async 
   const srv = await sobe();
   const mesa = await monta(srv, 4);
   await mesa.tv.faz('comecar');
+  await mesa.tv.faz('pular');
   const vez = mesa.de(mesa.tv.v.vez);
   assert.deepEqual((await vez.faz('sair')).json, { ok: true });
   assert.equal(mesa.tv.v.jogadores.length, 3); assert.notEqual(mesa.tv.v.vez, vez.id);
