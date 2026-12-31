@@ -535,6 +535,7 @@
     // saiu da dica ou pausou no meio da leitura: a narradora para
     if (novaFase && lendoVoz && v.fase !== 'dica') { cala('voz'); lendoVoz = false; }
     if (v.fase === 'tema' && novaFase) {
+      cala('voz'); // quem pulou a explicação não fica ouvindo as regras
       roleta();
       if (!narradora()) narra(v.desempate ? 'desempate' : 'carta');
       else {
