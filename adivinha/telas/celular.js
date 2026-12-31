@@ -197,7 +197,7 @@
         return botao('idade" aria-pressed="' + on + '" data-v="' + k, '<b>' + ADV.IDADES[k][0] + '</b><small>' + ADV.IDADES[k][1] + '</small>', on ? 'manga' : 'creme', on ? 'adv-sel' : '');
       }).join('') + '</div><p class="adv-rotulo">Duração</p><div class="adv-linha">' + Object.keys(ADV.DURACOES).map(function (k) {
         return botao('duracao" data-v="' + k, '<b>' + ADV.DURACOES[k][0] + '</b><small>' + ADV.DURACOES[k][1].replace('mais ou menos', 'uns') + '</small>', c.duracao === k ? 'manga' : 'creme', c.duracao === k ? 'adv-sel' : '');
-      }).join('') + '</div>' + botao('comecar', v.jogadores.length < 2 ? 'Esperando mais gente' : 'Começar!', 'coral', v.jogadores.length < 2 ? 'adv-off' : '');
+      }).join('') + '</div>' + (v.temVoz ? botao('narradora" aria-pressed="' + (c.narradora !== false), 'Narradora: ' + (c.narradora !== false ? 'ligada' : 'desligada'), c.narradora !== false ? 'manga' : 'creme') : '') + botao('comecar', v.jogadores.length < 2 ? 'Esperando mais gente' : 'Começar!', 'coral', v.jogadores.length < 2 ? 'adv-off' : '');
     } else html += '<p>' + esc(nome(v, anfitriao())) + ' escolhe a duração e começa.</p>';
     return html + '<p class="adv-erro">' + esc(erro) + '</p></div>';
   }
@@ -281,6 +281,8 @@
   function tique() {
     var r = resta(), e = $('adv-relogio'), s, caixa = $('adv-palpite');
     if (!e) return;
+    // enquanto a narradora lê, o relógio não corre; já dá para responder
+    if (v.fase === 'dica' && r > v.tempo) { e.textContent = 'lendo…'; e.className = 'adv-relogio adv-lendo'; return; }
     s = r == null ? '' : Math.ceil(r / 1000);
     e.textContent = s === '' ? '' : s + ' s';
     e.className = s !== '' && s <= 5 ? 'adv-relogio adv-corre' : 'adv-relogio';
@@ -348,6 +350,7 @@
     duracao: function (val) { pede('config', { duracao: val }); },
     idade: function (val) { pede('config', { faixas: val === 'todas' ? ['ate7', '8a10', '11a15', '16mais'] : ['ate7', '8a10'] }); },
     comecar: function () { pede('comecar'); },
+    narradora: function () { pede('config', { narradora: v.cfg.narradora === false }); },
     pular: function () { pede('pular'); },
     passar: function () { if (!enviado && possoResponder()) { enviado = true; pede('passar'); } },
     desistir: function () {

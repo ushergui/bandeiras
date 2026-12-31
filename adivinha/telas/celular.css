@@ -64,6 +64,7 @@
 .adv-regras { color: #1d1a2b; text-align: left; padding: 18px 18px 22px 36px; font-size: 1.1rem; }
 .adv-regras li { margin-bottom: 6px; }
 .adv-relogio { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 2rem; line-height: 1; min-height: 1em; }
+.adv-relogio.adv-lendo { font-size: 1.2rem; }
 
 .adv-alvo { display: flex; flex-direction: column; gap: 6px; text-align: center; }
 .adv-pessoa { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 4px 14px 4px 8px; border: 0; border-radius: 4px; background: #fff8e7; color: #1d1a2b; font: inherit; font-size: 1.15rem; text-align: left; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
