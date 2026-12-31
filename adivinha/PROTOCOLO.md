@@ -28,12 +28,33 @@ recebem e pedem. Nada do Supabase.
 | `POST /adivinha/api/entrar` | o celular entra ou volta |
 | `POST /adivinha/api/acao` | jogadas e ajustes |
 | `GET /adivinha/api/eventos?codigo=&segredo=` | tudo o que o aparelho recebe (SSE) |
+| `GET /adivinha/api/voz?codigo=&t=` | um áudio de carta já liberado (só a TV recebe o endereço) |
 
 Com a variável `ADIVINHA_HOST` (opcional), o endereço `/` desse nome de host vira `/adivinha`
 e `/tv` vira `/adivinha/tv`. A API continua em `/adivinha/api/`.
 
 Sem baralho, pasta de dados ou banco: telas e API respondem **503** (`{erro:'indisponivel', motivo}`)
 e o jogo de bandeiras segue normal.
+
+## Narradora
+
+A TV lê o tema, cada dica ("Dica número X", meio segundo, a dica; na última chance, "Última chance!" antes)
+e a resposta. O celular não toca nada. Ligada por padrão; desliga pelo botão na sala (TV ou celular de quem começa).
+
+**Arquivos.** As falas que não revelam nada ficam em `assets/audio/adivinha/fixas/`. Os áudios das cartas
+contêm respostas e **nunca** entram no repositório nem em pasta servida: ficam na pasta `ADIVINHA_VOZES`
+ou, sem ela, em `vozes/prontas` ao lado do `cartas.json`. O nome é `sha256(id + texto).slice(0, 20) + '.mp3'`,
+com o texto da dica ou da resposta. Todos em mp3 de **40 kbps constantes**: a duração é o tamanho ÷ 5 (ms).
+
+**Relógio.** O servidor soma a leitura ao prazo da dica. Em `v`, `tempo` é o da dica (40000 ou 20000):
+enquanto `restante > tempo`, a narradora está lendo e as telas não mostram o relógio correndo. Já dá para
+responder. Na volta de uma pausa, leitura cortada recomeça inteira. Só há leitura com a narradora ligada,
+com uma TV que avisou que o som funciona e com o arquivo daquela dica; senão tudo é como sem narradora.
+As fases `tema` esticam o que a fala do tema precisar (ela só começa depois que a roleta para).
+
+**Segredo.** `v.voz` (só para a TV) traz `{dica: url}` ou `{resposta: url}`, apenas do que já está aberto.
+O endereço é aleatório, criado na hora, guardado só na memória e válido para a carta atual daquela sala.
+Sem nome de arquivo, sem cache e sem endereço de dica futura; o resto responde 404.
 
 ## Pedidos (JSON no corpo, até 2 KB)
 
@@ -57,7 +78,8 @@ Recebe `{ok:true}` ou `{erro}`. A resposta **nunca** traz estado nem segredo.
 |---|---|---|---|---|
 | `perfil` | pessoa | qualquer | `nome?`, `bicho?` | muda nome e bichinho |
 | `sair` | pessoa | qualquer | | sai; o segredo deixa de valer |
-| `config` | TV ou pessoa | `sala` | `duracao?` (`rapida`, `normal`, `longa`), `faixas?` (`ate7`, `8a10`, `11a15`, `16mais`) | ajusta a partida |
+| `config` | TV ou pessoa | `sala` | `duracao?` (`rapida`, `normal`, `longa`), `faixas?` (`ate7`, `8a10`, `11a15`, `16mais`), `narradora?` (booleano) | ajusta a partida |
+| `som` | só a TV | qualquer | `ligado` (booleano) | a TV conta se o som dela funciona; mande ao ligar e quando mudar |
 | `comecar` | TV ou pessoa | `sala` | | precisa de 2 pessoas ligadas |
 | `sala_de_novo` | TV ou pessoa | `podio` | | volta à sala com as mesmas pessoas |
 | `pular` | TV ou pessoa | `explica` | `fase` | pula a explicação |
@@ -86,7 +108,9 @@ sozinho: ofereça "usar aqui".
 |---|---|
 | `codigo`, `voce` | código da sala; id de quem recebe (`'tv'` na TV) |
 | `fase`, `faseId`, `restante` | fase, número dela e ms que faltam (`null` = sem prazo) |
-| `cfg` | `{duracao, faixas}` |
+| `cfg` | `{duracao, faixas, narradora?}` (ausente = ligada) |
+| `temVoz`, `tvSom` | há áudios no servidor; `tvSom` só na TV |
+| `tempo`, `voz` | na fase `dica`, o tempo sem a leitura; `voz` só na TV (ver Narradora) |
 | `jogadores[]` | na ordem de chegada: `{id, nome, bicho, pos, erros, protegido, dobro, conectado, espera}`. `erros`: 0 ou 1 (no segundo volta 1 casa e zera) |
 | `tabuleiro` | `{fim, saidas[], casas:{posição: surpresa}}`; só as casas já visíveis. `null` na sala |
 | `temas[]` | só na fase `tema`: os nomes que passam na roleta |
