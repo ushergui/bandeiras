@@ -20,30 +20,38 @@
   var AC = window.AudioContext || window.webkitAudioContext, ctx = null, sons = {}, tocando = {}, pedidoSom = {}, tag = null;
   try { ctx = AC ? new AC() : null; } catch (e) {}
   function barrado() { return !!ctx && !!ctx.state && ctx.state !== 'running'; }
+  // os sons do jogo vêm pelo nome; o áudio de uma carta vem pelo endereço que o servidor manda
+  function secreto(src) { return src.charAt(0) === '/'; }
+  function endereco(src) { return secreto(src) ? src : '/assets/audio/' + src; }
   function baixa(src, pronto) {
     var s = sons[src], x;
-    if (s && s.buf) { if (pronto) pronto(s.buf); return; }
+    // o áudio de carta não fica guardado depois de usado
+    if (s && s.buf) { if (secreto(src) && pronto) delete sons[src]; if (pronto) pronto(s.buf); return; }
     if (s) { if (pronto) s.fila.push(pronto); return; }
     s = sons[src] = { buf: null, fila: pronto ? [pronto] : [] };
     function falhou() { delete sons[src]; }
     x = new XMLHttpRequest();
-    x.open('GET', '/assets/audio/' + src); x.responseType = 'arraybuffer';
+    x.open('GET', endereco(src)); x.responseType = 'arraybuffer';
     x.onerror = falhou;
     x.onload = function () {
       if (x.status !== 200 || !ctx) { falhou(); return; }
-      ctx.decodeAudioData(x.response, function (buf) { s.buf = buf; s.fila.forEach(function (f) { f(buf); }); s.fila = []; }, falhou);
+      ctx.decodeAudioData(x.response, function (buf) {
+        s.buf = buf;
+        if (secreto(src) && s.fila.length) delete sons[src];
+        s.fila.forEach(function (f) { f(buf); }); s.fila = [];
+      }, falhou);
     };
     x.send();
   }
   function cala(canal) {
     pedidoSom[canal] = (pedidoSom[canal] || 0) + 1;
-    if (canal === 'voz' && tag) tag.pause();
+    if (canal === 'voz' && tag) { tag.onended = null; tag.pause(); }
     if (tocando[canal]) { try { tocando[canal].stop(); } catch (e) {} tocando[canal] = null; }
   }
   function toca(canal, src, vol, acabou) {
     var meu, quando = Date.now();
     cala(canal);
-    if (!ctx) { tocaTag(canal, src, vol); return; }
+    if (!ctx) { tocaTag(canal, src, vol, acabou); return; }
     meu = pedidoSom[canal];
     baixa(src, function (buf) {
       var n, g;
@@ -54,17 +62,49 @@
       n.onended = function () { if (tocando[canal] === n) tocando[canal] = null; if (acabou && meu === pedidoSom[canal]) acabou(); };
     });
   }
-  function tocaTag(canal, src, vol) {
+  function tocaTag(canal, src, vol, acabou) {
     try {
       if (!tag) tag = new window.Audio();
       if (canal !== 'voz' && tag.src && !tag.paused && !tag.ended) return;
-      tag.src = '/assets/audio/' + src; tag.volume = Math.min(1, vol);
+      tag.onended = acabou || null;
+      tag.src = endereco(src); tag.volume = Math.min(1, vol);
       var p = tag.play();
       if (p && p.then) p.then(function () { vira('adv-som', false); }, function (e) { if (e && e.name === 'NotAllowedError') vira('adv-som', true); });
     } catch (e) {}
   }
   function som(n, vol) { toca('efeito', 'effects/' + n + '.mp3', vol || 0.6); }
   function narra(n, acabou) { toca('voz', 'adivinha/' + n + '.mp3', 1, acabou); }
+  // ───────── a narradora ─────────
+  var lendoVoz = false, somVisto = false, somDito = null;
+  function somOk() { return somVisto && !visivel('adv-som'); }
+  // o servidor só espera a leitura se souber que o som desta TV funciona
+  function avisaSom() {
+    var ok = somOk();
+    if (!v || !sala || !somVisto || ok === somDito) return;
+    somDito = ok;
+    ADV.posta('acao', { codigo: sala.codigo, segredo: sala.segredo, tipo: 'som', ligado: ok }, function (status) { if (status !== 200) somDito = null; });
+  }
+  setInterval(avisaSom, 700);
+  function narradora() { return v.temVoz && v.tvSom && v.cfg.narradora !== false && somOk(); }
+  function falando() { return !!tocando.voz || !!(tag && !ctx && !tag.paused && !tag.ended); }
+  // "Dica número X", meio segundo e a dica; antes, se for o caso, "Última chance!"
+  function leDica(url) {
+    var c = v.carta, numero = 'adivinha/fixas/dica-' + (c.k >= c.total ? 'ultima' : c.k) + '.mp3';
+    function dica() { toca('voz', url, 1); }
+    function anuncia() { toca('voz', numero, 1, function () { daqui(500, dica); }); }
+    lendoVoz = true;
+    if (ctx) baixa(url);
+    if (c.ultima) toca('voz', 'adivinha/chance.mp3', 1, anuncia); else anuncia();
+  }
+  // a resposta espera a fala que estiver no ar
+  function leResposta(url) {
+    var meu = vezFila, vez = 0;
+    (function tenta() {
+      if (meu !== vezFila) return;
+      if (falando() && ++vez < 20) { setTimeout(tenta, 200); return; }
+      toca('voz', url, 1);
+    })();
+  }
   function toque() { var n = ctx.createBufferSource(); n.buffer = ctx.createBuffer(1, 1, 22050); n.connect(ctx.destination); n.start(0); }
   // sem ctx.state, o jeito de saber se o som anda é ver o relógio dele andar (como em js/tv.js)
   function confereRelogio(vez) {
@@ -172,7 +212,7 @@
     });
   }
   function liga(s) {
-    sala = s; v = null; feito = {}; tabuleiro.limpa();
+    sala = s; v = null; feito = {}; somDito = null; tabuleiro.limpa();
     var url = location.protocol + '//' + location.host + '/adivinha';
     $('adv-endereco').textContent = location.host + '/adivinha';
     $('adv-codigo').innerHTML = A.letras(s.codigo, 'petroleo', true);
@@ -181,7 +221,7 @@
     ligacao = ADV.liga({
       codigo: s.codigo, segredo: s.segredo,
       estado: recebe, emote: emote,
-      ligado: function (ok) { vira('adv-rede', !ok); },
+      ligado: function (ok) { vira('adv-rede', !ok); if (!ok) somDito = null; },
       perdida: function () { guarda.poe('adv_tv', JSON.stringify({ familia: s.familia })); criaSala(s.familia); },
       trocada: function () { aviso('A sala foi aberta em outra tela', 'Aperte OK para usar esta.'); $('adv-pausa').onclick = function () { $('adv-pausa').onclick = null; liga(s); }; }
     });
@@ -228,6 +268,8 @@
     poe('adv-cfg', 'Partida <b>' + d[0].toLowerCase() + '</b> (' + d[1] + ') · <b>' + ADV.IDADES[ADV.idade(v)][0].toLowerCase() + '</b>');
     b.disabled = n < 2;
     if (b.textContent !== t) b.textContent = t;
+    vira('adv-narra', !!v.temVoz);
+    $('adv-narra').textContent = 'Narradora: ' + (v.cfg.narradora !== false ? 'ligada' : 'desligada');
     poe('adv-gente', v.jogadores.map(function (j) {
       return '<div class="adv-pessoa' + (j.conectado ? '' : ' adv-fora') + '">' + cara(j) + '<b>' + esc(j.nome) + '</b></div>';
     }).join(''));
@@ -449,11 +491,12 @@
     return v.resposta ? '<b class="adv-era">' + esc(v.resposta) + '</b><span>' + quemAcertou() + '</span>' : '';
   }
   function revelaResposta() {
-    var alguem = Object.keys(v.pontos || {}).length;
+    var alguem = Object.keys(v.pontos || {}).length, url = v.voz && v.voz.resposta, meu = vezFila;
     enfileira(function (pronto) {
       $('adv-resposta').innerHTML = '<div class="bloco-creme"><p>A resposta era</p><h2>' + esc(v.resposta) + '</h2><h3>' + quemAcertou() + '</h3></div>';
       vira('adv-resposta', true);
       som(alguem ? 'sfx/reveal_legend' : 'sfx/defeat');
+      if (url) setTimeout(function () { if (meu === vezFila) leResposta(url); }, 900);
       espera = setTimeout(function () { vira('adv-resposta', false); pronto(); }, 3300);
     });
   }
@@ -489,8 +532,26 @@
     if (id === 'adv-sala') pintaSala();
     if (id === 'adv-podio') { podio(); if (entrou) { som('sfx/victory', 0.8); setTimeout(function () { narra('fim'); }, 900); } }
     if (id === 'adv-explica' && entrou) narra('comeco', function () { narra('regras'); });
-    if (v.fase === 'tema' && novaFase) { roleta(); narra(v.desempate ? 'desempate' : 'carta'); }
-    if (id === 'adv-carta' && v.carta) { pintaCarta(); if (novaFase && antes && v.fase === 'dica') { som(v.carta.ultima ? 'sfx/streak' : 'sfx/whoosh', 0.5); if (v.carta.ultima) narra('chance'); } }
+    // saiu da dica ou pausou no meio da leitura: a narradora para
+    if (novaFase && lendoVoz && v.fase !== 'dica') { cala('voz'); lendoVoz = false; }
+    if (v.fase === 'tema' && novaFase) {
+      roleta();
+      if (!narradora()) narra(v.desempate ? 'desempate' : 'carta');
+      else {
+        if (v.desempate) narra('desempate');
+        // o tema só é dito depois que a roleta para
+        (function (tipo) { daqui(resta() > 4500 ? 3600 : 0, function () { toca('voz', 'adivinha/fixas/tema-' + tipo + '.mp3', 1); }); })(v.carta.tipo.toLowerCase());
+      }
+    }
+    if (id === 'adv-carta' && v.carta) {
+      pintaCarta();
+      if (novaFase && antes && v.fase === 'dica') {
+        som(v.carta.ultima ? 'sfx/streak' : 'sfx/whoosh', 0.5);
+        lendoVoz = false;
+        if (v.voz && v.voz.dica && resta() > v.tempo) leDica(v.voz.dica);
+        else if (v.carta.ultima) narra('chance');
+      }
+    }
     if (v.fase === 'portas' && novaFase) pintaPortas(resta() < 5500);
     if (id === 'adv-tabuleiro') {
       poe('adv-placa', placa());
@@ -506,6 +567,7 @@
     }
     if (antes) trataAvisos(avisos);
     if (!ocupada && !fila.length) { onde = posicoes(); if (id === 'adv-tabuleiro') { tabuleiro.arruma(v.jogadores, onde); pintaRanking(); } }
+    avisaSom();
     tique();
   }
   // resposta e pontos numa linha só: diminui a letra até caber
@@ -524,6 +586,8 @@
     if (!v || atual !== 'adv-carta') return;
     r = resta();
     if (r == null || v.fase !== 'dica') { t.className = 'adv-vazio'; t.textContent = ''; return; }
+    // enquanto a narradora lê, o relógio não corre
+    if (r > v.tempo) { t.className = 'adv-lendo'; if (t.textContent !== 'lendo') t.textContent = 'lendo'; return; }
     s = Math.ceil(r / 1000);
     t.className = s <= 5 ? 'adv-fim-t' : '';
     if (t.textContent !== String(s)) t.textContent = s;
@@ -538,13 +602,18 @@
   if (!window.EventSource) { $('adv-abrindo-msg').textContent = 'O navegador desta TV é antigo demais para o jogo.'; return; }
   $('adv-comecar').onclick = function () { pede('comecar'); };
   $('adv-denovo').onclick = function () { pede('sala_de_novo'); };
+  $('adv-narra').onclick = function () {
+    if (v) ADV.posta('acao', { codigo: sala.codigo, segredo: sala.segredo, tipo: 'config', narradora: v.cfg.narradora === false, fase: v.faseId, id: ADV.pedido() });
+  };
   document.addEventListener('keydown', liberaSom, true);
   document.addEventListener('click', liberaSom, true);
   window.addEventListener('resize', function () { if (v && atual === 'adv-tabuleiro') { tabuleiro.monta(mapa()); tabuleiro.arruma(v.jogadores, onde); } if (v && atual === 'adv-carta') { feito.dica = null; pintaCarta(); } });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { cala('voz'); cala('efeito'); } });
   if (ctx) {
-    setTimeout(function () { if (barrado()) vira('adv-som', true); else if (ctx && !ctx.state) confereRelogio(1); }, 1000);
+    setTimeout(function () { somVisto = true; if (barrado()) vira('adv-som', true); else if (ctx && !ctx.state) confereRelogio(1); }, 1000);
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'ultima'].forEach(function (n) { baixa('adivinha/fixas/dica-' + n + '.mp3'); });
     ['sfx/coin', 'sfx/whoosh', 'sfx/victory', 'sfx/tique', 'sfx/correct', 'sfx/wrong', 'sfx/shuffle', 'sfx/reveal_common'].forEach(function (n) { baixa('effects/' + n + '.mp3'); });
   }
+  else somVisto = true;
   abreSala();
 })();
