@@ -403,7 +403,7 @@
       $('adv-fim-portas').innerHTML = h;
       $('adv-fim-portas').className = 'adv-gente' + (n > 6 ? 'c' : n > 2 ? 'b' : 'a');
       poe('adv-portas-t', r.certos.length ? (r.chance ? 'Os outros têm uma última chance!' : r.certos.length > 1 ? 'Acertaram!' : esc(nome(v, r.certos[0])) + ' acertou!') : 'Ninguém acertou…');
-      if (r.certos.length) narra('acertou'); else if (r.acaba) narra('ninguem');
+      if (r.certos.length) narra('acertou'); else if (r.acaba) narra('ninguem-2');
     }
     if (jaFoi) { classe('adv-parado'); chega(); revelaPortas(); conta(); return; }
     poe('adv-portas-t', 'Será?');
@@ -533,7 +533,7 @@
     entrou = mostraTela(id);
     if (id === 'adv-sala') pintaSala();
     if (id === 'adv-podio') { podio(); if (entrou) { som('sfx/victory', 0.8); setTimeout(function () { narra('fim'); }, 900); } }
-    if (id === 'adv-explica' && entrou) narra('comeco', function () { narra('regras'); });
+    if (id === 'adv-explica' && entrou) narra('comeco', function () { narra('regras-2'); });
     // saiu da dica ou pausou no meio da leitura: a narradora para
     if (novaFase && lendoVoz && v.fase !== 'dica') { cala('voz'); lendoVoz = false; }
     if (v.fase === 'tema' && novaFase) {

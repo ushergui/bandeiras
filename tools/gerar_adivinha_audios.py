@@ -8,14 +8,15 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gerar_br_audios import load_model, log, REF, FFMPEG  # também entra na pasta do projeto
 
+# o navegador guarda cada áudio por 1 ano: fala regravada ganha nome novo
 FALAS = {
     "comeco": "Vai começar o Adivinha Aí! Preparem os celulares!",
-    "regras": "Cada carta tem dez dicas! Escrevam o palpite no celular. Quem acerta antes, anda mais!",
+    "regras-2": "Cada carta tem dez dicas! Escrevam o palpite no celular. Quem acerta antes, anda mais!",
     "carta": "Carta nova! Prestem atenção!",
     "chance": "Última chance!",
     "surpresa": "Surpresa no caminho!",
     "acertou": "Acertou!",
-    "ninguem": "Essa ninguém adivinhou!",
+    "ninguem-2": "Essa ninguém adivinhou!",
     "desempate": "Deu empate! Vamos para a carta final!",
     "fim": "Fim de jogo! Palmas!",
 }
