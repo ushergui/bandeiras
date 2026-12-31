@@ -13,7 +13,7 @@ const PORT = Number(process.env.PORT) || 3000;
 // Adivinha Aí!: carregado à parte, para uma falha dele nunca derrubar o jogo de bandeiras
 const ADIVINHA_HOST = (process.env.ADIVINHA_HOST || '').toLowerCase(); // subdomínio próprio (opcional)
 const adivinha = import('../adivinha/servidor/rotas.mjs')
-  .then((m) => m.criarAdivinha({ baralho: process.env.ADIVINHA_BARALHO, dadosDir: process.env.DADOS_DIR }))
+  .then((m) => m.criarAdivinha({ baralho: process.env.ADIVINHA_BARALHO, vozes: process.env.ADIVINHA_VOZES, dadosDir: process.env.DADOS_DIR }))
   .catch((e) => { console.error('Adivinha Aí! não carregou:', e.code || e.name); return null; });
 
 // lista do que é público: o resto do repositório (.git, .env, supabase, tools...) não sai

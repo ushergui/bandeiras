@@ -1,6 +1,6 @@
 // Salas: segredos, conexões, o relógio e o envio a cada um do que lhe cabe.
 import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { VALORES, aplicar, tique, restaurar, visao, novoEstado } from './regras.mjs';
+import { VALORES, aplicar, tique, restaurar, visao, novoEstado, narra } from './regras.mjs';
 
 export const LIMITES = {
   salas: 200, salaParada: 3 * 3600_000, sinalDeVida: 15_000, quedaGraca: 4_000,
@@ -58,9 +58,36 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     encerra(sala, c);
   }
 
+  // Narradora. Cada áudio ganha um endereço aleatório, só na memória, que vale para a carta atual.
+  // n é o número da dica já aberta, ou 'r' para a resposta já revelada.
+  function endereco(sala, n) {
+    const e = sala.estado, carta = e.cartas + ':' + e.carta.id;
+    if (sala.voz?.carta !== carta) sala.voz = { carta, fichas: new Map() };
+    let ficha = [...sala.voz.fichas].find(([, x]) => x === n)?.[0];
+    if (!ficha) { ficha = aleatorio(); sala.voz.fichas.set(ficha, n); }
+    return `/adivinha/api/voz?codigo=${sala.codigo}&t=${ficha}`;
+  }
+  function falas(sala) {
+    const e = sala.estado, k = e.carta;
+    if (!k || !narra(e) || e.fase === 'sala' || e.fase === 'podio' || e.fase === 'pausada') return undefined;
+    if (e.fase === 'dica') return k.leitura ? { dica: endereco(sala, k.k) } : undefined;
+    return k.mostrada && baralho.find((x) => x.id === k.id)?.voz?.resposta ? { resposta: endereco(sala, 'r') } : undefined;
+  }
+  // caminho do arquivo, ou nada. O pedido só escolhe entre o que o servidor já liberou.
+  function audio(sala, ficha) {
+    const e = sala.estado, k = e.carta, n = sala.voz?.fichas.get(ficha);
+    if (n === undefined || !k || sala.voz.carta !== e.cartas + ':' + k.id) return null;
+    const voz = baralho.find((x) => x.id === k.id)?.voz;
+    if (!voz) return null;
+    if (n === 'r') return k.mostrada ? voz.arquivoResposta : null;
+    return n <= k.k ? voz.arquivos[k.ordem[n - 1]] : null;
+  }
+
   function manda(sala, c, avisos) {
     if (c.res.writableLength > LIMITES.atrasoMaximo) return c.res.destroy(); // parou de ler
-    c.res.write(`data: ${JSON.stringify({ t: 'estado', v: { codigo: sala.codigo, ...visao(sala.estado, c.quem, baralho, agora()) }, avisos })}\n\n`);
+    const v = { codigo: sala.codigo, ...visao(sala.estado, c.quem, baralho, agora()) };
+    if (c.quem === 'tv') v.voz = falas(sala); // o celular nunca recebe endereço de voz
+    c.res.write(`data: ${JSON.stringify({ t: 'estado', v, avisos })}\n\n`);
   }
 
   // grava antes de contar para alguém
@@ -165,10 +192,10 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     cancelar(sala.graca.get(quem));
     res.on('close', () => {
       sala.conexoes.delete(c);
-      if (quem === 'tv' || [...sala.conexoes].some((x) => x.quem === quem)) return;
+      if ([...sala.conexoes].some((x) => x.quem === quem) || (quem === 'tv' && !sala.estado.tvSom)) return;
       // uma piscada da internet não passa a vez
       sala.graca.set(quem, agendar(() => protege(sala, () => {
-        if (salas.get(sala.codigo) === sala && sala.estado.jogadores[quem] && ![...sala.conexoes].some((x) => x.quem === quem)) pede(sala, { tipo: 'conexao', quem, ligado: false });
+        if (salas.get(sala.codigo) === sala && (quem === 'tv' || sala.estado.jogadores[quem]) && ![...sala.conexoes].some((x) => x.quem === quem)) pede(sala, { tipo: 'conexao', quem, ligado: false });
       }), LIMITES.quedaGraca));
     });
     const j = sala.estado.jogadores[quem];
@@ -214,5 +241,5 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     salas.clear();
   }
 
-  return { nova, acha, quemE, entrar, acao, emote, conecta, fechar, VALORES };
+  return { nova, acha, quemE, entrar, acao, emote, conecta, audio, fechar, VALORES };
 }

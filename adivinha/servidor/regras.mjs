@@ -11,7 +11,12 @@ export const VALORES = {
   errosPorCasa: 2, maxJogadores: 12, desempateCartas: 3, finalistas: 120_000, texto: 60,
   casasSemSurpresa: 5, umaOcultaACada: 5, umaVisivelACada: 12, saidaTunelACada: 8,
   carona: 3, mala: 4, vento: 5, presente: 3, cenas: 4,
+  // narradora: pausa entre "dica número X" e a dica, folga para a TV baixar o áudio,
+  // duração da fala "Última chance!" e o momento em que a roleta do tema para
+  pausaLeitura: 500, folgaLeitura: 400, falaChance: 1_440, roleta: 3_500,
 };
+// só há leitura com a narradora ligada na sala e uma TV que avisou que o som funciona
+export const narra = (e) => !!e.tvSom && e.cfg.narradora !== false;
 export const ESPECIAIS = ['dobro', 'rapida', 'troca'];
 
 // peso de cada surpresa no sorteio do tabuleiro
@@ -147,7 +152,12 @@ function novaCarta(e, agora, sorteio, baralho) {
   e.faixaAntes = c.faixa;
   e.carta = { id: c.id, ordem: ordemDasDicas(c, sorteio), k: 0, ultima: false, vale: 0, especial: sorteiaEspecial(e, sorteio), desistiu: {}, respostas: {}, acertos: {}, primeiros: [], palpites: [], rodada: null, mostrada: false };
   e.fila = []; e.pendencia = null;
-  fase(e, 'tema', agora, VALORES.tema + (e.carta.especial || e.desempate ? VALORES.temaEspecial : 0));
+  // só durações: nem texto, nem nome de arquivo
+  if (c.voz) e.carta.voz = { antes: c.voz.antes, tema: c.voz.tema, dicas: e.carta.ordem.map((i) => c.voz.dicas[i]) };
+  const dura = VALORES.tema + (e.carta.especial || e.desempate ? VALORES.temaEspecial : 0);
+  // o tema só é dito depois que a roleta para
+  const fala = narra(e) && e.carta.voz?.tema;
+  fase(e, 'tema', agora, fala ? Math.max(dura, VALORES.roleta + fala + VALORES.folgaLeitura) : dura);
 }
 
 const valor = (e, k) => (VALORES.dicas + 1 - k) * (e.carta.especial === 'dobro' ? 2 : 1);
@@ -159,7 +169,15 @@ function abreDica(e, agora) {
   const c = e.carta;
   c.k++; c.respostas = {}; c.rodada = null;
   c.vale = c.ultima ? Math.ceil(c.vale / 2) : valor(e, c.k);
-  fase(e, 'dica', agora, (c.especial === 'rapida' ? VALORES.dicaRapida : VALORES.dica) + VALORES.folga);
+  // o relógio da dica só começa depois da leitura
+  c.tempo = c.especial === 'rapida' ? VALORES.dicaRapida : VALORES.dica;
+  c.leitura = tempoDeLeitura(c);
+  fase(e, 'dica', agora, (narra(e) ? c.leitura : 0) + c.tempo + VALORES.folga);
+}
+function tempoDeLeitura(c) {
+  const ms = c.voz?.dicas[c.k - 1];
+  if (!ms) return 0; // sem o áudio da dica não se anuncia nada
+  return (c.ultima ? VALORES.falaChance : 0) + c.voz.antes[c.k >= VALORES.dicas ? 'ultima' : c.k] + VALORES.pausaLeitura + ms + VALORES.folgaLeitura;
 }
 
 // todos responderam ou o tempo acabou: suspense e portas
@@ -338,7 +356,13 @@ function confereQuedas(e, agora, sorteio) {
     e.pausa.motivo = motivo;
     return fase(e, 'pausada', agora, espera);
   }
-  if (e.fase === 'pausada') { const p = e.pausa; e.pausa = null; fase(e, p.fase, agora, p.restante); }
+  if (e.fase === 'pausada') {
+    const p = e.pausa;
+    e.pausa = null;
+    // leitura cortada no meio recomeça inteira; depois dela, o relógio segue de onde parou
+    const cortada = p.fase === 'dica' && e.carta.leitura && p.restante > e.carta.tempo + VALORES.folga;
+    fase(e, p.fase, agora, cortada ? (narra(e) ? e.carta.leitura : 0) + e.carta.tempo + VALORES.folga : p.restante);
+  }
   if (e.pendencia && !e.jogadores[e.pendencia.quem]?.conectado) return resolve(e, null, agora, sorteio);
   if (e.fase === 'dica' && !devem(e).length) fechaDica(e, agora, sorteio);
 }
@@ -358,7 +382,14 @@ function comando(e, c, agora, sorteio, baralho) {
       e.ordem.push(c.quem);
       return;
     }
-    case 'conexao': if (eu) eu.conectado = !!c.ligado; return;
+    case 'conexao':
+      if (eu) eu.conectado = !!c.ligado;
+      else if (c.quem === 'tv' && !c.ligado) e.tvSom = false;
+      return;
+    case 'som': // a TV conta se o som dela funciona
+      if (c.quem !== 'tv') recusa('quem');
+      e.tvSom = c.ligado === true;
+      return;
     case 'perfil': {
       if (!eu) recusa('quem');
       if (c.nome) eu.nome = c.nome;
@@ -382,6 +413,7 @@ function comando(e, c, agora, sorteio, baralho) {
     case 'config': {
       if (e.fase !== 'sala') recusa('fora_da_sala');
       if (Object.hasOwn(CASAS, c.duracao)) e.cfg.duracao = c.duracao;
+      if (typeof c.narradora === 'boolean') e.cfg.narradora = c.narradora;
       if (Array.isArray(c.faixas)) { const f = FAIXAS.filter((x) => c.faixas.includes(x)); if (f.length) e.cfg.faixas = f; }
       return;
     }
@@ -463,6 +495,7 @@ export function tique(estado, agora, sorteio, baralho) {
 export function restaurar(estado, agora, falta) {
   const e = copia(estado);
   for (const j of lista(e)) j.conectado = false;
+  e.tvSom = false;
   if (e.prazo != null) e.prazo = agora + Math.max(1000, falta ?? 1000);
   e.avisos = [];
   confereQuedas(e, agora, () => 0);
@@ -489,12 +522,16 @@ export function visao(e, quem, baralho, agora) {
       casas: Object.fromEntries(Object.entries(e.tabuleiro.casas).filter(([, x]) => x.vista).map(([p, x]) => [p, x.tipo])),
     },
   };
+  v.temVoz = baralho.some((x) => x.voz);
+  if (!eu) v.tvSom = !!e.tvSom;
   if (!k || !c || real === 'sala' || real === 'podio') return v;
   v.carta = { tipo: c.tipo, faixa: c.faixa, total: VALORES.dicas, k: k.k, vale: k.k ? k.vale : null, ultima: k.ultima, especial: k.especial, dicas: k.ordem.slice(0, k.k).map((i) => c.dicas[i].t) };
   if (real === 'tema') v.temas = [...new Set(baralho.map((x) => x.tipo))].slice(0, 24);
   if (real === 'dica') {
     v.respondeu = Object.keys(k.respostas);
     v.faltam = devem(e).map((j) => j.id);
+    // enquanto restante > tempo, a narradora está lendo
+    v.tempo = k.tempo;
   }
   v.acertaram = Object.keys(k.acertos).filter((id) => e.jogadores[id]);
   v.desistiram = Object.keys(k.desistiu || {}).filter((id) => e.jogadores[id]);

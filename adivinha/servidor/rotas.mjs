@@ -1,9 +1,11 @@
 // Rotas /adivinha. Recebe por POST, avisa por SSE. Nada de endereço ou corpo vai para o log:
 // o segredo da conexão vai na URL, porque o EventSource não manda cabeçalhos.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { abrirBanco } from './banco.mjs';
 import { criarSalas } from './salas.mjs';
 import { FAIXAS, VALORES } from './regras.mjs';
+import { comVozes } from './vozes.mjs';
 
 export const PEDIDOS = {
   corpo: 2048,
@@ -15,10 +17,10 @@ export const PEDIDOS = {
 };
 // o que cada pedido pode trazer; quem pede sai sempre do segredo, nunca do corpo
 const ACOES = {
-  perfil: ['nome', 'bicho'], sair: [], config: ['duracao', 'faixas'], comecar: [], sala_de_novo: [],
+  perfil: ['nome', 'bicho'], sair: [], config: ['duracao', 'faixas', 'narradora'], som: ['ligado'], comecar: [], sala_de_novo: [],
   pular: [], palpite: ['texto'], passar: [], desistir: [], alvo: ['alvo'],
 };
-const DA_TV = ['config', 'comecar', 'sala_de_novo', 'pular'];
+const DA_TV = ['config', 'comecar', 'sala_de_novo', 'pular', 'som'];
 
 // as telas: só estes endereços, cada um com o seu arquivo
 const TELAS = new Map([
@@ -65,6 +67,25 @@ export function responde(res, status, corpo, tipo = 'application/json') {
   res.end(typeof corpo === 'string' ? corpo : JSON.stringify(corpo));
 }
 
+// um áudio de carta: sem cache, sem nome de arquivo; aceita pedaço por causa do <audio> reserva
+function mandaAudio(req, res, caminho) {
+  let dados;
+  try { dados = readFileSync(caminho); } catch { return false; }
+  const cab = { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Accept-Ranges': 'bytes' };
+  let status = 200, de = 0, ate = dados.length - 1;
+  const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (r && (r[1] || r[2])) {
+    de = r[1] ? Number(r[1]) : Math.max(0, dados.length - Number(r[2]));
+    if (r[1] && r[2]) ate = Math.min(Number(r[2]), ate);
+    if (de > ate) { res.writeHead(416, { ...cab, 'Content-Range': `bytes */${dados.length}` }).end(); return true; }
+    status = 206;
+    cab['Content-Range'] = `bytes ${de}-${ate}/${dados.length}`;
+  }
+  const parte = dados.subarray(de, ate + 1);
+  res.writeHead(status, { ...cab, 'Content-Length': parte.length }).end(parte);
+  return true;
+}
+
 export function avisoIndisponivel(res, api, motivo) {
   if (api) return responde(res, 503, { erro: 'indisponivel', motivo });
   responde(res, 503, pagina(`O jogo ainda não está disponível: ${motivo}. O jogo de bandeiras segue normal.`), 'text/html');
@@ -82,11 +103,14 @@ async function corpo(req) {
   } catch { return {}; }
 }
 
-export function criarAdivinha({ baralho: caminho, dadosDir, agora = Date.now, sorteio, agendar, cancelar } = {}) {
+export function criarAdivinha({ baralho: caminho, vozes, dadosDir, agora = Date.now, sorteio, agendar, cancelar } = {}) {
   let salas, banco, baralho, motivo;
   try {
     if (!caminho) throw new Error('falta o baralho de cartas');
     baralho = lerBaralho(caminho);
+    // sem a pasta das vozes o jogo segue sem narradora
+    const pastaVozes = vozes || join(dirname(caminho), 'vozes', 'prontas');
+    if (existsSync(pastaVozes)) baralho = comVozes(baralho, pastaVozes);
     if (!dadosDir) throw new Error('falta a pasta de dados');
     try {
       banco = abrirBanco(dadosDir);
@@ -121,6 +145,17 @@ export function criarAdivinha({ baralho: caminho, dadosDir, agora = Date.now, so
       return salas.conecta(sala, quem, res);
     }
 
+    if (rota === 'voz') {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return falha(405, 'metodo');
+      const q = new URL(req.url, 'http://x').searchParams;
+      const sala = salas.acha(q.get('codigo'));
+      const arquivo = sala && salas.audio(sala, q.get('t'));
+      if (!arquivo) return errou(404, 'voz');
+      if (!limite.porSegredo(q.get('t'))) return falha(429, 'devagar');
+      if (!mandaAudio(req, res, arquivo)) return errou(404, 'voz');
+      return;
+    }
+
     if (req.method !== 'POST') return falha(405, 'metodo');
     const c = await corpo(req);
     if (c.grande) return errou(413, 'grande');
@@ -147,7 +182,7 @@ export function criarAdivinha({ baralho: caminho, dadosDir, agora = Date.now, so
         const r = salas.emote(sala, quem, o.e);
         return responde(res, r.erro ? 400 : 200, r);
       }
-      if (!Object.hasOwn(ACOES, o.tipo) || (quem === 'tv' && !DA_TV.includes(o.tipo))) return falha(400, 'pedido');
+      if (!Object.hasOwn(ACOES, o.tipo) || (quem === 'tv' && !DA_TV.includes(o.tipo)) || (quem !== 'tv' && o.tipo === 'som')) return falha(400, 'pedido');
       const comando = { tipo: o.tipo };
       for (const k of ACOES[o.tipo]) if (o[k] !== undefined) comando[k] = o[k];
       if (Number.isInteger(o.fase)) comando.fase = o.fase;

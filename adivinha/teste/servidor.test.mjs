@@ -15,7 +15,7 @@ const porta = () => new Promise((ok) => { const s = createServer().listen(0, () 
 
 async function liga(env, p) {
   const limpo = { ...process.env, ...env, PORT: String(p) };
-  delete limpo.SUPABASE_URL; delete limpo.SUPABASE_SERVICE_KEY;
+  delete limpo.SUPABASE_URL; delete limpo.SUPABASE_SERVICE_KEY; delete limpo.ADIVINHA_VOZES;
   if (!env.ADIVINHA_BARALHO) delete limpo.ADIVINHA_BARALHO;
   const proc = spawn(process.execPath, [SERVIDOR], { env: limpo, stdio: ['ignore', 'pipe', 'pipe'] });
   proc.saida = '';

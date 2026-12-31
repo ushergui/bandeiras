@@ -32,8 +32,8 @@ export function relogio() {
 }
 
 // o sorteio do servidor tem semente nos testes: o que falhar falha de novo
-export async function sobe({ dadosDir = pastaNova(), tempo = relogio(), baralho = BARALHO, porta = 0, sorteio = semente(12345) } = {}) {
-  const jogo = criarAdivinha({ baralho, dadosDir, sorteio, ...tempo });
+export async function sobe({ dadosDir = pastaNova(), tempo = relogio(), baralho = BARALHO, vozes, porta = 0, sorteio = semente(12345) } = {}) {
+  const jogo = criarAdivinha({ baralho, vozes, dadosDir, sorteio, ...tempo });
   const srv = createServer((req, res) => jogo.tratar(req, res, new URL(req.url, 'http://x').pathname));
   await new Promise((ok) => srv.listen(porta, '127.0.0.1', ok));
   return {
