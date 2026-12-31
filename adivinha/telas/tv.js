@@ -180,13 +180,27 @@
     if (ligacao) ligacao.para();
     ligacao = ADV.liga({
       codigo: s.codigo, segredo: s.segredo,
-      estado: recebe,
+      estado: recebe, emote: emote,
       ligado: function (ok) { vira('adv-rede', !ok); },
       perdida: function () { guarda.poe('adv_tv', JSON.stringify({ familia: s.familia })); criaSala(s.familia); },
       trocada: function () { aviso('A sala foi aberta em outra tela', 'Aperte OK para usar esta.'); $('adv-pausa').onclick = function () { $('adv-pausa').onclick = null; liga(s); }; }
     });
   }
   function pede(tipo) { if (v) ADV.posta('acao', { codigo: sala.codigo, segredo: sala.segredo, tipo: tipo, fase: v.faseId, id: ADV.pedido() }); }
+
+  // reação mandada do celular: sobe pela lateral, sem tapar a dica
+  function emote(quem, e) {
+    var j = v && ADV.acha(v, quem), box = $('adv-emotes'), d, esq;
+    if (!j || !window.DG_BICHOS.EMOTES[e] || box.children.length > 11) return;
+    d = document.createElement('div');
+    // na sala o QR fica à esquerda; na dica o texto vai até a borda direita
+    esq = v.fase === 'dica' || (v.fase !== 'sala' && Math.random() < 0.5);
+    d.className = 'adv-emote';
+    d.style[esq ? 'left' : 'right'] = (0.5 + Math.random() * 4) + 'rem';
+    d.innerHTML = '<span>' + window.DG_ARTE.fig('e' + e) + '</span>' + cara(j) + '<b>' + esc(j.nome.split(' ')[0]) + '</b>';
+    box.appendChild(d);
+    setTimeout(function () { if (d.parentNode) box.removeChild(d); }, 2800);
+  }
 
   // ───────── telas ─────────
   var TELAS = ['adv-abrindo', 'adv-sala', 'adv-explica', 'adv-tema', 'adv-carta', 'adv-portas', 'adv-tabuleiro', 'adv-podio'], atual = 'adv-abrindo';
@@ -255,8 +269,8 @@
       v.jogadores.forEach(function (j, i) { turma[j.id] = $('adv-turma').children[i]; });
     }
     v.jogadores.forEach(function (j) {
-      var acertou = v.acertaram.indexOf(j.id) >= 0, falta = faltam.indexOf(j.id) >= 0, fez = (v.respondeu || []).indexOf(j.id) >= 0;
-      var c = acertou ? 'adv-acertou' : fez ? 'adv-fez' : falta ? 'adv-falta' : 'adv-fora';
+      var acertou = v.acertaram.indexOf(j.id) >= 0, falta = faltam.indexOf(j.id) >= 0, fez = (v.respondeu || []).indexOf(j.id) >= 0, largou = v.desistiram.indexOf(j.id) >= 0;
+      var c = acertou ? 'adv-acertou' : largou ? 'adv-largou' : fez ? 'adv-fez' : falta ? 'adv-falta' : 'adv-fora';
       if (falta) n++;
       if (turma[j.id].className !== c) { if (c === 'adv-fez' && turma[j.id].className === 'adv-falta') som('sfx/coin', 0.35); turma[j.id].className = c; }
     });
@@ -426,7 +440,7 @@
   }
   function quemAcertou() {
     var ids = Object.keys(v.pontos || {}).filter(function (id) { return ADV.acha(v, id); }).sort(function (a, b) { return v.pontos[b] - v.pontos[a]; });
-    if (!ids.length) return 'Ninguém acertou';
+    if (!ids.length) return v.largada ? 'Todo mundo desistiu: ninguém anda, ninguém volta' : 'Ninguém acertou';
     return ids.map(function (id) { return esc(nome(v, id)) + (v.desempate ? '' : ' +' + v.pontos[id]); }).join(' · ');
   }
   function placa() {

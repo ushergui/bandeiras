@@ -145,13 +145,14 @@ function novaCarta(e, agora, sorteio, baralho) {
   const c = sorteiaCarta(e, sorteio, baralho);
   e.cartas++;
   e.faixaAntes = c.faixa;
-  e.carta = { id: c.id, ordem: ordemDasDicas(c, sorteio), k: 0, ultima: false, vale: 0, especial: sorteiaEspecial(e, sorteio), respostas: {}, acertos: {}, primeiros: [], palpites: [], rodada: null, mostrada: false };
+  e.carta = { id: c.id, ordem: ordemDasDicas(c, sorteio), k: 0, ultima: false, vale: 0, especial: sorteiaEspecial(e, sorteio), desistiu: {}, respostas: {}, acertos: {}, primeiros: [], palpites: [], rodada: null, mostrada: false };
   e.fila = []; e.pendencia = null;
   fase(e, 'tema', agora, VALORES.tema + (e.carta.especial || e.desempate ? VALORES.temaEspecial : 0));
 }
 
 const valor = (e, k) => (VALORES.dicas + 1 - k) * (e.carta.especial === 'dobro' ? 2 : 1);
-const participa = (e, j) => !j.espera && !(j.id in e.carta.acertos) && (!e.desempate || e.desempate.empatados.includes(j.id));
+const largou = (e, j) => !!e.carta.desistiu?.[j.id]; // desistiu desta carta
+const participa = (e, j) => !j.espera && !(j.id in e.carta.acertos) && !largou(e, j) && (!e.desempate || e.desempate.empatados.includes(j.id));
 const devem = (e) => presentes(e).filter((j) => participa(e, j) && !e.carta.respostas[j.id]);
 
 function abreDica(e, agora) {
@@ -182,7 +183,8 @@ function fechaDica(e, agora, sorteio) {
     if (e.cenas[qual] != null && n >= e.cenas[qual]) n++;
     return (e.cenas[qual] = n);
   };
-  const sobrou = jogando(e).some((j) => participa(e, j));
+  // com desistência, quem caiu não segura a carta: só conta quem está ligado
+  const sobrou = (Object.keys(c.desistiu || {}).length ? presentes(e) : jogando(e)).some((j) => participa(e, j));
   const acaba = c.ultima || c.k >= VALORES.dicas || !sobrou || (certos.length > 0 && !!e.desempate);
   c.rodada = { certos, errados, passaram, vale: c.vale, cena: { erro: cena('erro'), acerto: cena('acerto') }, acaba, chance: !acaba && certos.length > 0 };
   // ninguém arriscou: não há o que mostrar nas portas
@@ -199,6 +201,9 @@ function depoisDasPortas(e, agora) {
 function revela(e, agora) {
   const c = e.carta, chegaram = [];
   c.mostrada = true;
+  // ninguém acertou e todos os ligados desistiram: a carta não custa casa a ninguém
+  c.largada = !Object.keys(c.acertos).length && presentes(e).some((j) => largou(e, j)) && !presentes(e).some((j) => participa(e, j));
+  if (c.largada) for (const j of lista(e)) j.deve = 0;
   if (!e.desempate) {
     mexe(e, 'erros', () => { for (const j of jogando(e)) { if (j.deve && !protegido(e, j)) j.pos -= j.deve; j.deve = 0; } });
     mexe(e, 'pontos', () => {
@@ -404,10 +409,11 @@ function comando(e, c, agora, sorteio, baralho) {
     case 'pular':
       if (e.fase !== 'explica') recusa('fase');
       return novaCarta(e, agora, sorteio, baralho);
-    case 'palpite': case 'passar': {
+    case 'palpite': case 'passar': case 'desistir': {
       if (e.fase !== 'dica') recusa('fase');
       if (!participa(e, eu)) recusa('nao_e_voce');
       if (e.carta.respostas[eu.id]) recusa('ja_respondeu');
+      if (c.tipo === 'desistir') { (e.carta.desistiu ||= {})[eu.id] = true; return; }
       if (c.tipo === 'passar') { e.carta.respostas[eu.id] = { passou: true }; return; }
       const texto = [...String(c.texto ?? '').replace(/[\p{Cc}\p{Cf}\p{Cs}<>]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, VALORES.texto).join('');
       if (!/[\p{L}\p{N}]/u.test(texto)) recusa('vazio');
@@ -491,8 +497,9 @@ export function visao(e, quem, baralho, agora) {
     v.faltam = devem(e).map((j) => j.id);
   }
   v.acertaram = Object.keys(k.acertos).filter((id) => e.jogadores[id]);
+  v.desistiram = Object.keys(k.desistiu || {}).filter((id) => e.jogadores[id]);
   if (real === 'portas') v.portas = k.rodada;
-  if (k.mostrada) { v.resposta = c.resposta; v.pontos = k.acertos; }
+  if (k.mostrada) { v.resposta = c.resposta; v.pontos = k.acertos; v.largada = !!k.largada; }
   if (e.pendencia) v.pendencia = { tipo: e.pendencia.tipo, quem: e.pendencia.quem, opcoes: e.pendencia.opcoes };
   if (eu && real === 'dica') { const r = k.respostas[eu.id]; v.meu = { joga: participa(e, eu), passou: !!r?.passou, texto: r?.texto || null }; }
   return v;

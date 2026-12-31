@@ -16,7 +16,7 @@ export const PEDIDOS = {
 // o que cada pedido pode trazer; quem pede sai sempre do segredo, nunca do corpo
 const ACOES = {
   perfil: ['nome', 'bicho'], sair: [], config: ['duracao', 'faixas'], comecar: [], sala_de_novo: [],
-  pular: [], palpite: ['texto'], passar: [], alvo: ['alvo'],
+  pular: [], palpite: ['texto'], passar: [], desistir: [], alvo: ['alvo'],
 };
 const DA_TV = ['config', 'comecar', 'sala_de_novo', 'pular'];
 
@@ -143,6 +143,10 @@ export function criarAdivinha({ baralho: caminho, dadosDir, agora = Date.now, so
       const quem = sala && salas.quemE(sala, o.segredo);
       if (!quem) return errou(404, 'sala');
       if (!limite.porSegredo(o.segredo)) return falha(429, 'devagar');
+      if (o.tipo === 'emote' && quem !== 'tv') {
+        const r = salas.emote(sala, quem, o.e);
+        return responde(res, r.erro ? 400 : 200, r);
+      }
       if (!Object.hasOwn(ACOES, o.tipo) || (quem === 'tv' && !DA_TV.includes(o.tipo))) return falha(400, 'pedido');
       const comando = { tipo: o.tipo };
       for (const k of ACOES[o.tipo]) if (o[k] !== undefined) comando[k] = o[k];

@@ -9,6 +9,11 @@
 #adv-tela { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 480px; margin: 0 auto; padding: 4px 14px 12px; }
 #adv-pe { position: sticky; bottom: 0; width: 100%; max-width: 480px; margin: 0 auto; padding: 0 14px 10px; }
 #adv-pe:empty { display: none; }
+.adv-emotes { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); padding: 4px 2px; background: #0e6d76; border-radius: 10px; }
+.adv-emotes button { height: 46px; min-width: 0; padding: 4px 1px; border: 0; background: none; cursor: pointer; }
+.adv-emotes .ad { pointer-events: none; }
+.adv-foi { animation: adv-pula .45s ease-out; }
+@keyframes adv-pula { 40% { transform: translateY(-10px) scale(1.25); } }
 
 .adv-corpo .letras { display: inline-block; font-weight: 400; line-height: 1.36; }
 .adv-corpo .pal { display: inline-block; white-space: nowrap; margin: 0 .2em; }
@@ -90,6 +95,7 @@
 .adv-responde .adv-erro:empty { display: none; }
 .adv-dois { display: flex; gap: 14px; }
 .adv-dois .adv-bt { flex: 1.7; } .adv-dois .adv-bt:first-child { flex: 1; }
+.adv-desiste { align-self: center; min-height: 44px; padding: 0 16px; opacity: .9; }
 .adv-antes { list-style: none; font-size: .95rem; line-height: 1.2; }
 .adv-antes li { padding: 4px 0; border-top: 1px solid rgba(255,248,231,.25); overflow-wrap: anywhere; }
 .adv-antes b { color: #ffd36b; margin-right: 4px; }

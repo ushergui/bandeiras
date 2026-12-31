@@ -4,7 +4,7 @@ import { VALORES, aplicar, tique, restaurar, visao, novoEstado } from './regras.
 
 export const LIMITES = {
   salas: 200, salaParada: 3 * 3600_000, sinalDeVida: 15_000, quedaGraca: 4_000,
-  telasPorSala: 3, antigos: 40, atrasoMaximo: 64 * 1024, nome: 16,
+  telasPorSala: 3, antigos: 40, atrasoMaximo: 64 * 1024, nome: 16, emotes: 8, entreEmotes: 600,
 };
 
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -96,7 +96,7 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     const segredo = aleatorio();
     const estado = novoEstado();
     estado.vistas = banco.vistas(familia);
-    const sala = { codigo, familia, tv: resumo(segredo), donos: {}, antes: {}, estado, vistas: estado.vistas.join(), conexoes: new Set(), graca: new Map(), mexida: agora() };
+    const sala = { codigo, familia, tv: resumo(segredo), donos: {}, antes: {}, estado, vistas: estado.vistas.join(), conexoes: new Set(), graca: new Map(), emotes: new Map(), mexida: agora() };
     salas.set(codigo, sala);
     grava(sala);
     return { codigo, segredo, familia };
@@ -143,6 +143,16 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     return r;
   }
 
+  // reação: vai direto para a TV, sem mexer na partida nem ser gravada
+  function emote(sala, quem, e) {
+    if (!Number.isInteger(e) || e < 0 || e >= LIMITES.emotes) return { erro: 'pedido' };
+    const t = agora();
+    if (t - (sala.emotes.get(quem) ?? -Infinity) < LIMITES.entreEmotes) return { ok: true }; // rápido demais: some em silêncio
+    sala.emotes.set(quem, t);
+    for (const c of sala.conexoes) if (c.quem === 'tv' && c.res.writableLength <= LIMITES.atrasoMaximo) c.res.write(`event: emote\ndata: ${JSON.stringify({ quem, e })}\n\n`);
+    return { ok: true };
+  }
+
   function conecta(sala, quem, res) {
     // a conexão nova manda: derruba a antiga do mesmo aparelho (ou a tela mais velha)
     const minhas = [...sala.conexoes].filter((c) => c.quem === quem);
@@ -176,7 +186,7 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
 
   // depois de um reinício: todos voltam para onde estavam
   for (const { codigo, mexida, dados } of banco.salas()) {
-    const sala = { codigo, familia: dados.familia, tv: dados.tv, donos: dados.donos, antes: dados.antes || {}, vistas: dados.estado.vistas.join(), conexoes: new Set(), graca: new Map(), mexida };
+    const sala = { codigo, familia: dados.familia, tv: dados.tv, donos: dados.donos, antes: dados.antes || {}, vistas: dados.estado.vistas.join(), conexoes: new Set(), graca: new Map(), emotes: new Map(), mexida };
     const c = dados.estado.carta;
     if (agora() - mexida > LIMITES.salaParada || (c && !baralho.some((x) => x.id === c.id))) { banco.apagar(codigo); continue; }
     protege(sala, () => {
@@ -204,5 +214,5 @@ export function criarSalas({ banco, baralho, agora = Date.now, sorteio = sorteio
     salas.clear();
   }
 
-  return { nova, acha, quemE, entrar, acao, conecta, fechar, VALORES };
+  return { nova, acha, quemE, entrar, acao, emote, conecta, fechar, VALORES };
 }

@@ -23,7 +23,7 @@ test(`${PARTIDAS} partidas ao acaso: ninguém fica preso`, () => {
       }
       if (r > 0.9 || e.prazo == null) for (const j of Object.values(e.jogadores)) if (!j.conectado && s() < 0.6) faz('conexao', j.id, { ligado: true });
       while (e.ordem.length < 2) entra();
-      if (e.fase === 'dica' && s() < 0.93) faz(s() < 0.5 ? 'passar' : 'palpite', id, { texto: s() < 0.12 ? 'certa' : 'nada' });
+      if (e.fase === 'dica' && s() < 0.93) faz(s() < 0.08 ? 'desistir' : s() < 0.5 ? 'passar' : 'palpite', id, { texto: s() < 0.12 ? 'certa' : 'nada' });
       else if (e.fase === 'alvo' && s() < 0.6) faz('alvo', e.pendencia.quem, { alvo: e.pendencia.opcoes[0] });
       else if (e.prazo != null) { agora = Math.max(agora, e.prazo); e = tique(e, agora, s, baralho).estado; }
       for (const j of Object.values(e.jogadores)) assert.ok(Number.isInteger(j.pos) && j.pos >= 0);

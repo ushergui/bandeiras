@@ -26,7 +26,7 @@
     'Cada carta tem 10 dicas, da mais difícil para a mais fácil.',
     'Todo mundo responde ao mesmo tempo, em segredo, no celular.',
     'Acertou cedo? Anda mais: a 1ª dica vale 10 casas; a última, 1.',
-    'Passar não custa nada. A cada 2 erros, volta 1 casa.',
+    'Passar ou desistir da carta não custa nada. A cada 2 erros, volta 1 casa.',
     'Alguém acertou? Os outros têm uma última chance.'
   ];
 
@@ -90,6 +90,11 @@
         op.estado(m.v, m.avisos || []);
       };
       fonte.addEventListener('vivo', function () { ultimo = Date.now(); op.ligado(true); });
+      if (op.emote) fonte.addEventListener('emote', function (ev) {
+        var m;
+        try { m = JSON.parse(ev.data); } catch (e) { return; }
+        op.emote(m.quem, m.e);
+      });
       fonte.addEventListener('trocada', function () { para(); op.trocada(); });
       fonte.onerror = function () {
         op.ligado(false);

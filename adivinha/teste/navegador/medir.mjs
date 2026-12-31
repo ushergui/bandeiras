@@ -73,6 +73,8 @@ const CENAS_TV = {
   'tema-especial': [(e) => { e.fase = 'tema'; e.prazo = 9500; e.carta.k = 0; e.carta.especial = 'troca'; }, [], { espera: 5200 }],
   'carta-1': [dica(1)],
   'carta-10': [dica(10, { especial: 'troca' })],
+  'carta-desistiram': [(e) => { dica(4)(e); e.carta.desistiu = { p0: true, p1: true, p4: true }; }],
+  emotes: [dica(4)],
   'carta-chance': [(e) => { dica(7, { ultima: true, especial: 'dobro' })(e); e.carta.acertos = { p0: 8, p4: 8 }; e.carta.respostas = { p1: { passou: true }, p2: { texto: 'x', certo: false } }; e.prazo = 5000 + VALORES.folga; }],
   'carta-final': [(e) => { dica(9)(e); e.desempate = { empatados: e.ordem.slice(0, 4) }; }],
   'portas-fim-12': [portas(3, 9), [], { espera: 6800 }],
@@ -99,6 +101,7 @@ const CENAS_CEL = {
   dica: [dica(1), 'p1'],
   'dica-10': [(e) => { dica(10, { ultima: true })(e); Object.assign(e.jogadores.p1, { erros: 1, protegido: true, dobro: true }); }, 'p1'],
   respondeu: [(e) => { dica(4)(e); e.carta.respostas = { p1: { texto: PALPITE, certo: false } }; }, 'p1'],
+  desistiu: [(e) => { dica(4)(e); e.carta.desistiu = { p1: true }; }, 'p1'],
   acertou: [(e) => { dica(4, { ultima: true })(e); e.carta.acertos = { p1: 8 }; }, 'p1'],
   portas: [portas(2, 4), 'p1'],
   alvo: [alvo, 'p1'],
@@ -114,7 +117,7 @@ for (const s of ['mala', 'carona', 'vento', 'ima', 'tunel', 'dobro', 'presente']
 const FALSA = (chaves) => `(() => {
   ${Object.entries(chaves).map(([k, val]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(val)});`).join('')}
   function Fonte() { this.readyState = 1; window.__fonte = this; }
-  Fonte.prototype.addEventListener = function () {}; Fonte.prototype.close = function () {};
+  Fonte.prototype.addEventListener = function (n, f) { if (n === 'emote') window.__emote = function (q, e) { f({ data: JSON.stringify({ quem: q, e: e }) }); }; }; Fonte.prototype.close = function () {};
   window.EventSource = Fonte;
   window.__manda = function (v, avisos) { window.__fonte.onmessage({ data: JSON.stringify({ t: 'estado', v: v, avisos: avisos || [] }) }); };
 })();`;
@@ -149,6 +152,9 @@ function mede(ehTv) {
     const a = itens[i], b = itens[j];
     if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
     if (flash && (flash.contains(a.e) !== flash.contains(b.e))) continue;
+    // reações voam por cima de tudo, menos do texto das dicas
+    const voa = (x) => x.e.closest('#adv-emotes'), dica = (x) => x.e.closest('#adv-nova, #adv-lista');
+    if ((voa(a) || voa(b)) && !dica(a) && !dica(b)) continue;
     const peca = (x) => x.e.closest('.adv-peca'), casa = (x) => x.e.closest('.adv-casa');
     if (a.e.closest('.adv-qr') && b.e.closest('.adv-qr')) continue; // o cartaz é inclinado
     if ((peca(a) && casa(b)) || (peca(b) && casa(a))) continue; // bichinho em cima da casa é o certo
@@ -191,6 +197,7 @@ try {
           await p.eval(`__manda(${JSON.stringify(vista(antes, quem))}); __manda(${JSON.stringify(vista(e, quem))})`);
         }
         if (avisos.length) await p.eval(`__manda(${JSON.stringify(vista(e, quem))}, ${JSON.stringify(avisos)})`);
+        if (nomeCena.startsWith('emotes')) await p.eval(`for (let i = 0; i < 8; i++) __emote('p' + i, i)`);
         await dorme(op.espera || (ehTv ? 900 : 300));
         const ruins = await p.eval(`(${mede})(${ehTv})`);
         // caixa e botões acima da dobra, mesmo com o teclado aberto

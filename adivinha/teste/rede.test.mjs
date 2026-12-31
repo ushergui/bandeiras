@@ -221,3 +221,19 @@ test('limite de salas: a vazia mais antiga dá lugar', async () => {
   assert.equal((await posta(srv.base, 'entrar', { codigo: primeira.codigo, nome: 'a' })).status, 404);
   await srv.desce();
 });
+
+test('reações: só a TV recebe, sem mexer na partida, no máximo uma a cada 0,6 s', async () => {
+  const srv = await sobe(), mesa = await monta(srv, 2), [a, b] = mesa.gente;
+  const chegou = () => [...mesa.tv.bruto.matchAll(/event: emote\ndata: (.+)/g)].map((m) => JSON.parse(m[1]));
+  const antes = mesa.tv.mensagens.length;
+  assert.equal((await a.faz('emote', { e: 3 })).status, 200);
+  await a.faz('emote', { e: 4 }); await b.faz('emote', { e: 0 });
+  assert.deepEqual(chegou(), [{ quem: a.id, e: 3 }, { quem: b.id, e: 0 }]);
+  srv.tempo.avanca(700); await a.faz('emote', { e: 7 });
+  assert.equal(chegou().length, 3);
+  for (const e of [8, -1, 1.5, '1', null]) assert.equal((await b.faz('emote', { e })).status, 400);
+  assert.equal((await mesa.tv.faz('emote', { e: 1 })).status, 400);
+  assert.equal(mesa.tv.mensagens.length, antes);
+  assert.ok(!/event: emote/.test(a.bruto + b.bruto));
+  await srv.desce();
+});

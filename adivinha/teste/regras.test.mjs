@@ -194,3 +194,32 @@ test('reinício do servidor guarda palpites e o tempo', () => {
 test('tabuleiro cabe em todas as durações', () => {
   for (const l of Object.values(CASAS)) for (const fim of l) { const t = montaTabuleiro(fim, semente(fim)); for (const p of Object.keys(t.casas)) assert.ok(p > 0 && p <= fim - VALORES.casasSemSurpresa); assert.ok(t.saidas.every((x) => x < fim)); }
 });
+
+test('desistir: fora até a próxima carta, sem custo; se todos desistem, ninguém anda nem volta', () => {
+  const m = new Mesa(3);
+  assert.equal(m.faz('desistir', 'p0'), undefined);
+  assert.equal(m.faz('palpite', 'p0', { texto: 'certa' }), 'nao_e_voce');
+  assert.deepEqual(visao(m.e, 'tv', baralho, m.agora).desistiram, ['p0']);
+  m.faz('passar', 'p1'); m.faz('passar', 'p2');
+  assert.equal(m.e.carta.k, 2); // quem desistiu não segura a mesa
+  m.e.jogadores.p1.pos = 7;
+  m.faz('palpite', 'p1', { texto: 'x' }); m.faz('passar', 'p2'); m.passa();
+  m.faz('palpite', 'p1', { texto: 'x' }); m.faz('passar', 'p2'); m.passa();
+  assert.equal(m.e.jogadores.p1.deve, 1);
+  m.faz('desistir', 'p1'); assert.equal(m.e.fase, 'dica');
+  m.faz('desistir', 'p2'); assert.equal(m.e.fase, 'revelada');
+  const v = visao(m.e, 'tv', baralho, m.agora);
+  assert.equal(v.largada, true); assert.ok(v.resposta); assert.deepEqual(m.pos(), [0, 7, 0]);
+  m.ate('dica'); assert.deepEqual(visao(m.e, 'tv', baralho, m.agora).desistiram, []); assert.equal(visao(m.e, 'tv', baralho, m.agora).faltam.length, 3);
+});
+test('desistir: com acerto na carta, os erros contam e quem acertou anda', () => {
+  const m = new Mesa(3); m.e.jogadores.p1.pos = 5; m.e.jogadores.p1.erros = 1;
+  m.dica({ p0: 'certo', p1: 'errado' }); m.passa();
+  m.faz('desistir', 'p1'); m.faz('desistir', 'p2');
+  assert.equal(m.e.fase, 'revelada'); assert.equal(m.e.carta.largada, false); assert.deepEqual(m.pos(), [10, 4, 0]);
+});
+test('desistir: quem caiu não segura a carta; partida salva antes desta regra continua', () => {
+  const m = new Mesa(3); m.faz('conexao', 'p2', { ligado: false });
+  delete m.e.carta.desistiu; visao(m.e, 'tv', baralho, m.agora);
+  m.faz('desistir', 'p0'); m.faz('desistir', 'p1'); assert.equal(m.e.fase, 'revelada'); assert.equal(m.e.carta.largada, true);
+});

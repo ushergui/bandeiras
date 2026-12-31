@@ -152,6 +152,7 @@
     v = novo; chegou = Date.now(); eu = ADV.acha(v, v.voce);
     if (!eu) return;
     if (!antes || antes.faseId !== v.faseId) {
+      if (perguntou) fechaJanela();
       erro = ''; enviado = false; avisaVez();
       trocou = Date.now(); fases++;
       // dica nova, caixa vazia; quem estava com o teclado aberto continua com ele
@@ -214,13 +215,14 @@
     var c = v.carta, m = v.meu, faltam = (v.faltam || []).filter(function (id) { return id !== eu.id; });
     var cab = '<div class="adv-cab"><span><b>' + esc(c.tipo) + '</b> · ' + (c.ultima ? 'última chance' : 'dica ' + c.k + ' de ' + c.total) + (v.desempate ? '' : ' · vale ' + c.vale) + '</span><b class="adv-relogio" id="adv-relogio"></b></div>';
     var agora = '<div class="adv-agora bloco-creme"><p>' + esc(c.dicas[c.dicas.length - 1]) + '</p></div>';
+    if (v.desistiram.indexOf(eu.id) >= 0) return olhe('Você desistiu desta carta', 'Na próxima você volta. Não perde nada!');
     if (!m || !m.joga) return olhe(v.acertaram.indexOf(eu.id) >= 0 ? 'Você já acertou!' : 'Carta final', v.acertaram.indexOf(eu.id) >= 0 ? 'Agora é só assistir. Não conte para ninguém!' : 'Agora é entre os empatados.');
     if (!possoResponder()) return '<div class="adv-responde">' + cab + agora +
       '<div class="adv-meio"><p class="adv-grande">' + (m.passou ? 'Você passou' : 'Seu palpite: ' + esc(m.texto)) + '</p><p>' + (faltam.length ? (faltam.length > 3 ? 'Faltam ' + faltam.length + ' pessoas…' : 'Esperando ' + faltam.map(function (id) { return esc(nome(v, id)); }).join(', ') + '…') : '') + '</p></div></div>';
     return '<div class="adv-responde">' + cab + agora +
       '<input id="adv-palpite" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="O que é?" aria-label="Seu palpite">' +
       '<p class="adv-erro" role="alert">' + esc(erro) + '</p>' +
-      '<div class="adv-dois">' + botao('passar', 'Passar', 'creme') + botao('enviar', 'Responder', 'coral') + '</div>' + dicas() + '</div>';
+      '<div class="adv-dois">' + botao('passar', 'Passar', 'creme') + botao('enviar', 'Responder', 'coral') + '</div><button type="button" class="adv-sair adv-desiste" data-a="desistir">Desistir desta carta</button>' + dicas() + '</div>';
   }
 
   var PERGUNTA = { trocar: 'Trocar de lugar com quem?', carona: 'Quem vai de carona com você?', presente: 'Quem ganha 3 casas?' };
@@ -235,7 +237,7 @@
     var ids = Object.keys(v.pontos || {}).filter(function (id) { return ADV.acha(v, id); }), meus = v.pontos && v.pontos[eu.id];
     if (!v.resposta) return olhe('Olhe na TV!');
     return '<div class="adv-meio"><p>A resposta era</p><p class="adv-grande adv-era">' + esc(v.resposta) + '</p>' +
-      (meus ? '<p class="adv-pontos">' + (v.desempate ? 'Você acertou!' : 'Você andou +' + meus) + '</p>' : '<p>' + (ids.length ? ids.map(function (id) { return esc(nome(v, id)); }).join(', ') + (ids.length > 1 ? ' acertaram.' : ' acertou.') : 'Ninguém acertou.') + '</p>') + '</div>';
+      (meus ? '<p class="adv-pontos">' + (v.desempate ? 'Você acertou!' : 'Você andou +' + meus) + '</p>' : '<p>' + (ids.length ? ids.map(function (id) { return esc(nome(v, id)); }).join(', ') + (ids.length > 1 ? ' acertaram.' : ' acertou.') : v.largada ? 'Todo mundo desistiu. Ninguém anda, ninguém volta!' : 'Ninguém acertou.') + '</p>') + '</div>';
   }
 
   function telaPodio() {
@@ -262,10 +264,17 @@
     return telaResultado();
   }
 
+  // reações: aparecem quando a pessoa não tem nada para responder
+  function reacoes() {
+    if (possoResponder() || v.fase === 'pausada' || v.fase === 'explica' || (v.fase === 'alvo' && v.pendencia && v.pendencia.quem === eu.id)) return '';
+    return '<div class="adv-emotes">' + window.DG_BICHOS.EMOTES.map(function (n, i) { return '<button type="button" data-a="emote" data-v="' + i + '" aria-label="' + n + '">' + window.DG_ARTE.fig('e' + i) + '</button>'; }).join('') + '</div>';
+  }
+  var ultimoEmote = 0;
   function pinta() {
     if (modo !== 'jogo' || !v || !eu) return;
     poe('adv-topo', v.fase === 'sala' ? '' : topo());
     poe('adv-tela', tela());
+    poe('adv-pe', reacoes());
     tique();
   }
 
@@ -303,7 +312,7 @@
     for (k in mais) corpo[k] = mais[k];
     function manda() {
       ADV.posta('acao', corpo, function (status, r) {
-        if (v && v.faseId === fase && (tipo === 'palpite' || tipo === 'passar') && !r.ok) {
+        if (v && v.faseId === fase && (tipo === 'palpite' || tipo === 'passar' || tipo === 'desistir') && !r.ok) {
           // sem resposta do servidor: manda de novo com o mesmo número, que não vale duas vezes
           if (!r.erro && tentou++ < 4) { setTimeout(manda, 600); return; }
           enviado = false;
@@ -316,7 +325,8 @@
   }
 
   function janela(html) { $('adv-janela').innerHTML = '<div class="adv-caixa-j bloco-creme">' + html + '</div>'; $('adv-janela').className = ''; }
-  function fechaJanela() { $('adv-janela').className = 'adv-some'; $('adv-janela').innerHTML = ''; }
+  var perguntou = false; // a pergunta de desistir só vale para a dica que está na tela
+  function fechaJanela() { perguntou = false; $('adv-janela').className = 'adv-some'; $('adv-janela').innerHTML = ''; }
 
   var ACOES = {
     bicho: function (val) {
@@ -340,13 +350,28 @@
     comecar: function () { pede('comecar'); },
     pular: function () { pede('pular'); },
     passar: function () { if (!enviado && possoResponder()) { enviado = true; pede('passar'); } },
+    desistir: function () {
+      if (enviado || !possoResponder()) return;
+      var caixa = $('adv-palpite');
+      if (caixa) caixa.blur();
+      janela('<p class="adv-grande">Desistir desta carta?</p><p>Você fica de fora até a próxima. Não anda, mas também não perde nada.</p>' + botao('ficar', 'Continuar', 'manga') + botao('desistir-sim', 'Desistir', 'coral', 'adv-longe'));
+      perguntou = true;
+    },
+    'desistir-sim': function () { fechaJanela(); if (!enviado && possoResponder()) { enviado = true; pede('desistir'); } },
     enviar: enviar,
+    emote: function (val) {
+      var b = document.querySelector('.adv-emotes [data-v="' + val + '"]');
+      if (Date.now() - ultimoEmote < 650) return;
+      ultimoEmote = Date.now();
+      if (b) { b.className = ''; void b.offsetWidth; b.className = 'adv-foi'; }
+      ADV.posta('acao', { codigo: codigo, segredo: segredo, tipo: 'emote', e: +val });
+    },
     alvo: function (val) { pede('alvo', { alvo: val }); },
     rolar: function () { pede('rolar'); },
     ficha: function () { pede('ficha'); },
     denovo: function () { pede('sala_de_novo'); }
   };
-  var LIVRES = { bicho: 1, sair: 1, ficar: 1, 'sair-sim': 1 };
+  var LIVRES = { bicho: 1, emote: 1, sair: 1, ficar: 1, 'sair-sim': 1 };
   // O que vale é o botão em que o dedo encostou, mesmo que a tela mude antes de soltar.
   var aperto = null, fases = 0, PONTEIRO = !!window.PointerEvent;
   function botaoDe(alvo) {

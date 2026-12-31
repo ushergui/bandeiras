@@ -63,6 +63,8 @@ Recebe `{ok:true}` ou `{erro}`. A resposta **nunca** traz estado nem segredo.
 | `pular` | TV ou pessoa | `explica` | `fase` | pula a explicação |
 | `palpite` | quem ainda deve responder | `dica` | `texto` (até 60 letras), `fase` | guarda o palpite; não dá para trocar |
 | `passar` | quem ainda deve responder | `dica` | `fase` | não custa nada |
+| `emote` | qualquer pessoa | todas | `e` (0 a 7) | reação: só a TV recebe, em `event: emote` com `{quem, e}`; uma a cada 0,6 s, o excesso some |
+| `desistir` | quem ainda deve responder | `dica` | `fase` | fica fora até a próxima carta, sem custo e sem volta. Sem acertos e com todos os ligados de fora, a resposta aparece e ninguém anda nem volta |
 | `alvo` | `pendencia.quem` | `alvo` | `alvo` (id), `fase` | escolhe a pessoa |
 
 A resposta de `palpite` é sempre `{ok:true}`: nunca diz se acertou, se chegou perto ou se o nome está pela metade.
@@ -91,6 +93,7 @@ sozinho: ofereça "usar aqui".
 | `carta` | `{tipo, faixa, total, k, vale, ultima, especial, dicas[]}`. `k`: quantas dicas já saíram; `dicas[]`: só essas; `ultima`: é a última chance; `especial`: `dobro`, `rapida`, `troca` ou `null` |
 | `faltam[]`, `respondeu[]` | na fase `dica`: ids de quem falta e de quem já respondeu ou passou (sem dizer qual dos dois) |
 | `acertaram[]` | quem já acertou esta carta |
+| `desistiram[]`, `largada` | ids de quem desistiu da carta; `largada` (com a resposta) diz que todos desistiram |
 | `portas` | só na fase `portas`: `{certos[], errados:[{id, texto}], passaram[], vale, cena:{erro, acerto}, acaba, chance}`. `cena` de 0 a 3, nunca igual à anterior |
 | `resposta`, `pontos` | **só depois** de a carta acabar; `pontos`: `{id: casas}` |
 | `pendencia` | `{tipo, quem, opcoes[]}` quando alguém precisa escolher (`trocar`, `carona`, `presente`) |

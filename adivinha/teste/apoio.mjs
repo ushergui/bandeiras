@@ -129,6 +129,7 @@ export function jogador(mesa, srv, semeia = 1, { sabe = 0.09 } = {}) {
       const c = mesa.de(v.faltam[Math.floor(s() * v.faltam.length)]), r = s();
       if (r < 0.03) return passa();
       if (r < sabe) return c.faz('palpite', { texto: certa(v).toLowerCase() });
+      if (r > 0.95) return c.faz('desistir');
       return r < 0.5 ? c.faz('palpite', { texto: 'ERRADO-' + c.nome }) : c.faz('passar');
     }
     if (v.fase === 'alvo') return s() < 0.1 ? passa() : mesa.de(v.pendencia.quem).faz('alvo', { alvo: v.pendencia.opcoes[Math.floor(s() * v.pendencia.opcoes.length)] });

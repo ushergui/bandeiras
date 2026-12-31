@@ -74,6 +74,7 @@ export function jogador(mesa, sorteio, { sabe = 0.2 } = {}) {
   return async () => {
     const vistas = await Promise.all(mesa.celulares.map((c) => c.eval(`[...document.querySelectorAll('button[data-a]')].map((b) => b.getAttribute('data-a'))`)));
     const pode = (a) => vistas.map((l, i) => (l.includes(a) ? i : -1)).filter((i) => i >= 0);
+    if (sorteio() < 0.3 && pode('emote').length) await mesa.celulares[pode('emote')[0]].clica('[data-a="emote"]', Math.floor(sorteio() * 8)).catch(() => {});
     for (const acao of ['pular', 'alvo', 'enviar']) {
       const quem = pode(acao);
       if (!quem.length) continue;
@@ -83,6 +84,7 @@ export function jogador(mesa, sorteio, { sabe = 0.2 } = {}) {
       const planos = quem.map(() => sorteio());
       await Promise.all(quem.map(async (q, k) => {
         const cel = mesa.celulares[q];
+        if (planos[k] < 0.06) { await toca(cel, 'desistir'); await dorme(500); return toca(cel, 'desistir-sim'); }
         if (planos[k] < 0.4) return toca(cel, 'passar');
         const texto = planos[k] > 1 - sabe ? await cel.eval(CERTA) : 'chute errado ' + 'abcdefghijklm'[q];
         await cel.escreve('#adv-palpite', texto).catch(() => {});
