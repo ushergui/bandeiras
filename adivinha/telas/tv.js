@@ -568,6 +568,8 @@
     }
     if (antes) trataAvisos(avisos);
     if (!ocupada && !fila.length) { onde = posicoes(); if (id === 'adv-tabuleiro') { tabuleiro.arruma(v.jogadores, onde); pintaRanking(); } }
+    // a TV que congelou foi dada como fora e o servidor esqueceu o som dela: avisa de novo
+    if (v.tvSom === false && somDito === true) somDito = null;
     avisaSom();
     tique();
   }

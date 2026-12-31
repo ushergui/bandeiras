@@ -5,7 +5,7 @@ import { writeFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { nomeDaVoz, FIXAS } from '../servidor/vozes.mjs';
 import { VALORES } from '../servidor/regras.mjs';
-import { sobe, monta, assentar, dorme, pastaNova, certa, cartas } from './apoio.mjs';
+import { sobe, monta, assentar, dorme, pastaNova, certa, cartas, confere } from './apoio.mjs';
 
 // cada fala falsa tem tamanho e conteúdo próprios, para se saber qual veio
 const falas = new Map();
@@ -208,6 +208,12 @@ test('relâmpago, última chance e dez dicas: o tempo certo em cada uma, até o 
   assert.equal(mesa.tv.v.fase, 'podio');
   assert.ok(chance && dez && relampago, `última chance ${chance}, décima ${dez}, relâmpago ${relampago}`);
   assert.equal(mesa.tv.v.voz, undefined);
-  console.log('relâmpago', relampago, 'última chance', chance, 'décima dica', dez);
+  // o segredo, mensagem por mensagem, da partida inteira
+  confere(mesa, assert);
+  for (const c of mesa.gente) assert.ok(!c.bruto.includes('api/voz'), 'celular sem endereço de voz');
+  for (const m of mesa.tv.mensagens) {
+    if (m.v.voz?.resposta) assert.ok(m.v.resposta, 'áudio da resposta só depois de revelada');
+    if (m.v.voz?.dica) assert.equal(m.v.fase, 'dica');
+  }
   await srv.desce();
 });
