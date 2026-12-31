@@ -7,7 +7,7 @@ import { PALAVRAS } from './palavras.mjs';
 // ───────── tudo o que se ajusta fica aqui ─────────
 export const VALORES = {
   dicas: 10, dica: 40_000, dicaRapida: 20_000, folga: 1_200, // a folga espera o palpite que o celular manda sozinho no fim do tempo
-  tema: 5_500, temaEspecial: 3_000, portas: 7_000, porErrado: 250, revelada: 8_000, fimCarta: 3_500, porSurpresa: 4_000, alvo: 12_000, explica: 12_000,
+  tema: 5_500, temaEspecial: 3_000, portas: 7_000, lerPalpites: 4_000, porErrado: 250, revelada: 8_000, fimCarta: 3_500, porSurpresa: 4_000, alvo: 12_000, explica: 12_000,
   errosPorCasa: 2, maxJogadores: 12, desempateCartas: 3, finalistas: 120_000, texto: 60,
   casasSemSurpresa: 5, umaOcultaACada: 5, umaVisivelACada: 12, saidaTunelACada: 8,
   carona: 3, mala: 4, vento: 5, presente: 3, cenas: 4,
@@ -207,7 +207,7 @@ function fechaDica(e, agora, sorteio) {
   c.rodada = { certos, errados, passaram, vale: c.vale, cena: { erro: cena('erro'), acerto: cena('acerto') }, acaba, chance: !acaba && certos.length > 0 };
   // ninguém arriscou: não há o que mostrar nas portas
   if (!certos.length && !errados.length) return acaba ? revela(e, agora) : abreDica(e, agora);
-  fase(e, 'portas', agora, VALORES.portas + VALORES.porErrado * errados.length);
+  fase(e, 'portas', agora, VALORES.portas + (errados.length ? VALORES.lerPalpites : 0) + VALORES.porErrado * errados.length);
 }
 function depoisDasPortas(e, agora) {
   const r = e.carta.rodada;

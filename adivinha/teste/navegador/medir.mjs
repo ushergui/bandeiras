@@ -11,7 +11,7 @@ import { servidor, semente } from './mesa.mjs';
 const FOTOS = process.argv[2];
 if (FOTOS) mkdirSync(FOTOS, { recursive: true });
 // 360x360: o celular pequeno com o teclado aberto (só na tela de entrar)
-const TAMANHOS_TV = [[1280, 720], [1920, 850], [1920, 1080]], TAMANHOS_CEL = [[360, 640], [390, 844], [360, 360]];
+const TAMANHOS_TV = [[1280, 720], [1920, 700], [1920, 1080]], TAMANHOS_CEL = [[360, 640], [390, 844], [360, 360]];
 
 const enche = (s, n) => (s + ' ' + 'uma frase comprida de mentira para medir a tela com folga '.repeat(3)).slice(0, n - 1) + '.';
 const NOMES = ['Maximiliano Wwww', 'Mariana Mmmmmmmm', 'Guilherme Wagner', 'Bernadete Moraes', 'Sebastião Mendes', 'Wanderley Amaral', 'Francisca Mamede', 'Henrique Montoya', 'Margarida Womack', 'Leonardo Wemmers', 'Antonella Moreno', 'Washington Mello'];

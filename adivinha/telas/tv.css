@@ -11,7 +11,8 @@ html { font-size: 1.6vw; }
 #adv-grao { z-index: 30; background: url(/assets/papel/grao.png); }
 .adv-morro { position: absolute; left: -2%; width: 104%; height: 34vh; bottom: 0; opacity: .13; }
 .adv-morro2 { top: 0; bottom: auto; height: 27vh; -webkit-transform: rotate(180deg); transform: rotate(180deg); opacity: .1; }
-.adv-tela { position: absolute; top: 0; left: 0; width: 100%; height: 100%; text-align: center; }
+/* o palco tem sempre a largura de uma tela 16:9 e fica no meio; numa janela mais larga sobra igual dos dois lados */
+.adv-tela { position: absolute; top: 0; left: 50%; width: 62.5rem; margin-left: -31.25rem; height: 100%; text-align: center; }
 
 .adv-corpo .letras { display: inline-block; font-weight: 400; line-height: 1.36; }
 .adv-corpo .pal { display: inline-block; white-space: nowrap; margin: 0 .22em; }
@@ -60,8 +61,11 @@ html { font-size: 1.6vw; }
 .adv-final-t { display: inline-block; padding: 0 .6rem; background: #f4523b; border-radius: .3rem; }
 
 /* roleta do tema */
-#adv-tema-n { position: absolute; left: 1rem; right: 1rem; top: 4rem; font-size: 1.9rem; }
-.adv-roleta { position: absolute; left: 11rem; width: 40.5rem; top: 9.5rem; height: 10rem; padding: 1rem; overflow: hidden; color: #1d1a2b; }
+#adv-tema-n { position: absolute; left: 1rem; right: 1rem; top: 7.4rem; font-size: 1.9rem; }
+.adv-roleta { position: absolute; left: 11rem; width: 40.5rem; top: 12.5rem; height: 10rem; padding: 1rem; overflow: hidden; color: #1d1a2b; }
+/* no meio da tela; sobe quando aparece a carta especial */
+#adv-tema-n, .adv-roleta { -webkit-transition: -webkit-transform .4s ease-out; transition: transform .4s ease-out; }
+.adv-com-esp #adv-tema-n, .adv-com-esp .adv-roleta { -webkit-transform: translateY(-3rem); transform: translateY(-3rem); }
 #adv-tiras { height: 8rem; }
 #adv-tiras p { height: 8rem; line-height: 8rem; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 4.4rem; white-space: nowrap; }
 #adv-tiras.adv-girando { -webkit-transition: -webkit-transform 3.3s cubic-bezier(.12, .7, .18, 1); transition: transform 3.3s cubic-bezier(.12, .7, .18, 1); }
@@ -108,9 +112,10 @@ html { font-size: 1.6vw; }
 @keyframes adv-pensa { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-.25rem); } }
 
 /* as portas: um palco de papel */
-.adv-chao { position: absolute; left: 0; right: 0; top: 20.8rem; bottom: 0; background: #b9793f; border-top: .5rem solid #8a5a2b; }
-.adv-cortina { position: absolute; left: 0; top: 0; bottom: 0; width: 6rem; background: #f4523b; background: -webkit-repeating-linear-gradient(left, #f4523b 0, #f4523b 1.1rem, #cf3a26 1.1rem, #cf3a26 2rem); background: repeating-linear-gradient(to right, #f4523b 0, #f4523b 1.1rem, #cf3a26 1.1rem, #cf3a26 2rem); border-radius: 0 0 4rem 0; box-shadow: .3rem 0 0 rgba(0,0,0,.2); }
-.adv-cortina.adv-dir { left: auto; right: 0; border-radius: 0 0 0 4rem; box-shadow: -.3rem 0 0 rgba(0,0,0,.2); }
+/* chão e cortinas seguem para fora do palco, até a beira da janela */
+.adv-chao { position: absolute; left: -60rem; right: -60rem; top: 20.8rem; bottom: 0; background: #b9793f; border-top: .5rem solid #8a5a2b; }
+.adv-cortina { position: absolute; left: -60rem; top: 0; bottom: 0; width: 66rem; background: #f4523b; background: -webkit-repeating-linear-gradient(left, #f4523b 0, #f4523b 1.1rem, #cf3a26 1.1rem, #cf3a26 2rem); background: repeating-linear-gradient(to right, #f4523b 0, #f4523b 1.1rem, #cf3a26 1.1rem, #cf3a26 2rem); border-radius: 0 0 4rem 0; box-shadow: .3rem 0 0 rgba(0,0,0,.2); }
+.adv-cortina.adv-dir { left: auto; right: -60rem; border-radius: 0 0 0 4rem; box-shadow: -.3rem 0 0 rgba(0,0,0,.2); }
 #adv-portas-t { position: absolute; left: 1rem; right: 1rem; top: .7rem; font-size: 2.4rem; line-height: 1.3; }
 .adv-porta { position: absolute; left: 10rem; top: 5.4rem; width: 11rem; height: 15.4rem; }
 .adv-porta.adv-dir { left: 41.5rem; }

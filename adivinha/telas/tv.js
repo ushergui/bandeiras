@@ -286,6 +286,7 @@
     itens.push(t);
     poe('adv-tema-n', v.desempate ? '<b class="adv-final-t">Carta final!</b> ' + v.desempate.empatados.map(function (id) { return esc(nome(v, id)); }).join(' × ') : 'Carta ' + v.cartas + ': o tema é…');
     vira('adv-especial', false);
+    $('adv-tema').className = 'adv-tela';
     tiras.className = '';
     tiras.innerHTML = itens.map(function (y) { return '<p>' + esc(y) + '</p>'; }).join('');
     transforma(tiras, passa ? 'translate3d(0,0,0)' : 'translate3d(0,-' + 22 * 8 + 'rem,0)');
@@ -297,6 +298,7 @@
     if (x) daqui(passa ? 4300 : 0, function () {
       $('adv-especial').innerHTML = figura(FIG.especial(x)) + '<b>' + ADV.ESPECIAIS[x].nome + '</b><p>' + ADV.ESPECIAIS[x].efeito + '</p>';
       $('adv-especial').className = 'bloco-manga';
+      $('adv-tema').className = 'adv-tela adv-com-esp';
       som('sfx/reveal_rare');
     });
   }
