@@ -128,4 +128,19 @@
 }
 /* muitas cartas no celular: o nome mais comprido (Liechtenstein) não pode partir no meio */
 @media (max-width: 767.98px) { #game-screen .memory-grid:has(> :nth-child(13)) .memory-text { font-size: .5rem; letter-spacing: 0; padding: 1px; hyphens: manual; } }
+/* ───────── preparo da partida (etapa 4) ───────── */
+/* o escolhido leva um ✓ além da cor; o sinal fica por cima, sem mudar o tamanho do botão */
+#game-setup .setup-opt { position: relative; }
+#game-setup .setup-opt.selected::after { content: '✓'; position: absolute; top: -5px; right: -3px; width: 22px; height: 22px; border-radius: 50%; background: var(--kp-tinta); color: var(--kp-creme); border: 2px solid var(--kp-creme); font: 800 13px/18px var(--kp-fonte); text-align: center; pointer-events: none; }
+#game-setup .setup-start:not(:disabled)::after { content: ' →'; }
+/* no computador as opções paravam em 520 px e o "Começar" seguia até o fim: uma coluna só, no meio */
+@media (min-width: 768px) { #game-setup.setup { width: 100%; max-width: 520px; margin-inline: auto; } }
+@media (max-width: 767.98px) and (max-height: 700px) {
+  #game-setup.setup { gap: 10px; }
+  #game-setup .setup-sec { gap: 6px; }
+}
+
+/* fim do duelo ao vivo: o "Voltar" era texto claro sobre o papel claro */
+#game-screen .live-end-actions .pack-end-more { background: var(--kp-botao-ceu) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; color: var(--kp-tinta); font-family: var(--kp-fonte); font-weight: 800; }
+
 @media (prefers-reduced-motion: reduce) { #game-screen .replay-audio.playing { animation: none; } }
