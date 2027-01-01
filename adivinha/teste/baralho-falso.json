@@ -1,0 +1,690 @@
+[
+ {
+  "id": "falsa-1",
+  "faixa": "ate7",
+  "tipo": "Bicho",
+  "resposta": "RESPOSTA-SECRETA-01",
+  "aceitas": [
+   "ACEITA-SECRETA-01"
+  ],
+  "dicas": [
+   {
+    "t": "DICA-01-01: sou a carta de mentira número 1.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-02: sou a carta de mentira número 1.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-03: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-04: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-05: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-06: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-07: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-08: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-09: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-10: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-11: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-12: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-13: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-14: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-01-15: sou a carta de mentira número 1.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   }
+  ]
+ },
+ {
+  "id": "falsa-2",
+  "faixa": "8a10",
+  "tipo": "Coisa",
+  "resposta": "RESPOSTA-SECRETA-02",
+  "aceitas": [
+   "ACEITA-SECRETA-02"
+  ],
+  "dicas": [
+   {
+    "t": "DICA-02-01: sou a carta de mentira número 2.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-02: sou a carta de mentira número 2.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-03: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-04: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-05: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-06: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-07: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-08: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-09: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-10: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-11: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-12: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-13: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-14: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-02-15: sou a carta de mentira número 2.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   }
+  ]
+ },
+ {
+  "id": "falsa-3",
+  "faixa": "11a15",
+  "tipo": "Lugar",
+  "resposta": "RESPOSTA-SECRETA-03",
+  "aceitas": [
+   "ACEITA-SECRETA-03"
+  ],
+  "dicas": [
+   {
+    "t": "DICA-03-01: sou a carta de mentira número 3.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-02: sou a carta de mentira número 3.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-03: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-04: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-05: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-06: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-07: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-08: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-09: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-10: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-11: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-12: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-13: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-14: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-03-15: sou a carta de mentira número 3.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   }
+  ]
+ },
+ {
+  "id": "falsa-4",
+  "faixa": "16mais",
+  "tipo": "Pessoa",
+  "resposta": "RESPOSTA-SECRETA-04",
+  "aceitas": [
+   "ACEITA-SECRETA-04"
+  ],
+  "dicas": [
+   {
+    "t": "DICA-04-01: sou a carta de mentira número 4.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-02: sou a carta de mentira número 4.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-03: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-04: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-05: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-06: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-07: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-08: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-09: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-10: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-11: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-12: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-13: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-14: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-04-15: sou a carta de mentira número 4.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   }
+  ]
+ },
+ {
+  "id": "falsa-5",
+  "faixa": "ate7",
+  "tipo": "Data",
+  "resposta": "RESPOSTA-SECRETA-05",
+  "aceitas": [
+   "ACEITA-SECRETA-05"
+  ],
+  "dicas": [
+   {
+    "t": "DICA-05-01: sou a carta de mentira número 5.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-02: sou a carta de mentira número 5.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-03: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-04: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-05: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-06: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-07: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-08: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-09: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-10: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-11: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-12: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-13: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-14: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-05-15: sou a carta de mentira número 5.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   }
+  ]
+ },
+ {
+  "id": "falsa-6",
+  "faixa": "8a10",
+  "tipo": "Obra",
+  "resposta": "RESPOSTA-SECRETA-06",
+  "aceitas": [
+   "ACEITA-SECRETA-06"
+  ],
+  "dicas": [
+   {
+    "t": "DICA-06-01: sou a carta de mentira número 6.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-02: sou a carta de mentira número 6.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-03: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-04: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-05: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-06: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-07: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-08: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-09: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-10: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-11: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-12: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-13: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-14: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-06-15: sou a carta de mentira número 6.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   }
+  ]
+ },
+ {
+  "id": "falsa-7",
+  "faixa": "11a15",
+  "tipo": "Bicho",
+  "resposta": "RESPOSTA-SECRETA-07",
+  "aceitas": [
+   "ACEITA-SECRETA-07"
+  ],
+  "dicas": [
+   {
+    "t": "DICA-07-01: sou a carta de mentira número 7.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-02: sou a carta de mentira número 7.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-03: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-04: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-05: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-06: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-07: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-08: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-09: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-10: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-11: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-12: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-13: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-14: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-07-15: sou a carta de mentira número 7.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   }
+  ]
+ },
+ {
+  "id": "falsa-8",
+  "faixa": "16mais",
+  "tipo": "Coisa",
+  "resposta": "RESPOSTA-SECRETA-08",
+  "aceitas": [
+   "ACEITA-SECRETA-08"
+  ],
+  "dicas": [
+   {
+    "t": "DICA-08-01: sou a carta de mentira número 8.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-02: sou a carta de mentira número 8.",
+    "facil": true,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-03: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-04: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-05: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-06: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-07: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-08: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-09: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-10: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-11: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-12: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-13: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-14: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   },
+   {
+    "t": "DICA-08-15: sou a carta de mentira número 8.",
+    "facil": false,
+    "fonte": "https://exemplo.invalid/falso"
+   }
+  ]
+ }
+]

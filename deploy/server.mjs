@@ -10,6 +10,12 @@ import { handler as admin } from '../netlify/functions/admin.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 3000;
 
+// Adivinha Aí!: carregado à parte, para uma falha dele nunca derrubar o jogo de bandeiras
+const ADIVINHA_HOST = (process.env.ADIVINHA_HOST || '').toLowerCase(); // subdomínio próprio (opcional)
+const adivinha = import('../adivinha/servidor/rotas.mjs')
+  .then((m) => m.criarAdivinha({ baralho: process.env.ADIVINHA_BARALHO, vozes: process.env.ADIVINHA_VOZES, dadosDir: process.env.DADOS_DIR }))
+  .catch((e) => { console.error('Adivinha Aí! não carregou:', e.code || e.name); return null; });
+
 // lista do que é público: o resto do repositório (.git, .env, supabase, tools...) não sai
 const PUBLIC_FILES = new Set([
   '/index.html', '/tv.html', '/sw.js', '/manifest.webmanifest', '/favicon.svg', '/style.css', '/script.js',
@@ -73,6 +79,15 @@ createServer(async (req, res) => {
   try {
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (path === '/.netlify/functions/admin') return await handleAdmin(req, res);
+    if (ADIVINHA_HOST && String(req.headers.host || '').toLowerCase() === ADIVINHA_HOST) {
+      if (path === '/') path = '/adivinha';
+      else if (path === '/tv' || path === '/tv/') path = '/adivinha/tv';
+    }
+    if (path === '/adivinha' || path.startsWith('/adivinha/')) {
+      const jogo = await adivinha;
+      if (!jogo) { res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Adivinha Aí! indisponível'); return; }
+      return await jogo.tratar(req, res, path);
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
 
     // resolve "..", barras invertidas etc. ANTES de conferir a lista pública
