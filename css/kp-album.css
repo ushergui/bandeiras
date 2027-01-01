@@ -70,3 +70,5 @@ body[data-kp-fundo="album"] #papel-fundo { will-change: transform; }
 #album-menu button:focus-visible { outline: 3px solid var(--kp-creme); outline-offset: 2px; }
 #album-menu .album-grid button:focus-visible { outline-color: var(--kp-tinta); }
 #album-glue-nav button:focus-visible, #album-top-btn:focus-visible { outline: 3px solid var(--kp-tinta); outline-offset: 2px; }
+#album-menu .album-page-head { gap: 8px; }
+#album-menu #album-continent-name .kp-br { width: 1.5em; height: auto; vertical-align: -.15em; border-radius: 3px; }

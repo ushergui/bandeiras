@@ -2438,6 +2438,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'level-up-modal': 'level-up-continue-button',
         'facts-modal': 'close-facts-button',
         'ot-compose-modal': 'otc-close',
+        'kp-sair-modal': 'kp-sair-cancela',
     };
     function dismissModal(bd) {
         bd.classList.add('hidden');
@@ -3425,6 +3426,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const st = continentStats(currentContinent);
         const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
         set('album-continent-name', `${meta.emoji} ${currentContinent}`);
+        const titulo = document.getElementById('album-continent-name');
+        if (meta.flag && titulo) titulo.innerHTML = `<img class="kp-br" src="${meta.flag}" alt=""> ${esc(currentContinent)}`;
         set('album-continent-count', `${st.have}/${st.total}`);
 
         const totalHave = loadStickers().filter(s => s.colada).length;
