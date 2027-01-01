@@ -1454,15 +1454,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     elements.feedback.textContent = `Era ${correctAnswer.artigo} ${correctAnswer.nome}.`;
                 }
-            } else if (gameConfig.mode === 'ContinentePorPais') {
-                elements.feedback.textContent = `Ops! Era ${correctAnswer.continente}.`;
-                // só destaque: continua dando para tocar na certa, como antes
-                document.querySelectorAll('.text-option').forEach(o => { if (o.dataset.continente === correctAnswer.continente) o.classList.add('correct'); });
             } else {
-                elements.feedback.textContent = `Ops! Era ${correctAnswer.artigo} ${correctAnswer.nome}.`;
+                const cont = gameConfig.mode === 'ContinentePorPais';
+                elements.feedback.textContent = cont ? `Ops! Era ${correctAnswer.continente}.` : `Ops! Era ${correctAnswer.artigo} ${correctAnswer.nome}.`;
                 document.querySelectorAll('.text-option').forEach(o => {
                     o.classList.add('disabled');
-                    if (o.dataset.codigo === correctAnswer.codigo) o.classList.add('correct');
+                    if (cont ? o.dataset.continente === correctAnswer.continente : o.dataset.codigo === correctAnswer.codigo) o.classList.add('correct');
                 });
                 buttons.next.classList.remove('hidden');
                 gameLocked = true;
@@ -1777,7 +1774,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (_live && (cur === 'live' || cur === 'game')) {
                 showScreen._navlock = true;
-                if (quitLiveOk()) leaveLiveRoom(true);
+                pedeSairDuelo(() => leaveLiveRoom(true));
                 showScreen._navlock = false;
                 try { history.pushState({ screen: showScreen._current }, ''); } catch (e) {}
                 return;
@@ -2023,6 +2020,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let _achQueue = [];
     function flushAchievementQueue() {
         if (!_achQueue.length || !modals.achievement.classList.contains('hidden')) return;
+        if (_live && ['countdown', 'playing'].includes(_live.phase)) return;
         const a = _achQueue.shift();
         elements.achievementText.innerHTML = `<strong>${a.t}</strong><br><span style="font-size:0.8em; color:#555;">${a.desc}</span>`;
         modals.achievement.classList.remove('hidden');
@@ -2271,9 +2269,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if(buttons.backToMenu) buttons.backToMenu.addEventListener('click', () => {
         if (_live) {
             // só sai — o cliente do adversário detecta e vence por W.O.
-            if (!quitLiveOk()) return;
-            elements.mainContainer.classList.remove('memory-mode');
-            leaveLiveRoom(true);
+            pedeSairDuelo(() => { elements.mainContainer.classList.remove('memory-mode'); leaveLiveRoom(true); });
             return;
         }
         clearTTTimer();
@@ -4026,10 +4022,29 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('lr-back').addEventListener('click', () => leaveLiveRoom(true));
 
     // no duelo ao vivo, sair no meio = desistir (o adversário vence)
-    function quitLiveOk() {
-        if (!_live || _live.iAmDone || _live.resultShown || !['playing', 'countdown'].includes(_live.phase)) return true;
-        return confirm('Sair agora conta como derrota no duelo. Sair mesmo?');
+    // a janela não para o duelo: ele continua correndo por trás
+    let _sairDuelo = null;
+    const sairModal = document.getElementById('kp-sair-modal');
+    function pedeSairDuelo(aoSair) {
+        if (!_live || _live.iAmDone || _live.resultShown || !['playing', 'countdown'].includes(_live.phase)) { aoSair(); return; }
+        _sairDuelo = { live: _live, aoSair, foco: document.activeElement };
+        sairModal.classList.remove('hidden');
+        document.getElementById('kp-sair-cancela').focus();
     }
+    function fechaSairDuelo() {
+        _sairDuelo = null;
+        sairModal.classList.add('hidden');
+    }
+    document.getElementById('kp-sair-cancela').addEventListener('click', () => {
+        const foco = _sairDuelo && _sairDuelo.foco;
+        fechaSairDuelo();
+        if (foco && foco.focus) foco.focus();
+    });
+    document.getElementById('kp-sair-confirma').addEventListener('click', () => {
+        const p = _sairDuelo;
+        fechaSairDuelo();
+        if (p && _live === p.live) p.aoSair();
+    });
     function leaveLiveRoom(userInitiated) {
         if (_live && _live.isHost && userInitiated && (_live.phase === 'room')) {
             OnlineDuels.cancelLive(_live.id).catch(console.warn);
@@ -4087,6 +4102,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!_live) return;
         _live.iAmDone = true;
         _live.phase = 'waiting';
+        fechaSairDuelo(); // daqui em diante sair não é mais derrota
         elements.options.classList.add('hidden');
         document.getElementById('live-timer').classList.add('hidden');
         elements.instruction.textContent = `Você fez ${gameState.score} pontos!`;
@@ -4118,6 +4134,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!_live || _live.resultShown) return;
         _live.resultShown = true;
         _live.phase = 'done';
+        fechaSairDuelo();
         gameState._duelDone = true; // resposta pendente não mexe mais na tela do resultado
         clearQTimer();
         const id = _live.id;
@@ -4186,6 +4203,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function liveCleanup() {
         clearQTimer();
+        fechaSairDuelo();
         if (gameState.duel && gameState.duel.live) gameState._duelDone = true; // nada mais anda nessa partida
         if (_live) {
             if (_live.foTimer) clearTimeout(_live.foTimer);

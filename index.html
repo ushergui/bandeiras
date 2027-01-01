@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="css/papel.css?v=20261229i">
     <link rel="stylesheet" href="css/kp-base.css?v=20261230b">
     <link rel="stylesheet" href="css/kp-telas.css?v=20261230b">
-    <link rel="stylesheet" href="css/kp-jogo.css?v=20261230f">
+    <link rel="stylesheet" href="css/kp-jogo.css?v=20261230g">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="countries.js?v=20261228b"></script>
@@ -254,7 +254,7 @@
                 <h2 class="hub-title">Bandeiras de</h2>
                 <div class="setup-opts setup-cols-3">
                     <button class="setup-opt selected" data-setup="pool" data-value="paises"><i class="kp-i kp-i-globo" aria-hidden="true"></i><span>Países</span></button>
-                    <button class="setup-opt" data-setup="pool" data-value="estados">🇧🇷<span>Estados BR</span></button>
+                    <button class="setup-opt" data-setup="pool" data-value="estados"><img class="kp-br" src="assets/flags/br.png" alt=""><span>Estados BR</span></button>
                     <button class="setup-opt" data-setup="pool" data-value="ambos"><i class="kp-i kp-i-mapa" aria-hidden="true"></i><span>Os dois</span></button>
                 </div>
             </section>
@@ -904,6 +904,16 @@
         </button>
     </nav>
 
+    <div id="kp-sair-modal" class="modal-backdrop hidden">
+        <div class="modal-content" role="alertdialog" aria-modal="true" aria-labelledby="kp-sair-texto">
+            <p id="kp-sair-texto">Sair agora conta como derrota no duelo. Sair mesmo?</p>
+            <div class="kp-sair-botoes">
+                <button type="button" id="kp-sair-cancela">Cancelar</button>
+                <button type="button" id="kp-sair-confirma">Sair</button>
+            </div>
+        </div>
+    </div>
+
     <div id="level-up-modal" class="modal-backdrop hidden">
         <div class="modal-content">
             <h2>LEVEL UP! 🚀</h2>
@@ -1076,7 +1086,7 @@
     </div>
 
     <script src="js/vendor/gsap.min.js?v=20260911a"></script>
-    <script src="script.js?v=20261230e"></script>
+    <script src="script.js?v=20261230f"></script>
     <script src="js/data-online.js?v=20261229i"></script>
 </body>
 

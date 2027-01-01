@@ -144,3 +144,12 @@
 #game-screen .live-end-actions .pack-end-more { background: var(--kp-botao-ceu) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; color: var(--kp-tinta); font-family: var(--kp-fonte); font-weight: 800; }
 
 @media (prefers-reduced-motion: reduce) { #game-screen .replay-audio.playing { animation: none; } }
+
+/* ajustes do Jogar: bandeira do Brasil no preparo e janela de sair do duelo */
+#game-setup .setup-opt > .kp-br { width: 2.1em; height: auto; border-radius: 3px; }
+#kp-sair-modal .modal-content p { font-size: 1.1rem; font-weight: 800; color: var(--kp-tinta); }
+.kp-sair-botoes { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+#kp-sair-modal .kp-sair-botoes button { min-width: 120px; min-height: 46px; margin: 0; padding: 10px 18px; font-size: 1rem; }
+#kp-sair-modal #kp-sair-confirma { background: var(--kp-botao-coral) 0 0 / 100% 100% no-repeat border-box; color: var(--kp-tinta); }
+#kp-sair-modal #kp-sair-cancela { background: var(--kp-botao-ceu) 0 0 / 100% 100% no-repeat border-box; }
+.kp-sair-botoes button:focus-visible { outline: 3px solid var(--kp-tinta); outline-offset: 3px; }
