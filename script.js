@@ -67,16 +67,16 @@ window.API = {
     },
     async getJourney(name) { return { level: Store._get(Store._journeyKey(name), 1) }; },
     async saveJourney(name, level) { Store._set(Store._journeyKey(name), Number(level) || 1); },
-    async getRanking(mode) {
-        let l = Store._get(Store._rankingKey, []);
-        if (mode && mode !== 'Todos') l = l.filter(r => r.mode === mode);
-        return l.sort((a, b) => b.score - a.score).slice(0, 20);
-    },
+    // linhas cruas, como no online: renderRanking filtra modo, período e jogador
+    async getRanking() { return Store._get(Store._rankingKey, []); },
     async addRanking(nome, score, mode) {
         const l = Store._get(Store._rankingKey, []);
         l.push({ nome, score: Number(score) || 0, mode, played_at: new Date().toISOString() });
-        l.sort((a, b) => b.score - a.score);
-        Store._set(Store._rankingKey, l.slice(0, 200));
+        // guarda as 300 partidas mais novas (hoje / 7 dias) e o recorde de cada um por modo (sempre)
+        const rec = {};
+        l.forEach(r => { const k = r.nome + '|' + r.mode; if (!rec[k] || r.score > rec[k].score) rec[k] = r; });
+        const recordes = new Set(Object.values(rec));
+        Store._set(Store._rankingKey, l.filter((r, i) => i >= l.length - 300 || recordes.has(r)));
     },
 };
 
@@ -1640,6 +1640,7 @@ document.addEventListener('DOMContentLoaded', () => {
             API.saveJourney(currentUser, gameState.currentLevel);
             if (gameState.currentLevel > 5) gameOver(true);
             else {
+                pontosNoRanking();
                 modals.levelUp.querySelector('p').textContent = `Nível ${gameState.currentLevel - 1} Completo!`;
                 modals.levelUp.classList.remove('hidden');
             }
@@ -1673,7 +1674,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         renderLearnSummary();
         speakText(win ? `Incrível ${currentUser}! Você venceu.` : `Bom jogo ${currentUser}. Tente novamente.`);
-        saveGlobalScore(gameState.score);
+        pontosNoRanking();
         // conta como "modo jogado hoje" se realmente jogou (respondeu algo)
         const jogou = (session.correct + session.wrong) > 0 || (typeof memoryMoves === 'number' && memoryMoves > 0);
         if (jogou) markModePlayed(gameConfig.mode);
@@ -1710,6 +1711,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // no meio da sala da TV só se sai pelo botão de sair
         if (_kp && _kp.phase !== 'join' && key !== 'kpCtrl' && key !== 'kpJoin') return;
         const prev = showScreen._current;
+        // saiu no meio da partida: os pontos feitos até ali contam no ranking
+        if (prev === 'game' && key !== 'game') pontosNoRanking();
         Object.values(screens).forEach(s => s.classList.add('hidden'));
         screens[key].classList.remove('hidden');
         showScreen._current = key;
@@ -1944,6 +1947,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    // grava a pontuação da partida: no fim, ao passar de nível na Jornada, ao sair
+    // no meio e ao fechar o app. Só se aumentou desde a última gravação; o ranking
+    // mostra a melhor de cada jogador. Duelo e desafio têm placar próprio.
+    function pontosNoRanking() {
+        const g = gameState;
+        if (!g || g.duel || !(g.score > (g._noRanking || 0))) return;
+        g._noRanking = g.score;
+        saveGlobalScore(g.score);
+    }
+    window.addEventListener('pagehide', () => { if (showScreen._current === 'game') pontosNoRanking(); });
 
     function saveGlobalScore(s) {
         if (!currentUser || !gameConfig.mode || !gameModes[gameConfig.mode]) return;
@@ -2468,12 +2482,19 @@ document.addEventListener('DOMContentLoaded', () => {
     // Passaporte e Ranking
     let rankFilter = 'Todos';
     let rankPeriod = 'sempre';
+    // o ranking guarda o título do modo; aqui volta para o ícone e o nome curto
+    const rankMeta = (titulo) => MODE_META[Object.keys(gameModes).find(k => gameModes[k].title === titulo)] || { kp: 'estrela' };
+    const rankIcone = (titulo) => kpi(rankMeta(titulo).kp);
+    const rankModo = (titulo) => `${rankIcone(titulo)} ${titulo === gameModes.PaisPorCapital.title ? 'Capitais' : esc(titulo)}`;
+    let rankVez = 0;
     async function renderRanking(filter, period) {
+        const vez = ++rankVez;
         rankFilter = filter || 'Todos';
         if (period) rankPeriod = period;
         let raw = [];
         try { raw = await API.getRanking(rankFilter); } catch (e) {}
-        if (!raw || !raw.length) raw = JSON.parse(localStorage.getItem('ranking_global')) || [];
+        if (vez !== rankVez) return; // já tocou em outro filtro enquanto esta resposta vinha
+        raw = raw || [];
         const modes = [...new Set(raw.map(r => r.mode).filter(Boolean))];
 
         // chips de filtro (modo + período)
@@ -2483,19 +2504,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 `<button class="rk-chip rk-chip-p${k === rankPeriod ? ' on' : ''}" data-p="${k}">${lab}</button>`).join('');
             fbox.innerHTML = periodChips + '<span class="rk-sep"></span>'
                 + ['Todos', ...modes].map(m =>
-                    `<button class="rk-chip${m === rankFilter ? ' on' : ''}" data-m="${esc(m)}">${m === 'Todos' ? 'Geral' : esc(m)}</button>`).join('');
+                    `<button class="rk-chip${m === rankFilter ? ' on' : ''}" data-m="${esc(m)}">${m === 'Todos' ? `${kpi('trofeu')} Geral` : rankModo(m)}</button>`).join('');
             fbox.querySelectorAll('.rk-chip[data-m]').forEach(b => b.onclick = () => renderRanking(b.dataset.m));
             fbox.querySelectorAll('.rk-chip[data-p]').forEach(b => b.onclick = () => renderRanking(rankFilter, b.dataset.p));
         }
 
-        const cut = rankPeriod === 'hoje' ? Date.now() - 864e5
-            : rankPeriod === 'semana' ? Date.now() - 7 * 864e5 : 0;
+        // "Hoje" é o dia do jogo, que vira às 6h como os pacotes e as metas
+        const hoje = packDayKey();
+        const noPeriodo = r => rankPeriod === 'sempre' || (r.played_at && (rankPeriod === 'hoje'
+            ? packDayKey(r.played_at) === hoje : Date.parse(r.played_at) >= Date.now() - 7 * 864e5));
         let scoped = raw.filter(r => (rankFilter === 'Todos' || r.mode === rankFilter)
-            && (!cut || new Date(r.played_at || 0).getTime() >= cut));
+            && r.score > 0 && noPeriodo(r));
         // 1 linha por jogador: guarda só a melhor pontuação
         const best = {};
         scoped.forEach(r => { if (!best[r.nome] || r.score > best[r.nome].score) best[r.nome] = r; });
-        const l = Object.values(best).sort((a, b) => b.score - a.score);
+        // empate: fica na frente quem fez primeiro
+        const l = Object.values(best).sort((a, b) => b.score - a.score || String(a.played_at).localeCompare(String(b.played_at)));
+        const rosto = r => `<span class="rk-av">${esc(r.nome === currentUser ? Auth.avatarOf(currentUser) : (r.avatar || Auth.avatarOf(r.nome) || '🌍'))}</span>`;
+        // no Geral cada um aparece com a melhor partida: o desenho diz em qual jogo foi
+        const noModo = r => rankFilter === 'Todos' ? `<span class="rk-modo">${rankIcone(r.mode)}</span>` : '';
 
         const podium = document.getElementById('rk-podium');
         const list = document.getElementById('ranking-list');
@@ -2508,16 +2535,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (podium) {
             podium.innerHTML = l.slice(0, 3).map((r, i) =>
                 `<div class="rk-pod rk-pod-${i + 1}${r.nome === currentUser ? ' me' : ''}">
-                    <span class="rk-medal">${medal[i]}</span>
+                    <span class="rk-medal">${medal[i]}</span>${rosto(r)}
                     <span class="rk-pod-name">${esc(r.nome)}</span>
-                    <span class="rk-pod-score">${esc(r.score)}</span>
+                    <span class="rk-pod-score">${esc(r.score)} ${noModo(r)}</span>
                 </div>`).join('');
         }
         list.innerHTML = l.slice(3, 30).map((r, i) =>
             `<div class="rk-row${r.nome === currentUser ? ' me' : ''}">
-                <span class="rk-pos">${i + 4}</span>
+                <span class="rk-pos">${i + 4}</span>${rosto(r)}
                 <span class="rk-name">${esc(r.nome)}</span>
-                <span class="rk-score">${esc(r.score)}</span>
+                ${noModo(r)}<span class="rk-score">${esc(r.score)}</span>
             </div>`).join('') || '';
         // se você não está no top 30, mostra sua melhor posição
         const myIdx = l.findIndex(r => r.nome === currentUser);

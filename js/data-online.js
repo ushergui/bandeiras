@@ -90,6 +90,7 @@
   // ---------- fila de sincronização ----------
   const qkey = () => `dgo_syncq_${uid}`;
   function qLoad() { try { return JSON.parse(localStorage.getItem(qkey())) || []; } catch (e) { return []; } }
+  const rkRow = (r) => ({ nome: r.username, avatar: r.avatar, score: r.score, mode: r.mode, played_at: r.played_at });
   function qSave(a) { try { localStorage.setItem(qkey(), JSON.stringify(a)); return true; } catch (e) { return false; } }
   function pkStr(table, row) {
     if (table === 'country_progress') return row.user_id + '|' + row.code;
@@ -128,7 +129,8 @@
       const item = qLoad().find((x) => !refused.has(JSON.stringify(x)));
       if (!item) return;
       const sent = JSON.stringify(item);
-      const { error, status } = await sb.from(item.table).upsert(item.row);
+      // ranking é só acrescentar: a regra do banco deixa inserir, não alterar
+      const { error, status } = await (item.table === 'ranking' ? sb.from('ranking').insert(item.row) : sb.from(item.table).upsert(item.row));
       if (uid !== who) return;
       if (error) {
         console.warn('[sync]', item.table, error.message);
@@ -421,7 +423,10 @@
 
     async getRanking() {
       // devolve linhas cruas (renderRanking faz dedup + período)
-      if (!online) return (lget('ranking_cache') || []);
+      // as partidas que ainda não subiram (sem internet) também aparecem
+      const naFila = qLoad().filter((x) => x.table === 'ranking').map((x) => rkRow(x.row));
+      const guardado = () => [...(lget('ranking_cache') || []), ...naFila];
+      if (!online) return guardado();
       // as 600 partidas mais recentes (hoje / 7 dias) + o recorde de cada
       // jogador por modo, que pode ser mais antigo que elas ("Sempre")
       const cols = 'username,avatar,score,mode,played_at';
@@ -429,17 +434,16 @@
         sb.from('ranking').select(cols).order('played_at', { ascending: false }).limit(600),
         sb.from('ranking_best').select(cols).order('score', { ascending: false }).limit(1000),
       ]);
-      if (recent.error && best.error) return (lget('ranking_cache') || []);
-      const rows = [...(recent.data || []), ...(best.data || [])].map((r) => ({
-        nome: r.username, avatar: r.avatar, score: r.score, mode: r.mode, played_at: r.played_at,
-      }));
+      if (recent.error && best.error) return guardado();
+      const rows = [...(recent.data || []), ...(best.data || [])].map(rkRow);
       lset('ranking_cache', rows);
-      return rows;
+      return [...rows, ...naFila];
     },
     async addRanking(_nome, score, mode) {
       const row = { user_id: uid, username: uname, avatar: uavatar, score: Number(score) || 0, mode, played_at: new Date().toISOString() };
-      if (online) { const { error } = await sb.from('ranking').insert(row); if (error) enqueue('ranking', row); }
-      else enqueue('ranking', row);
+      // primeiro na fila: se o app fechar no meio do envio, sobe no próximo acesso
+      if (enqueue('ranking', row)) { if (online) await sendQueue(); }
+      else if (online) await sb.from('ranking').insert(row);
     },
   };
 

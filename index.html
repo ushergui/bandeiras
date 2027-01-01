@@ -21,13 +21,14 @@
     <link rel="stylesheet" href="css/app-shell.css?v=20260912a">
     <link rel="stylesheet" href="css/screens.css?v=20261229a">
     <link rel="stylesheet" href="css/papel.css?v=20261229i">
-    <link rel="stylesheet" href="css/kp-base.css?v=20270101a">
+    <link rel="stylesheet" href="css/kp-base.css?v=20270101b">
     <link rel="stylesheet" href="css/kp-telas.css?v=20261230b">
     <link rel="stylesheet" href="css/kp-jogo.css?v=20261230h">
     <link rel="stylesheet" href="css/kp-album.css?v=20261230d">
     <link rel="stylesheet" href="css/kp-pacote.css?v=20270101a">
     <link rel="stylesheet" href="css/kp-passaporte.css?v=20270101a">
     <link rel="stylesheet" href="css/kp-trocas.css?v=20270101a">
+    <link rel="stylesheet" href="css/kp-ranking.css?v=20270101a">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="countries.js?v=20261228b"></script>
@@ -112,7 +113,7 @@
             </div>
         </div>
 
-        <div id="admin-menu" class="screen admin hidden">
+        <div data-kp-area="ranking" id="admin-menu" class="screen admin hidden">
             <header class="setup-head">
                 <button class="setup-back" id="admin-back" aria-label="Voltar">Voltar</button>
                 <span class="setup-mode"><span class="mb-icon"><i class="kp-i kp-i-chave" aria-hidden="true"></i></span><span>Contas dos amigos</span></span>
@@ -1092,8 +1093,8 @@
     </div>
 
     <script src="js/vendor/gsap.min.js?v=20260911a"></script>
-    <script src="script.js?v=20270101d"></script>
-    <script src="js/data-online.js?v=20261229i"></script>
+    <script src="script.js?v=20270101e"></script>
+    <script src="js/data-online.js?v=20270101a"></script>
 </body>
 
 </html>
