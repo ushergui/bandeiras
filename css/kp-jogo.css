@@ -76,8 +76,8 @@
 /* ───────── retorno e resultado ───────── */
 /* mensagem de acerto e de erro: papel creme e tinta. A cor vem em style="" do script.js, daí o !important.
    Só largura e fundo: a altura e o lugar continuam os mesmos */
-#game-screen .feedback { font-family: var(--kp-fonte); font-size: 1.15rem; }
-#game-screen .feedback:not(:empty) { background: var(--kp-creme); color: var(--kp-tinta) !important; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.28); width: fit-content; max-width: 100%; margin-inline: auto; align-self: center; padding-inline: 16px; }
+#game-screen .feedback { font-family: var(--kp-fonte); font-size: 1rem; letter-spacing: 0; }
+#game-screen .feedback:not(:empty) { background: var(--kp-creme); color: var(--kp-tinta) !important; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.28); width: fit-content; max-width: 100%; margin-inline: auto; align-self: center; padding-inline: 8px; }
 #game-screen .learn-summary { background: var(--kp-bloco-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; color: var(--kp-tinta); padding: 18px 20px 22px; }
 #game-screen .learn-summary h3 { font-family: var(--kp-titulo); font-weight: 400; font-size: 1.15rem; color: var(--kp-tinta); }
 #game-screen .ls-row, #game-screen .ls-row b { color: var(--kp-tinta); }
