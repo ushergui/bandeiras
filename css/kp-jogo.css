@@ -51,6 +51,8 @@
 #game-screen .shape-option img { filter: brightness(0); opacity: .8; }
 #game-screen .shape-option.correct { background-image: var(--kp-botao-verde); }
 #game-screen .shape-option.wrong { background-image: var(--kp-botao-coral); }
+/* no Mapa, ao errar, todas ficam "disabled": a certa e a errada não podem apagar junto */
+#game-screen .shape-option.correct, #game-screen .shape-option.wrong { opacity: 1; }
 
 /* ───────── forca ───────── */
 #game-screen .forca-hint { font-family: var(--kp-fonte); font-size: 1rem; color: var(--kp-creme); }
@@ -112,15 +114,18 @@
   #game-screen .forca-main { gap: 6px; }
   #game-screen .forca-hint { font-size: .85rem; }
   #game-screen .forca-gallows-col { flex-direction: row; gap: 10px; }
-  #game-screen .forca-svg { width: 76px; height: 88px; padding: 6px; }
+  #game-screen .forca-svg { width: 64px; height: 74px; padding: 5px; }
   #game-screen .forca-right { gap: 8px; }
   #game-screen .forca-word { gap: 3px; }
-  #game-screen .fw-slot { min-width: 15px; height: 26px; padding: 0 1px; font-size: 1.05rem; border-bottom-width: 3px; }
+  #game-screen .fw-slot { min-width: 15px; height: 23px; padding: 0 1px; font-size: 1.05rem; border-bottom-width: 3px; }
   #game-screen .fw-space { width: 10px; }
+  #game-screen:has(#forca-container:not(.hidden)) .feedback { line-height: 1.2; font-size: .95rem; }
   #game-screen:has(.shape-options) .question-media { margin: 0; }
   #game-screen:has(.shape-options) .question-media img { width: auto; height: 84px; padding: 5px; }
   #game-screen .shape-options { gap: 8px; }
   /* 32 cartas: um pouco mais baixas para as 8 linhas caberem */
   #game-screen .memory-grid:has(> :nth-child(25)) .memory-card { aspect-ratio: 9 / 5; }
 }
+/* muitas cartas no celular: o nome mais comprido (Liechtenstein) não pode partir no meio */
+@media (max-width: 767.98px) { #game-screen .memory-grid:has(> :nth-child(13)) .memory-text { font-size: .5rem; letter-spacing: 0; padding: 1px; hyphens: manual; } }
 @media (prefers-reduced-motion: reduce) { #game-screen .replay-audio.playing { animation: none; } }
