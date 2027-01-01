@@ -1,0 +1,83 @@
+/* Visual de papel: tela de jogo (perguntas, forca, mapa, memória, resultado). Carrega depois de kp-telas.css.
+   Tudo preso a #game-screen: não afeta a sala da TV nem o álbum. */
+
+/* ───────── topo ───────── */
+#game-screen .game-exit, #game-screen .game-exit:hover { background: var(--kp-creme); color: var(--kp-tinta); border-color: transparent; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.3); font-family: var(--kp-fonte); }
+#game-screen .stats-bar { background: none; border-color: transparent; padding-left: 0; padding-right: 0; }
+#game-screen .stats-bar span { background: var(--kp-creme); color: var(--kp-tinta); border-radius: 3px; font-family: var(--kp-fonte); }
+#game-screen .progress-bar-container, #game-screen .live-timer { height: 10px; background: rgba(0,0,0,.28); border-radius: 3px; }
+#game-screen .progress-bar-fill { background: var(--kp-manga); border-radius: 3px; }
+#game-screen .live-timer span { background: var(--kp-verde); }
+#game-screen .live-timer span.lt-low { background: var(--kp-coral); }
+#game-screen .live-hud { background: var(--kp-creme); border-color: transparent; border-radius: 4px; color: var(--kp-tinta); }
+#game-screen .live-hud b, #game-screen .live-hud i { color: var(--kp-tinta); }
+#game-screen .live-hud .lh-me { color: var(--kp-azul); }
+#game-screen .live-hud .lh-opp { color: #b3245a; }
+
+/* ───────── pergunta ───────── */
+#game-screen .game-question h2 { font-family: var(--kp-titulo); font-weight: 400; font-size: clamp(1.25rem, 5vw, 1.75rem); color: var(--kp-creme); }
+#game-screen .replay-audio, #game-screen .replay-audio:hover { background: var(--kp-creme); border-color: transparent; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+#game-screen .question-media img { background: #fff; border: 0; border-radius: 3px; padding: 9px; box-shadow: 0 4px 0 rgba(0,0,0,.26); rotate: -1.2deg; }
+
+/* ───────── alternativas ───────── */
+#game-screen .flag-option { background: #fff; border-color: #fff; border-radius: 3px; padding: 5px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.26)); }
+#game-screen .option-wrapper:nth-child(odd) .flag-option { rotate: -.9deg; }
+#game-screen .option-wrapper:nth-child(even) .flag-option { rotate: .9deg; }
+#game-screen .flag-option:hover { border-color: var(--kp-manga); box-shadow: none; transform: scale(1.03); }
+#game-screen .flag-option.correct { border-color: var(--kp-manga) !important; background: var(--kp-manga); box-shadow: 0 0 0 4px var(--kp-manga); }
+#game-screen .flag-option.wrong { border-color: var(--kp-coral) !important; background: var(--kp-coral); box-shadow: 0 0 0 4px var(--kp-coral); opacity: .75; }
+#game-screen .country-name-label { font-family: var(--kp-fonte); font-size: .8rem; color: var(--kp-creme); }
+
+#game-screen .text-option, #game-screen .text-option:hover { background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; box-shadow: none; color: var(--kp-tinta); font-family: var(--kp-fonte); line-height: 1.2; }
+#game-screen .text-option:hover { filter: brightness(1.04); }
+#game-screen .text-option.correct { background-image: var(--kp-botao-manga); }
+#game-screen .text-option.correct::before, #game-screen .text-option.wrong::before { margin-right: .4em; font-weight: 800; }
+#game-screen .text-option.correct::before { content: '✓'; }
+#game-screen .text-option.wrong::before { content: '✕'; }
+#game-screen .text-option.wrong { background-image: var(--kp-botao-coral); opacity: .85; }
+#game-screen .text-option img { filter: brightness(0) opacity(.72); }
+#game-screen .flag-option.hinted::after, #game-screen .text-option.hinted::after { background: rgba(255,248,231,.7); color: #b3261e; }
+#game-screen .flag-option.disabled:not(.correct):not(.wrong), #game-screen .text-option.disabled:not(.correct):not(.wrong) { opacity: .55; }
+
+/* mapa: silhueta de tinta no papel */
+#game-screen .shape-option { background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; box-shadow: none; }
+#game-screen .shape-option img { filter: brightness(0); opacity: .8; }
+#game-screen .shape-option.correct { background-image: var(--kp-botao-manga); }
+#game-screen .shape-option.wrong { background-image: var(--kp-botao-coral); }
+
+/* ───────── forca ───────── */
+#game-screen .forca-hint { font-family: var(--kp-fonte); font-size: 1rem; color: var(--kp-creme); }
+#game-screen .forca-svg { background: var(--kp-bloco-creme) 0 0 / 100% 100% no-repeat; padding: 9px; }
+#game-screen .forca-svg .forca-body { stroke: var(--kp-tinta); }
+#game-screen .forca-svg[data-wrong="6"] .forca-body { stroke: #b3261e; }
+#game-screen .forca-wrong { font-family: var(--kp-fonte); color: var(--kp-creme); }
+#game-screen .fw-slot { border-bottom-color: var(--kp-creme); color: var(--kp-creme); font-family: var(--kp-titulo); font-weight: 400; }
+#game-screen .fw-slot.filled { border-color: var(--kp-manga); }
+#game-screen .fk { background: var(--kp-creme); color: var(--kp-tinta); border-color: transparent; border-radius: 3px; box-shadow: 0 3px 0 rgba(0,0,0,.28); font-family: var(--kp-fonte); font-weight: 800; }
+#game-screen .fk.hit { background: var(--kp-manga); border-color: transparent; }
+#game-screen .fk.miss, #game-screen .fk.miss:disabled { background: #0a525b; color: #b9d5d5; border-color: transparent; box-shadow: none; opacity: 1; text-decoration: line-through; }
+
+/* ───────── memória ───────── */
+#game-screen .memory-card-front { background: var(--kp-manga); border-color: transparent; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.28); }
+#game-screen .memory-card:nth-child(3n+2) .memory-card-front { background: var(--kp-ceu); }
+#game-screen .memory-card:nth-child(3n) .memory-card-front { background: var(--kp-rosa); }
+#game-screen .memory-card-back { background: #fff; border-color: #fff; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.28); }
+#game-screen .memory-card-back--name { background: var(--kp-creme); border-color: var(--kp-creme); }
+#game-screen .memory-text { color: var(--kp-tinta); font-family: var(--kp-fonte); font-weight: 800; }
+#game-screen .memory-card.matched .memory-card-inner { opacity: .5; }
+
+/* ───────── retorno e resultado ───────── */
+#game-screen .feedback { font-family: var(--kp-fonte); font-size: 1.15rem; color: var(--kp-creme); }
+#game-screen .feedback.correct { color: #ffd98a; }
+#game-screen .feedback.wrong { color: #ffd3ca; }
+#game-screen .learn-summary { background: var(--kp-bloco-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; color: var(--kp-tinta); padding: 18px 20px 22px; }
+#game-screen .learn-summary h3 { font-family: var(--kp-titulo); font-weight: 400; font-size: 1.15rem; color: var(--kp-tinta); }
+#game-screen .ls-row, #game-screen .ls-row b { color: var(--kp-tinta); }
+#game-screen .ls-good, #game-screen .ls-good b { color: #0f6b3f; }
+#game-screen .ls-review { color: var(--kp-tinta2); }
+#game-screen .ls-review b { color: #a3271a; }
+
+#game-screen .game-controls button, #game-screen #hint-button:hover { background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box !important; color: var(--kp-tinta) !important; border: 0 !important; border-radius: 0; box-shadow: none; font: 800 1.05rem var(--kp-fonte); }
+#game-screen #next-button, #game-screen #play-again-button { background-image: var(--kp-botao-manga) !important; }
+#game-screen #facts-button { background-image: var(--kp-botao-ceu) !important; }
+@media (prefers-reduced-motion: reduce) { #game-screen .replay-audio.playing { animation: none; } }

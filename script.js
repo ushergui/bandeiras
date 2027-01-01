@@ -386,7 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
         partyLeaderboardHost: document.getElementById('party-leaderboard-host')
     };
 
-    const KP_FUNDO = ['profile', 'setpw', 'main', 'setup', 'admin'];
+    const KP_FUNDO = ['profile', 'setpw', 'main', 'setup', 'admin', 'game'];
 
     const modals = {
         levelUp: document.getElementById('level-up-modal'),
