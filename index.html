@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="css/kp-album.css?v=20261230d">
     <link rel="stylesheet" href="css/kp-pacote.css?v=20270101a">
     <link rel="stylesheet" href="css/kp-passaporte.css?v=20270101a">
+    <link rel="stylesheet" href="css/kp-trocas.css?v=20270101a">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="countries.js?v=20261228b"></script>
@@ -37,7 +38,7 @@
     <script src="js/sfx.js?v=20261228n"></script>
     <script src="js/bichos.js?v=20261229a"></script>
     <script src="js/arte.js?v=20261229i"></script>
-    <script src="js/kp.js?v=20270101a"></script>
+    <script src="js/kp.js?v=20270101b"></script>
     <script src="js/pinta.js?v=20261229i"></script>
     <script src="js/nomes.js?v=20261229i"></script>
     <script src="js/config.js?v=20260909d"></script>
@@ -380,7 +381,8 @@
 
                 <div class="slot" id="tm-slot">
                     <div class="slot-cabinet">
-                        <div class="slot-marquee"><span>DETETIVE&nbsp;GLOBAL</span></div>
+                        <div class="kp-toldo" aria-hidden="true"></div><i class="kp-i kp-i-estrela kp-topo" aria-hidden="true"></i>
+                        <div class="slot-marquee"><span data-kp-letras>Detetive Global</span></div>
                         <div class="slot-window">
                             <div class="slot-reel"><div class="reel-strip" id="tm-reel-0"></div></div>
                             <div class="slot-reel"><div class="reel-strip" id="tm-reel-1"></div></div>
@@ -392,6 +394,7 @@
                         <div class="slot-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
                     </div>
                     <div class="slot-lever" id="tm-lever" title="Puxe a alavanca">
+                        <b class="kp-puxe" aria-hidden="true">Puxe!</b>
                         <span class="lever-track"></span>
                         <span class="lever-arm"><span class="lever-knob"></span></span>
                     </div>
@@ -485,13 +488,13 @@
                 </div>
                 <div class="lr-vs-badge">VS</div>
                 <div class="lr-player lr-opp">
-                    <span class="lr-av" id="lr-opp-av">❓</span>
+                    <span class="lr-av" id="lr-opp-av"><i class="kp-i kp-i-interroga" aria-hidden="true"></i></span>
                     <b class="lr-name" id="lr-opp-name">aguardando…</b>
                     <span class="lr-status" id="lr-opp-status">…</span>
                 </div>
             </div>
 
-            <p class="lr-mode" id="lr-mode">🏳️ · 8 perguntas</p>
+            <p class="lr-mode" id="lr-mode">8 perguntas</p>
             <p class="lr-hint" id="lr-hint">Manda o link ou espera o amigo entrar pelo "Ao vivo".</p>
 
             <button id="lr-ready" class="btn-primary">Estou pronto!</button>
@@ -536,7 +539,7 @@
                 <p class="dcm-label" id="dcm-pool-label" hidden>Bandeiras de</p>
                 <div class="dcm-modes" id="dcm-pool" hidden>
                     <button class="dcm-mode sel" data-pool="paises"><i class="kp-i kp-i-globo" aria-hidden="true"></i> Países</button>
-                    <button class="dcm-mode" data-pool="estados">🇧🇷 Estados BR</button>
+                    <button class="dcm-mode" data-pool="estados"><img class="kp-bandeirinha" src="assets/flags/br.png" alt=""> Estados BR</button>
                     <button class="dcm-mode" data-pool="ambos"><i class="kp-i kp-i-mapa" aria-hidden="true"></i> Os dois</button>
                 </div>
 
@@ -591,7 +594,7 @@
             <div id="live-hud" class="live-hud hidden">
                 <span class="lh-side lh-me"><span id="lh-me-name">você</span> <b id="lh-me-score">0</b></span>
                 <span class="lh-bar"><span id="lh-bar-fill"></span></span>
-                <span class="lh-side lh-opp"><b id="lh-opp-score">0</b> <span id="lh-opp-av">❓</span><span id="lh-opp-name">…</span> <i id="lh-opp-q"></i></span>
+                <span class="lh-side lh-opp"><b id="lh-opp-score">0</b> <span id="lh-opp-av"><i class="kp-i kp-i-interroga" aria-hidden="true"></i></span><span id="lh-opp-name">…</span> <i id="lh-opp-q"></i></span>
             </div>
 
             <div class="progress-bar-container">
@@ -1089,7 +1092,7 @@
     </div>
 
     <script src="js/vendor/gsap.min.js?v=20260911a"></script>
-    <script src="script.js?v=20270101c"></script>
+    <script src="script.js?v=20270101d"></script>
     <script src="js/data-online.js?v=20261229i"></script>
 </body>
 

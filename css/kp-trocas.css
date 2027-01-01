@@ -1,0 +1,171 @@
+/* Visual de papel: trocas, máquina, desafios e sala do duelo ao vivo (etapa 9).
+   Só fundo, cor, sombra e letra. Guia: planos/GUIA-VISUAL.md */
+
+body[data-kp-fundo="trocas"] { --papel: #bd3a24; --kp-raio: #ae321e; --text-muted: #ffe7dc; }
+body[data-kp-fundo="trocas"] #papel-fundo { will-change: transform; }
+#trades-menu, #duels-menu, #live-room { font-family: var(--kp-fonte); }
+#trades-menu :focus-visible, #duels-menu :focus-visible, #live-room :focus-visible { outline-color: var(--kp-creme); }
+
+/* ───────── papéis claros: dentro deles a letra é de tinta ───────── */
+.trade-machine, .ot-card, .dc-card, .lr-player, .trade-account, .trade-chip {
+  --text-white: var(--kp-tinta); --text-muted: var(--kp-tinta2); color: var(--kp-tinta); font-family: var(--kp-fonte);
+  background: var(--kp-bloco-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; box-shadow: none; }
+.trade-machine :focus-visible, .ot-card :focus-visible, .dc-card :focus-visible { outline-color: var(--kp-tinta) !important; }
+.trade-machine h3 { font-family: var(--kp-titulo); font-weight: 400; font-size: 1.1rem; line-height: 1.2; color: var(--kp-tinta); }
+.trade-account, .trade-chip { background-image: var(--kp-botao-creme); }
+.trade-account:hover { border-color: transparent; }
+.trade-account.active, .trade-chip.selected { background: var(--kp-botao-manga) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; }
+.trade-chip b { color: #8a4b00; }
+.trades-col h3 { font-family: var(--kp-titulo); font-weight: 400; font-size: .95rem; color: var(--kp-creme); }
+.trades-col h3 small { font-family: var(--kp-fonte); }
+.trades-col h3 small b { font-weight: 800; }
+
+/* ───────── máquina: brinquedo de feira, de papel pintado ─────────
+   .ready = 7 colocadas; .kp-girando = rolos girando; .kp-ganhou = saiu o prêmio (script.js).
+   A altura da janela e dos rolos não muda: o giro calcula a parada por ela. */
+.trade-machine .slot { margin: 38px 0 18px; }
+.slot-cabinet { padding: 20px 20px 22px; border: 0; border-radius: 16px 16px 10px 10px; box-shadow: 0 6px 0 #3c2160, 0 11px 0 rgba(29,26,43,.28);
+  background: repeating-conic-gradient(from 0deg at 50% 45%, #7a4ab4 0 9deg, var(--kp-roxo) 9deg 18deg); }
+/* lâmpadas em toda a volta: duas camadas que se revezam */
+.slot-cabinet::before, .slot-cabinet::after { content: ''; position: absolute; inset: 4px; pointer-events: none; animation: kpLampada 1.1s steps(1) infinite;
+  background:
+    radial-gradient(circle, var(--lamp) 0 4px, transparent 4.6px) 0 0 / 28px 12px repeat-x,
+    radial-gradient(circle, var(--lamp) 0 4px, transparent 4.6px) 0 100% / 28px 12px repeat-x,
+    radial-gradient(circle, var(--lamp) 0 4px, transparent 4.6px) 0 14px / 12px 28px repeat-y,
+    radial-gradient(circle, var(--lamp) 0 4px, transparent 4.6px) 100% 14px / 12px 28px repeat-y; }
+.slot-cabinet::before { --lamp: var(--kp-manga); }
+.slot-cabinet::after { --lamp: #fff8e7; inset: 4px 18px; animation-delay: -.55s;
+  background: radial-gradient(circle, var(--lamp) 0 4px, transparent 4.6px) 0 0 / 28px 12px repeat-x, radial-gradient(circle, var(--lamp) 0 4px, transparent 4.6px) 0 100% / 28px 12px repeat-x; }
+@keyframes kpLampada { 50% { opacity: .35; } }
+.slot-lights { display: none; }
+
+/* lona listrada com a estrela em cima */
+.kp-toldo { position: absolute; z-index: 5; left: -7px; right: -7px; top: -24px; height: 34px; filter: drop-shadow(0 3px 0 rgba(29,26,43,.3));
+  background: repeating-linear-gradient(90deg, var(--kp-coral) 0 24px, var(--kp-manga) 24px 48px);
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% 22px no-repeat, radial-gradient(circle at 12px 0, #000 11.5px, transparent 12px) 0 22px / 24px 12px repeat-x;
+  mask: linear-gradient(#000 0 0) 0 0 / 100% 22px no-repeat, radial-gradient(circle at 12px 0, #000 11.5px, transparent 12px) 0 22px / 24px 12px repeat-x; }
+.kp-topo { position: absolute; z-index: 6; left: 50%; top: -42px; width: 44px; height: 44px; margin-left: -22px; }
+.slot-marquee { position: relative; z-index: 1; margin: 10px 0 12px; padding: 9px 4px 8px; background: #12808a; border-radius: 6px; box-shadow: inset 0 0 0 2px var(--kp-manga); }
+.slot-marquee span { font-family: var(--kp-titulo); font-weight: 400; font-size: clamp(.78rem, 3.9vw, .94rem); line-height: 1.26em; letter-spacing: 0; text-shadow: none; white-space: nowrap; }
+
+.slot-marquee .lt { color: var(--kp-tinta); }
+.slot-marquee .lt.c-tinta, .slot-marquee .lt.c-coral, .slot-marquee .lt.c-azul, .slot-marquee .lt.c-verde, .slot-marquee .lt.c-roxo { color: var(--kp-creme); }
+
+/* janela: cada rolo de uma cor, bandeiras como adesivos, setas dos dois lados da linha */
+.slot-window { padding: 6px; background: var(--kp-tinta); border-radius: 8px; box-shadow: 0 0 0 4px var(--kp-manga), 0 7px 0 rgba(29,26,43,.35); }
+.slot-reel { border-radius: 4px; box-shadow: none; }
+.slot-reel:nth-child(1) { background: #a9e0f5; }
+.slot-reel:nth-child(2) { background: #ffd98a; }
+.slot-reel:nth-child(3) { background: #ffbccf; }
+.reel-tile img { border: 2px solid #fff; border-radius: 4px; box-shadow: 0 2px 0 rgba(29,26,43,.35); }
+.slot-window::after { inset: 0; border-radius: 8px; background: linear-gradient(180deg, rgba(29,26,43,.45), transparent 24%, transparent 76%, rgba(29,26,43,.45)); }
+.slot-line { box-sizing: border-box; left: 0; right: 0; top: 50%; height: 62px; transform: translateY(-50%); box-shadow: none; border-block: 3px solid var(--kp-coral);
+  background:
+    conic-gradient(from 45deg at 0 50%, var(--kp-coral) 90deg, transparent 0) 0 50% / 11px 22px no-repeat,
+    conic-gradient(from 225deg at 100% 50%, var(--kp-coral) 90deg, transparent 0) 100% 50% / 11px 22px no-repeat; }
+.slot-flash { border-radius: 8px; }
+
+/* bandeja: a boca por onde sai a figurinha */
+.slot-tray { position: relative; z-index: 1; margin-top: 18px; background: var(--kp-tinta); border-radius: 8px; box-shadow: 0 0 0 4px var(--kp-ceu), inset 0 9px 0 rgba(0,0,0,.45); }
+.slot-tray::before { content: 'Seu prêmio sai aqui'; grid-area: 1 / 1; font: 700 .9rem/1.2 var(--kp-fonte); color: var(--kp-creme); }
+.slot-tray .tray-card { grid-area: 1 / 1; }
+.slot.kp-girando .slot-tray::before { content: 'Girando…'; }
+.slot.kp-ganhou .slot-tray::before { content: ''; align-self: stretch; justify-self: stretch; background: repeating-conic-gradient(from 0deg, var(--kp-manga) 0 12deg, #ff9d2e 12deg 24deg); }
+.slot.kp-ganhou .slot-tray { box-shadow: 0 0 0 4px var(--kp-manga); }
+
+/* alavanca */
+.lever-track { background: var(--kp-tinta); box-shadow: none; }
+.lever-arm { width: 9px; margin-left: -1px; background: linear-gradient(90deg, #8795a8 50%, #dfe8f2 50%); box-shadow: 0 0 0 2px var(--kp-tinta); }
+.lever-knob { width: 34px; height: 34px; top: -22px; border: 3px solid var(--kp-tinta); box-shadow: none; background: radial-gradient(circle at 33% 30%, #fff 0 4px, transparent 4.6px), var(--kp-coral); }
+.slot-lever::before { background: var(--kp-manga); border-color: var(--kp-tinta); box-shadow: none; }
+.slot-lever::after { background: var(--kp-tinta); }
+.kp-puxe { position: absolute; z-index: 6; right: -8px; top: -44px; padding: 3px 9px 4px; background: var(--kp-manga); border: 2px solid var(--kp-tinta); border-radius: 4px; font: 400 .95rem/1.1 var(--kp-titulo); color: var(--kp-tinta); pointer-events: none; visibility: hidden; }
+
+/* pronta: chama para puxar */
+.slot.ready .kp-puxe { visibility: visible; animation: kpPuxe .7s ease-in-out infinite alternate; }
+.slot.ready .slot-cabinet::before, .slot.ready .slot-cabinet::after { animation-duration: .6s; }
+.slot.ready .lever-knob { animation: kpBolinha .7s ease-in-out infinite alternate; }
+@keyframes kpPuxe { from { transform: translateY(-3px) rotate(-4deg); } to { transform: translateY(4px) rotate(3deg); } }
+@keyframes kpBolinha { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.14); } }
+/* girando: a caixa chacoalha e as lâmpadas correm */
+.slot.kp-girando .slot-cabinet { animation: kpChacoalha .16s linear infinite; }
+.slot.kp-girando .slot-cabinet::before, .slot.kp-girando .slot-cabinet::after { animation-duration: .4s; }
+@keyframes kpChacoalha { 25% { transform: translate(1px, -1px) rotate(.25deg); } 75% { transform: translate(-1px, 1px) rotate(-.25deg); } }
+/* ganhou: pulo da caixa e pulo da figurinha */
+.slot.kp-ganhou .slot-cabinet { animation: kpPulo .6s cubic-bezier(.3,1.6,.5,1); }
+.slot.kp-ganhou .slot-line { animation: kpLinha .5s steps(1) 6; }
+.slot.kp-ganhou .kp-topo { animation: kpEstrela .6s ease-in-out 4 alternate; }
+@keyframes kpPulo { 40% { transform: scale(1.03, .97); } 70% { transform: scale(.98, 1.03); } }
+@keyframes kpLinha { 50% { opacity: .2; } }
+@keyframes kpEstrela { to { transform: scale(1.35) rotate(18deg); } }
+
+.tm-bar { background: var(--kp-tinta); }
+.tm-fill { background: var(--kp-manga); }
+.tm-count { font-family: var(--kp-titulo); font-weight: 400; font-size: 1rem; }
+.tm-mini.empty { background: rgba(29,26,43,.06); border-color: rgba(29,26,43,.45); color: var(--kp-tinta2); }
+.tm-btn, .tm-pa-more, .tm-pa-glue, .dc-cancel {
+  background: var(--kp-botao-ceu) 0 0 / 100% 100% no-repeat border-box; border: 1px solid transparent; border-radius: 0; color: var(--kp-tinta); font-family: var(--kp-fonte); line-height: 1.3; }
+.tm-pa-glue { background-image: var(--kp-botao-manga); }
+
+/* ───────── abas ───────── */
+.ot-tab, .ot-tab:hover, .ot-tab.active { transition: none; }
+.ot-tab, .ot-tab:hover { background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; color: var(--kp-tinta); font-family: var(--kp-fonte); line-height: 1.3; }
+/* a aberta: manga + traço embaixo (não só a cor) */
+.ot-tab { position: relative; }
+.ot-tab.active { background: var(--kp-botao-manga) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; }
+.ot-tab.active::before { content: ''; position: absolute; left: 16%; right: 16%; bottom: 3px; height: 4px; border-radius: 3px; background: var(--kp-tinta); }
+.ot-tab .apb-count[hidden] { display: none; }
+.ot-tab .apb-count:not([hidden]) { display: inline-grid; vertical-align: middle; background: var(--kp-coral); color: var(--kp-tinta); box-shadow: none; }
+.ot-empty { font-family: var(--kp-fonte); font-weight: 600; }
+
+/* ───────── ofertas ───────── */
+.ot-who, .dc-mode, .lr-name { font-family: var(--kp-titulo); font-weight: 400; letter-spacing: .01em; }
+.ot-who { font-size: 1rem; }
+.ot-side { background: rgba(29,26,43,.07); border-radius: 4px; }
+.ot-arrow { color: var(--kp-azul); }
+.ot-arrow .kp-i { width: 1.5em; height: 1.5em; }
+.ot-mini img { border-color: rgba(29,26,43,.4); border-radius: 2px; }
+.ot-mini.ot-wild .ot-wild-ic { background: #fff; border-color: rgba(29,26,43,.55); border-radius: 3px; }
+.ot-wild-ic .kp-i { width: 1.4em; height: 1.4em; }
+.ot-card button { border: 1px solid transparent; border-radius: 0; color: var(--kp-tinta); font-family: var(--kp-fonte); line-height: 1.3; background: var(--kp-botao-manga) 0 0 / 100% 100% no-repeat border-box; }
+.ot-card .ot-reject, .ot-card .ot-cancel { background-image: var(--kp-botao-ceu); }
+.kp-bandeirinha { width: 1.5em; height: 1em; object-fit: cover; border-radius: 2px; vertical-align: -.1em; box-shadow: 0 0 0 1px rgba(29,26,43,.4); }
+
+/* ───────── desafios ───────── */
+.dc-mode, .lr-name { color: var(--kp-tinta); }
+.dc-mode small { font-family: var(--kp-fonte); letter-spacing: 0; }
+.dc-play { border-radius: 0; }
+.dc-win { color: #0f6b3f; }
+.dc-lose { color: #b02a17; }
+
+/* ───────── janelas de montar oferta e desafio (papel cor de tinta) ───────── */
+.dcm-label, .otc-lbl { font-family: var(--kp-fonte); color: var(--kp-creme); }
+.modal-content .dcm-mode, .modal-content .dcm-lvl, .modal-content .otc-wm, .modal-content .otc-sc, .modal-content .otc-opt {
+  --text-muted: var(--kp-tinta2); background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; color: var(--kp-tinta); font-family: var(--kp-fonte); }
+.modal-content .dcm-mode.sel, .modal-content .dcm-lvl.sel, .modal-content .otc-wm.active, .modal-content .otc-sc.on, .modal-content .otc-opt.on {
+  --text-muted: var(--kp-tinta); background-image: var(--kp-botao-manga); border-color: transparent; }
+/* escolhido: além da cor, um traço de tinta embaixo */
+.dcm-mode.sel, .dcm-lvl.sel, .otc-wm.active, .otc-sc.on, .otc-opt.on { position: relative; }
+.dcm-mode.sel::before, .dcm-lvl.sel::before, .otc-wm.active::before, .otc-sc.on::before, .otc-opt.on::before { content: ''; position: absolute; left: 16%; right: 16%; bottom: 3px; height: 3px; border-radius: 3px; background: var(--kp-tinta); }
+.modal-content .otc-sc { border-radius: 3px; background: var(--kp-creme); }
+.modal-content .otc-sc.on { background: var(--kp-manga); }
+.otc-sc b { color: inherit; }
+.otc-pick { background: rgba(255,248,231,.1); border-radius: 4px; }
+.otc-summary, .tmp-sub b { color: var(--kp-manga); }
+.tmp-pick.on { border-color: var(--kp-manga); box-shadow: none; }
+.tmp-pick.on::after { box-shadow: inset 0 0 0 2px var(--kp-manga); }
+.tmp-badge { background: var(--kp-manga); color: var(--kp-tinta); border-color: var(--kp-tinta); box-shadow: none; }
+
+/* ───────── sala do duelo ao vivo ───────── */
+.lr-av .kp-i { width: 1em; height: 1em; vertical-align: top; }
+.lr-vs-badge { font-family: var(--kp-titulo); font-weight: 400; font-size: 1.5rem; color: var(--kp-creme); text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.lr-mode { font-family: var(--kp-fonte); color: var(--kp-creme); }
+#live-room .link-btn { color: var(--kp-creme); }
+/* o movimento de entrada prendia a contagem dentro da sala: sem ele preso no fim, ela cobre a tela toda */
+#live-room { will-change: auto; animation-fill-mode: none; }
+.lr-countdown { background: rgba(29,26,43,.94); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.lr-countdown span { font-family: var(--kp-titulo); font-weight: 400; color: var(--kp-manga); }
+#live-invite-modal #lim-accept { padding: 12px 28px; }
+#live-invite-modal .lim-mode { color: var(--kp-tinta); }
+
+@media (prefers-reduced-motion: reduce) { .cd-pop, .trade-machine .slot *, .trade-machine .slot *::before, .trade-machine .slot *::after { animation: none !important; } }

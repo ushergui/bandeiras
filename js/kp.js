@@ -75,6 +75,8 @@
     cadeado: lb('M30 48V32C30 4 70 4 70 32V48', 12, '#5d6b80') + p('M16 44H84V92H16Z', COR.manga) + p('M16 78H84V92H16Z', '#e58f12') + b(50, 62, 9, T) + p('M45 64H55L58 80H42Z', T),
     pilha: p('M30 6L92 16L82 76L20 66Z', COR.coral) + p('M16 18L80 16L82 82L18 84Z', COR.azul) + p('M12 30H72V94H12Z', COR.creme) + l('M12 30H72V94H12Z', 6) + p('M42 44L47 56L60 57L50 65L53 78L42 71L31 78L34 65L24 57L37 56Z', COR.manga),
 
+    // adversário que ainda não chegou
+    interroga: b(50, 50, 42, COR.azul) + lb('M36 40C36 24 64 24 64 40C64 51 50 50 50 62', 10, COR.creme) + b(50, 76, 6, COR.creme),
     // conquistas: mochila e volta ao mundo
     mochila: p('M34 20C34 4 66 4 66 20H57C57 13 43 13 43 20Z', T) + p('M22 38C22 22 34 16 50 16C66 16 78 22 78 38V92H22Z', COR.coral) + p('M10 50H24V84H10ZM76 50H90V84H76Z', '#c43a26') + p('M30 56H70V86H30Z', COR.manga) + p('M30 56H70V66H30Z', '#ffd066') + p('M45 62H55V72H45Z', T) + l('M32 38H68', 6, T),
     aviao: b(46, 56, 36, COR.azul) + p('M22 42C32 30 46 32 48 42C48 52 36 52 32 62C24 58 18 52 22 42ZM52 62C62 56 74 60 72 70C66 82 56 84 54 76C54 70 48 68 52 62Z', COR.verde) + lb('M8 76C30 92 76 74 84 34', 5, COR.manga) + p('M96 4L82 50L70 36L52 28Z', COR.creme) + p('M96 4L70 36L72 48L62 40Z', '#a7b4c4'),

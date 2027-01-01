@@ -386,7 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
         partyLeaderboardHost: document.getElementById('party-leaderboard-host')
     };
 
-    const KP_FUNDO = ['profile', 'setpw', 'main', 'setup', 'admin', 'game', 'album', 'passport'];
+    const KP_FUNDO = ['profile', 'setpw', 'main', 'setup', 'admin', 'game', 'album', 'passport', 'trades', 'duels', 'live'];
 
     const modals = {
         levelUp: document.getElementById('level-up-modal'),
@@ -3675,7 +3675,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function duelCardHTML(d) {
-        const m = MODE_META[d.mode] || { icon: '⚔️', label: d.mode };
+        const m = MODE_META[d.mode] || { kp: 'espadas', label: d.mode };
         const r = duelRole(d);
         let line, btn = '';
         if (d.status === 'cancelado') {
@@ -3688,12 +3688,12 @@ document.addEventListener('DOMContentLoaded', () => {
             line = r.isMural
                 ? `<span class="dc-mut">Mural · desafio de ${esc(d.from_username)}</span>`
                 : `<span class="dc-mut">${r.meFrom ? 'Você desafiou' : 'Desafio de'} ${esc(r.theirName)}</span>`;
-            btn = `<button class="btn-primary dc-play" data-duel="${d.id}">▶ ${r.isMural ? 'Aceitar e jogar' : 'Jogar'}</button>`;
+            btn = `<button class="btn-primary dc-play" data-duel="${d.id}">${r.isMural ? 'Aceitar e jogar' : 'Jogar'}</button>`;
         } else {
             line = `<span class="dc-mut">Você fez ${r.myScore} · aguardando ${esc(r.theirName)}</span>`;
             if (r.meFrom && !d.to_done) btn = `<button class="tm-btn dc-cancel" data-duel="${d.id}">Cancelar</button>`;
         }
-        return `<div class="dc-card"><div class="dc-top"><span class="dc-icon">${m.kp ? kpi(m.kp) : m.icon}</span>
+        return `<div class="dc-card"><div class="dc-top"><span class="dc-icon">${kpi(m.kp)}</span>
             <span class="dc-mode">${esc(m.label)}<small> · nível ${esc(d.difficulty)}</small></span></div>
             <div class="dc-line">${line}</div>${btn}</div>`;
     }
@@ -3870,7 +3870,7 @@ document.addEventListener('DOMContentLoaded', () => {
             x.classList.add('disabled');
             if (x.dataset.codigo === correctAnswer.codigo || x.dataset.continente === correctAnswer.continente) x.classList.add('correct');
         });
-        elements.feedback.textContent = '⏱ Tempo esgotado!';
+        elements.feedback.innerHTML = `${kpi('relogio')} Tempo esgotado!`;
         elements.feedback.style.color = '#f59e0b';
         if (window.SFX) window.SFX.play('wrong');
         updateStats();
@@ -3890,15 +3890,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }, isCor ? 750 : 1150);
     }
 
+    // sem adversário ainda: o desenho da interrogação no lugar do avatar
+    function poeAvatar(el, av) {
+        if (!el) return;
+        if (av) el.textContent = av; else el.innerHTML = kpi('interroga');
+    }
     function updateLiveHud() {
         if (!_live) return;
         const set = (id, v) => { const e = document.getElementById(id); if (e != null && v != null) e.textContent = v; };
         set('lh-me-score', gameState && typeof gameState.score === 'number' ? gameState.score : 0);
         set('lh-opp-score', _live.oppScore || 0);
         set('lh-opp-name', _live.oppName || '?');
-        set('lh-opp-av', _live.oppAvatar || '❓');
+        poeAvatar(document.getElementById('lh-opp-av'), _live.oppAvatar);
         const q = document.getElementById('lh-opp-q');
-        if (q) q.textContent = _live.oppDone ? '✅' : (_live.oppQ ? 'Q' + _live.oppQ : '');
+        if (q) q.innerHTML = _live.oppDone ? kpi('certo') : (_live.oppQ ? 'Q' + Number(_live.oppQ) : '');
         const fill = document.getElementById('lh-bar-fill');
         if (fill) {
             const me = (gameState && gameState.score) || 0, op = _live.oppScore || 0, tot = Math.max(1, me + op);
@@ -3918,11 +3923,11 @@ document.addEventListener('DOMContentLoaded', () => {
             mode: duel.mode, difficulty: duel.difficulty, questions: duel.questions,
             pace: pace || LIVE_Q_MS,
             iReady: false, oppReady: false, oppPresent: false,
-            oppName: oppFromRow().name, oppAvatar: oppFromRow().av || '❓', oppUid: oppFromRow().id,
+            oppName: oppFromRow().name, oppAvatar: oppFromRow().av || '', oppUid: oppFromRow().id,
             oppScore: 0, oppQ: 0, oppDone: false, iAmDone: false,
             room: null, foTimer: null, resultShown: false,
         };
-        const m = MODE_META[duel.mode] || { icon: '⚡', label: duel.mode };
+        const m = MODE_META[duel.mode] || { kp: 'raio', label: duel.mode };
         const nq = (duel.questions || []).length;
         const paceLbl = { 8000: ' · rápido', 13000: '', 20000: ' · calmo' }[_live.pace] || '';
         document.getElementById('lr-me-av').textContent = Auth.avatarOf(currentUser) || '🌍';
@@ -3984,17 +3989,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (_live.oppUid) {
             av.textContent = _live.oppAvatar || '🌍';
             nm.textContent = _live.oppName || 'adversário';
-            st.textContent = _live.oppReady ? 'pronto ✓' : (_live.oppPresent ? 'conectado' : 'entrou');
+            st.innerHTML = _live.oppReady ? `${kpi('certo')} pronto` : (_live.oppPresent ? 'conectado' : 'entrou');
             if (hint) hint.textContent = 'Os dois aqui! Aperta "Estou pronto".';
         } else {
-            av.textContent = '❓';
+            poeAvatar(av, '');
             nm.textContent = 'aguardando…';
             st.textContent = _live.isHost ? 'chame um amigo pelo "Ao vivo" ou "Um amigo"' : '';
             if (hint) hint.textContent = _live.isHost
-                ? 'O amigo entra pela aba "⚡ Ao vivo". Ou fecha e cria de novo escolhendo "Um amigo".'
+                ? 'O amigo entra pela aba "Ao vivo". Ou fecha e cria de novo escolhendo "Um amigo".'
                 : 'Conectando…';
         }
-        document.getElementById('lr-me-status').textContent = _live.iReady ? 'pronto ✓' : '…';
+        document.getElementById('lr-me-status').innerHTML = _live.iReady ? `${kpi('certo')} pronto` : '…';
         // host + os dois prontos -> botão "Começar"
         const canStart = _live.isHost && _live.iReady && _live.oppReady && _live.oppPresent && _live.oppUid;
         document.getElementById('lr-start').classList.toggle('hidden', !canStart);
@@ -4211,7 +4216,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (wrap) {
             wrap.classList.remove('hidden');
             wrap.innerHTML = `<div class="live-end-actions">
-                <button id="live-rematch" class="btn-primary">Revanche ⚡</button>
+                <button id="live-rematch" class="btn-primary">${kpi('raio')} Revanche</button>
                 <button id="live-exit" class="pack-end-more">Voltar</button></div>`;
             const oppUid = _live.oppUid, oppName = _live.oppName, mode = _live.mode, diff = _live.difficulty;
             const deEstado = (_live.questions || []).filter(q => String(q.code).startsWith('uf-')).length;
@@ -4267,15 +4272,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const all = [...mine, ...lobby.filter(l => !mine.some(m => m.id === l.id))];
         const meUid = OnlineDuels.myUid();
         box.innerHTML = all.length ? all.map(d => {
-            const m = MODE_META[d.mode] || { icon: '⚡', label: d.mode };
+            const m = MODE_META[d.mode] || { kp: 'raio', label: d.mode };
             const host = d.host_user === meUid;
             const who = host ? (d.guest_name || (d.invited_user ? 'convidado' : 'sala aberta')) : d.host_name;
             const label = d.status === 'jogando' ? 'em jogo' : d.status === 'pronto' ? 'pronto pra começar' : 'esperando';
-            return `<div class="dc-card"><div class="dc-top"><span class="dc-icon">${m.kp ? kpi(m.kp) : m.icon}</span>
+            return `<div class="dc-card"><div class="dc-top"><span class="dc-icon">${kpi(m.kp)}</span>
                 <span class="dc-mode">${esc(m.label)}<small> · nível ${esc(d.difficulty)} · ao vivo</small></span></div>
                 <div class="dc-line"><span class="dc-mut">${host ? 'sua sala' : 'de ' + esc(d.host_name)} · ${label}</span></div>
                 ${d.status === 'jogando' ? '' : `<button class="btn-primary dc-play" data-live="${d.id}" data-host="${host ? 1 : 0}">
-                    ${host ? '▶ Entrar na sala' : `${kpi('raio')} Entrar e jogar`}</button>`}</div>`;
+                    ${host ? 'Entrar na sala' : `${kpi('raio')} Entrar e jogar`}</button>`}</div>`;
         }).join('') : '<p class="ot-empty">Nenhum duelo ao vivo agora. Toque em “Novo desafio” → “Ao vivo”.</p>';
 
         const badge = document.getElementById('duel-live-badge');
@@ -4301,7 +4306,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!row || row.status !== 'aguardando' || row.invited_user !== OnlineDuels.myUid()) return;
         if (_liveInviteShownFor === row.id) return;
         _liveInviteShownFor = row.id;
-        const m = MODE_META[row.mode] || { icon: '⚡', label: row.mode };
+        const m = MODE_META[row.mode] || { kp: 'raio', label: row.mode };
         document.getElementById('lim-from').textContent = row.host_name;
         document.getElementById('lim-mode').textContent = ` ${m.label} · nível ${row.difficulty}`;
         document.getElementById('lim-mode').insertAdjacentHTML('afterbegin', kpi(m.kp || 'raio'));
@@ -4351,7 +4356,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? { id: row.guest_user, name: row.guest_name, av: row.guest_avatar }
                     : { id: row.host_user, name: row.host_name, av: row.host_avatar };
                 if (opp.id && opp.id !== _live.oppUid) {
-                    _live.oppUid = opp.id; _live.oppName = opp.name; _live.oppAvatar = opp.av || '❓';
+                    _live.oppUid = opp.id; _live.oppName = opp.name; _live.oppAvatar = opp.av || '';
                     if (window.SFX) window.SFX.play('coin');
                     refreshLiveRoomOpp();
                 }
@@ -5740,11 +5745,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const img = c ? itemImg(c) : '';
         return `<span class="ot-mini"><img src="${img}" alt="" onerror="this.style.display='none'"><b>${nome}</b></span>`;
     }
+    // ícone do livro: bandeirinha nos Estados, desenho nos outros
+    const livroIcone = (m) => m.flag ? `<img class="kp-bandeirinha" src="${m.flag}" alt="">` : kpi(m.kp || 'album');
     function otItemHTML(x) {
         if (x && x.any) return `<span class="ot-mini ot-wild"><span class="ot-wild-ic">${kpi('dado')}</span><b>qualquer<br>que falta</b></span>`;
         if (x && x.sec) {
             const m = CONTINENT_META[x.sec] || {};
-            return `<span class="ot-mini ot-wild"><span class="ot-wild-ic">${m.emoji || '📚'}</span><b>qualquer<br>${esc(x.sec)}</b></span>`;
+            return `<span class="ot-mini ot-wild"><span class="ot-wild-ic">${livroIcone(m)}</span><b>qualquer<br>${esc(x.sec)}</b></span>`;
         }
         return otMiniCard(x && x.codigo);
     }
@@ -5771,7 +5778,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function setOtTab(tab) {
         otTab = tab;
-        document.querySelectorAll('.ot-tab').forEach(b => b.classList.toggle('active', b.dataset.ot === tab));
+        document.querySelectorAll('.ot-tab[data-ot]').forEach(b => b.classList.toggle('active', b.dataset.ot === tab));
         document.getElementById('ot-mural').classList.toggle('hidden', tab !== 'mural');
         document.getElementById('ot-minhas').classList.toggle('hidden', tab !== 'minhas');
         if (tab === 'mural') renderOtMural(); else renderOtMine();
@@ -5791,7 +5798,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="ot-card-head"><span class="ot-who">${esc(t.from_username)}</span></div>
                 <div class="ot-swap">
                     <div class="ot-side"><span class="ot-side-lbl">dá</span>${otItemsHTML(t.offer)}</div>
-                    <span class="ot-arrow">⇄</span>
+                    <span class="ot-arrow">${kpi('troca')}</span>
                     <div class="ot-side"><span class="ot-side-lbl">quer</span>${otItemsHTML(t.request)}</div>
                 </div>
                 <button class="ot-accept" data-id="${t.id}">Topar troca</button>
@@ -5817,7 +5824,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="ot-card-head"><span class="ot-who">${ehMinha ? 'você → ' + alvo : alvo + ' → você'}</span><span class="ot-status">${rot[t.status] || t.status}</span></div>
                 <div class="ot-swap">
                     <div class="ot-side"><span class="ot-side-lbl">${ehMinha ? 'você dá' : alvo + ' dá'}</span>${otItemsHTML(t.offer)}</div>
-                    <span class="ot-arrow">⇄</span>
+                    <span class="ot-arrow">${kpi('troca')}</span>
                     <div class="ot-side"><span class="ot-side-lbl">${ehMinha ? 'você quer' : 'você dá'}</span>${otItemsHTML(t.request)}</div>
                 </div>
                 ${podeAceitar ? `<button class="ot-accept" data-id="${t.id}">Topar</button>` : ''}
@@ -5894,7 +5901,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    document.querySelectorAll('.ot-tab').forEach(b => b.addEventListener('click', () => setOtTab(b.dataset.ot)));
+    document.querySelectorAll('.ot-tab[data-ot]').forEach(b => b.addEventListener('click', () => setOtTab(b.dataset.ot)));
 
     // ---- compor oferta ----
     // otcWant = { codigo } (específica) | { sec } (qualquer de um livro) | { any:true }
@@ -5903,10 +5910,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function secLabel(book) {
         const m = CONTINENT_META[book] || {};
-        return `${m.flag ? '🇧🇷' : (m.emoji || '')} ${book}`.trim();
+        return `${livroIcone(m)} ${book}`;
     }
     function otcWantText() {
-        if (otcWantMode === 'any') return 'qualquer figurinha que você não tem';
+        if (otcWantMode === 'qualquer') return 'qualquer figurinha que você não tem';
         if (otcWantMode === 'secao') return otcWantSec ? `qualquer de "${otcWantSec}" que você não tem` : '';
         const c = otcWant && otcWant.codigo && albumItem(otcWant.codigo);
         return c ? c.nome : '';
@@ -6089,7 +6096,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let machineBusy = false;
     const MACHINE_COST = 7;
     const REEL_TILE = 58;      // altura de cada slot do rolo (px) — bandeira + folga fixa
-    const REEL_WIN = 200;      // altura da janela
+    const REEL_WIN = 188;      // altura do rolo: janela de 200 menos 6 de folga em cima e embaixo
     const REEL_WON_IDX = 40;   // posicao da bandeira sorteada (bem no fundo, pra rodar bastante)
     const REEL_LEN = 48;
 
@@ -6101,7 +6108,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const strip = document.getElementById('tm-reel-' + r);
             if (!strip) continue;
             strip.style.transition = 'none';
-            strip.style.transform = 'translateY(0)';
+            strip.style.transform = `translateY(${(REEL_WIN - REEL_TILE) / 2 - 2 * REEL_TILE}px)`; // 3ª bandeira na linha
             strip.innerHTML = '';
             const pool = shuffle([...countries]);
             for (let i = 0; i < REEL_LEN; i++) {
@@ -6127,7 +6134,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const add = document.getElementById('tm-add');
         if (add) add.disabled = machineBusy;
         const slot = document.getElementById('tm-slot');
-        if (slot) slot.classList.toggle('ready', n >= MACHINE_COST && !machineBusy);
+        if (slot) { slot.classList.toggle('ready', n >= MACHINE_COST && !machineBusy); slot.classList.toggle('kp-girando', machineBusy); }
         if (!reelsBuilt()) buildReels(null);
         if (!machineBusy) renderMachineSlots(); // girando: mantém à vista as 7 que entraram
     }
@@ -6356,8 +6363,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (box) box.classList.remove('hidden');
         const prize = document.getElementById('tm-prize');
         if (prize) prize.classList.add('clickable');
+        document.getElementById('tm-slot').classList.add('kp-ganhou');
     }
     function hidePrizeActions() {
+        document.getElementById('tm-slot').classList.remove('kp-ganhou');
         _lastPrize = null;
         const box = document.getElementById('tm-prize-actions');
         if (box) box.classList.add('hidden');
