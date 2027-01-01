@@ -1164,16 +1164,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const wordEl = document.getElementById('forca-word');
         wordEl.innerHTML = '';
+        let palavra = null; // cada palavra num bloco, para a linha só quebrar no espaço
         [...s.display].forEach((ch, i) => {
             const plain = s.plain[i];
             const sp = document.createElement('span');
-            if (ch === ' ') { sp.className = 'fw-space'; }
+            if (ch === ' ') { sp.className = 'fw-space'; palavra = null; }
             else {
                 sp.className = 'fw-slot';
                 sp.textContent = s.guessed.has(plain) ? ch : '';
                 if (s.guessed.has(plain)) sp.classList.add('filled');
             }
-            wordEl.appendChild(sp);
+            if (ch === ' ') { wordEl.appendChild(sp); return; }
+            if (!palavra) { palavra = document.createElement('span'); palavra.className = 'fw-word'; wordEl.appendChild(palavra); }
+            palavra.appendChild(sp);
         });
 
         const keys = document.getElementById('forca-keys');
@@ -1453,6 +1456,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } else if (gameConfig.mode === 'ContinentePorPais') {
                 elements.feedback.textContent = `Ops! Era ${correctAnswer.continente}.`;
+                // só destaque: continua dando para tocar na certa, como antes
+                document.querySelectorAll('.text-option').forEach(o => { if (o.dataset.continente === correctAnswer.continente) o.classList.add('correct'); });
             } else {
                 elements.feedback.textContent = `Ops! Era ${correctAnswer.artigo} ${correctAnswer.nome}.`;
                 document.querySelectorAll('.text-option').forEach(o => {

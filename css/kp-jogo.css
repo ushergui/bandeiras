@@ -71,7 +71,10 @@
 #game-screen .memory-card-back { background: #fff; border-color: #fff; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.28); }
 #game-screen .memory-card-back--name { background: var(--kp-creme); border-color: var(--kp-creme); }
 #game-screen .memory-text { color: var(--kp-tinta); font-family: var(--kp-fonte); font-weight: 800; }
-#game-screen .memory-card.matched .memory-card-inner { opacity: .5; }
+/* par encontrado: continua virado, mais claro e com borda verde. A opacidade vai na face: na carta
+   inteira ela achata o 3D e o navegador mostra o lado fechado */
+#game-screen .memory-card.matched .memory-card-inner { opacity: 1; }
+#game-screen .memory-card.matched .memory-card-back { opacity: .75; box-shadow: 0 0 0 3px var(--kp-verde); }
 
 /* ───────── retorno e resultado ───────── */
 /* mensagem de acerto e de erro: papel creme e tinta. A cor vem em style="" do script.js, daí o !important.
@@ -88,4 +91,36 @@
 #game-screen .game-controls button, #game-screen #hint-button:hover { background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box !important; color: var(--kp-tinta) !important; border: 0 !important; border-radius: 0; box-shadow: none; font: 800 1.05rem var(--kp-fonte); }
 #game-screen #next-button, #game-screen #play-again-button { background-image: var(--kp-botao-manga) !important; }
 #game-screen #facts-button { background-image: var(--kp-botao-ceu) !important; }
+/* ───────── cabe na tela (etapa 3): só tamanhos e espaços, a ordem não muda ───────── */
+/* o estilo de toque do celular dá largura mínima aos botões: no teclado isso cortava a última coluna */
+#game-screen .fk { min-width: 0; width: 100%; aspect-ratio: auto; }
+#game-screen .fw-word { display: flex; flex-wrap: wrap; justify-content: center; gap: inherit; max-width: 100%; }
+@media (max-width: 767.98px) { #game-screen .forca-word { column-gap: 3px; } #game-screen .fw-slot { min-width: 19px; padding: 0 1px; } }
+/* contorno: altura pela tela, não pelo desenho do país */
+#game-screen .shape-options .shape-option { aspect-ratio: auto; height: clamp(88px, calc((100dvh - 430px) / 2), 150px); min-height: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+#game-screen .shape-option img { min-height: 0; }
+@media (min-width: 768px) {
+  #game-screen:has(.shape-options) .question-media img { width: auto; height: min(150px, 15dvh); }
+  #game-screen .shape-options .shape-option { height: clamp(88px, calc((100dvh - 556px) / 2), 170px); }
+  /* memória: no máximo 4 linhas no computador, então a largura da grade limita a altura */
+  #game-screen .memory-grid { max-width: min(820px, calc(var(--mem-cols, 4) * (100dvh - 420px) * .36)); }
+}
+/* celular baixo (360x640) */
+@media (max-width: 767.98px) and (max-height: 700px) {
+  #game-screen:has(#forca-container:not(.hidden)), #game-screen:has(.shape-options), #game-screen:has(#memory-game-container:not(.hidden)) { gap: 8px; }
+  #game-screen .forca { gap: 6px; padding: 0; }
+  #game-screen .forca-main { gap: 6px; }
+  #game-screen .forca-hint { font-size: .85rem; }
+  #game-screen .forca-gallows-col { flex-direction: row; gap: 10px; }
+  #game-screen .forca-svg { width: 76px; height: 88px; padding: 6px; }
+  #game-screen .forca-right { gap: 8px; }
+  #game-screen .forca-word { gap: 3px; }
+  #game-screen .fw-slot { min-width: 15px; height: 26px; padding: 0 1px; font-size: 1.05rem; border-bottom-width: 3px; }
+  #game-screen .fw-space { width: 10px; }
+  #game-screen:has(.shape-options) .question-media { margin: 0; }
+  #game-screen:has(.shape-options) .question-media img { width: auto; height: 84px; padding: 5px; }
+  #game-screen .shape-options { gap: 8px; }
+  /* 32 cartas: um pouco mais baixas para as 8 linhas caberem */
+  #game-screen .memory-grid:has(> :nth-child(25)) .memory-card { aspect-ratio: 9 / 5; }
+}
 @media (prefers-reduced-motion: reduce) { #game-screen .replay-audio.playing { animation: none; } }
