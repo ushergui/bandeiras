@@ -27,7 +27,7 @@
   };
   var SURPRESA = { carona: 'carona', mala: 'mala', vento: 'vento', ima: 'ima', tunel: 'tunel', passaporte: 'passaporte', dobro: 'dobro', presente: 'presente' };
   function fig(n) { return NOVAS[n] ? A.adesivo(NOVAS[n]) : A.fig(n); }
-  var ESPECIAL = { dobro: 'vezes2', rapida: 'raio', troca: 'ev_trocar' };
+  var ESPECIAL = { dobro: 'vezes2', troca: 'ev_trocar' };
   // sinais lisos, sem a borda de adesivo
   function sinal(n, cor) { return '<svg viewBox="0 0 100 100" width="100%" height="100%">' + (cor ? NOVAS[n].replace(C.creme, cor) : NOVAS[n]) + '</svg>'; }
   window.ADV_FIG = { sinal: sinal, fig: fig, especial: function (n) { return fig(ESPECIAL[n]); }, surpresa: function (n) { return fig(SURPRESA[n]); } };

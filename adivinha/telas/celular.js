@@ -211,9 +211,20 @@
     var c = v.carta;
     return '<ol class="adv-antes">' + c.dicas.slice(0, -1).map(function (t, i) { return '<li><b>' + (i + 1) + '</b> ' + esc(t) + '</li>'; }).reverse().join('') + '</ol>';
   }
+  // só conta o resultado depois que as portas da TV abriram
+  function telaPortas() {
+    var r = v.portas, errou, acertou, depois;
+    if (!r || resta() > 1100 + (r.errados.length ? 4000 + 250 * r.errados.length : 0)) return olhe('Olhe na TV!', 'Será que era isso?');
+    acertou = r.certos.indexOf(eu.id) >= 0;
+    errou = r.errados.some(function (x) { return x.id === eu.id; });
+    if (acertou) return olhe('Você acertou!', r.chance ? 'Agora é a última tentativa dos outros. Não conte para ninguém!' : 'Vem aí a resposta.');
+    if (!errou && r.passaram.indexOf(eu.id) < 0) return olhe('Olhe na TV!');
+    depois = r.acaba ? 'Vem aí a resposta.' : r.chance ? 'Você ainda tem uma última tentativa. Vem aí mais uma dica!' : 'Vem aí a próxima dica.';
+    return olhe(errou ? 'Não foi dessa vez!' : r.certos.length > 1 ? r.certos.length + ' pessoas acertaram!' : r.certos.length ? esc(nome(v, r.certos[0])) + ' acertou!' : 'Ninguém acertou', depois);
+  }
   function telaDica() {
     var c = v.carta, m = v.meu, faltam = (v.faltam || []).filter(function (id) { return id !== eu.id; });
-    var cab = '<div class="adv-cab"><span><b>' + esc(c.tipo) + '</b> · ' + (c.ultima ? 'última chance' : 'dica ' + c.k + ' de ' + c.total) + (v.desempate ? '' : ' · vale ' + c.vale) + '</span><b class="adv-relogio" id="adv-relogio"></b></div>';
+    var cab = '<div class="adv-cab"><span><b>' + esc(c.tipo) + '</b> · ' + (c.ultima ? 'última tentativa' : 'dica ' + c.k + ' de ' + c.total) + (v.desempate ? '' : ' · vale ' + c.vale) + '</span><b class="adv-relogio" id="adv-relogio"></b></div>';
     var agora = '<div class="adv-agora bloco-creme"><p>' + esc(c.dicas[c.dicas.length - 1]) + '</p></div>';
     if (v.desistiram.indexOf(eu.id) >= 0) return olhe('Você desistiu desta carta', 'Na próxima você volta. Não perde nada!');
     if (!m || !m.joga) return olhe(v.acertaram.indexOf(eu.id) >= 0 ? 'Você já acertou!' : 'Carta final', v.acertaram.indexOf(eu.id) >= 0 ? 'Agora é só assistir. Não conte para ninguém!' : 'Agora é entre os empatados.');
@@ -258,7 +269,7 @@
     if (f === 'explica') return telaExplica();
     if (f === 'tema') return olhe('Carta ' + v.cartas, 'Olhe na TV: a roleta escolhe o tema.');
     if (f === 'dica') return telaDica();
-    if (f === 'portas') return olhe('Olhe na TV!', 'Será que era isso?');
+    if (f === 'portas') return telaPortas();
     if (f === 'alvo' && v.pendencia.quem === eu.id) return telaAlvo();
     if (f === 'alvo') return olhe(esc(nome(v, v.pendencia.quem)) + ' está escolhendo alguém');
     return telaResultado();
@@ -280,6 +291,7 @@
 
   function tique() {
     var r = resta(), e = $('adv-relogio'), s, caixa = $('adv-palpite');
+    if (v.fase === 'portas') poe('adv-tela', tela());
     if (!e) return;
     // enquanto a narradora lê, o relógio não corre; já dá para responder
     if (v.fase === 'dica' && r > v.tempo) { e.textContent = 'lendo…'; e.className = 'adv-relogio adv-lendo'; return; }

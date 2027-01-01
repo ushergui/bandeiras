@@ -161,7 +161,7 @@ test('cartas vistas ficam com a família, mesmo em sala nova', async () => {
   const vista = certa(primeira.tv.v);
   const respostas = [];
   for (let i = 0; i < 5; i++) {
-    srv.tempo.avanca(60_000);
+    srv.tempo.avanca(45_000); // as salas de antes não chegam a abrir outra carta
     const s = (await posta(srv.base, 'sala', { familia: primeira.tv.familia })).json;
     const tv = new Cliente('tv'); tv.segredo = s.segredo; await tv.liga(srv.base, s.codigo);
     const gente = [];

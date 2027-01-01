@@ -87,14 +87,15 @@
   setInterval(avisaSom, 700);
   function narradora() { return v.temVoz && v.tvSom && v.cfg.narradora !== false && somOk(); }
   function falando() { return !!tocando.voz || !!(tag && !ctx && !tag.paused && !tag.ended); }
-  // "Dica número X", meio segundo e a dica; antes, se for o caso, "Última chance!"
+  // "Dica número X", meio segundo e a dica; antes, se for o caso, o aviso da última tentativa
+  function falaChance() { return v.acertaram.length > 1 ? 'chance-mais' : 'chance-uma'; }
   function leDica(url) {
     var c = v.carta, numero = 'adivinha/fixas/dica-' + (c.k >= c.total ? 'ultima' : c.k) + '.mp3';
     function dica() { toca('voz', url, 1); }
     function anuncia() { toca('voz', numero, 1, function () { daqui(500, dica); }); }
     lendoVoz = true;
     if (ctx) baixa(url);
-    if (c.ultima) toca('voz', 'adivinha/chance.mp3', 1, anuncia); else anuncia();
+    if (c.ultima) narra(falaChance(), anuncia); else anuncia();
   }
   // a resposta espera a fala que estiver no ar
   function leResposta(url) {
@@ -323,7 +324,7 @@
   function pintaCarta() {
     var c = v.carta, n = c.dicas.length, x = c.especial, falta = pintaTurma(), l = $('adv-lista'), p = $('adv-nova').firstChild;
     poe('adv-tipo', '<b>' + esc(c.tipo) + '</b>' + (x ? '<small>' + ADV.ESPECIAIS[x].curto + '</small>' : v.desempate ? '<small>carta final</small>' : ''));
-    poe('adv-qual', c.ultima ? '<b class="adv-final-t">Última chance!</b>' : 'Dica <b>' + c.k + '</b> de ' + c.total);
+    poe('adv-qual', c.ultima ? '<b class="adv-final-t">Última tentativa!</b>' : 'Dica <b>' + c.k + '</b> de ' + c.total);
     poe('adv-vale', v.desempate ? '' : 'Vale <b>' + c.vale + '</b>');
     poe('adv-estado', v.fase !== 'dica' ? '&nbsp;' : !falta ? 'Todo mundo respondeu!' : falta > 4 ? 'Faltam ' + falta + ' pessoas' : (falta > 1 ? 'Faltam ' : 'Falta ') + v.faltam.map(function (id) { return '<b>' + esc(nome(v, id)) + '</b>'; }).join(', '));
     if (feito.dica !== v.cartas + ':' + n) {
@@ -402,8 +403,8 @@
       });
       $('adv-fim-portas').innerHTML = h;
       $('adv-fim-portas').className = 'adv-gente' + (n > 6 ? 'c' : n > 2 ? 'b' : 'a');
-      poe('adv-portas-t', r.certos.length ? (r.chance ? 'Os outros têm uma última chance!' : r.certos.length > 1 ? 'Acertaram!' : esc(nome(v, r.certos[0])) + ' acertou!') : 'Ninguém acertou…');
-      if (r.certos.length) narra('acertou'); else if (r.acaba) narra('ninguem-2');
+      poe('adv-portas-t', r.certos.length ? (r.chance ? (r.certos.length > 1 ? r.certos.length + ' pessoas acertaram!' : 'Uma pessoa acertou!') + ' Última tentativa para quem falta!' : r.certos.length > 1 ? 'Acertaram!' : esc(nome(v, r.certos[0])) + ' acertou!') : r.acaba ? (v.acertaram.length ? 'Não foi dessa vez…' : 'Ninguém acertou…') : 'Ninguém acertou… Vem aí a próxima dica!');
+      if (r.certos.length) narra('acertou'); else if (r.acaba && !v.acertaram.length) narra('ninguem-2');
     }
     if (jaFoi) { classe('adv-parado'); chega(); revelaPortas(); conta(); return; }
     poe('adv-portas-t', 'Será?');
@@ -466,8 +467,12 @@
       } else if (a.tipo === 'anda') {
         enfileira(function (pronto) {
           if (atual !== 'adv-tabuleiro') { pronto(); return; }
-          if (a.causa === 'erros') som('sfx/wrong', 0.4);
-          tabuleiro.anda(a.passos, a.causa, onde, v.jogadores, function () {}, function () { som('sfx/coin', 0.4); pronto(); });
+          if (a.causa === 'erros') {
+            som('sfx/wrong', 0.4);
+            poe('adv-placa', '<b class="adv-era">' + (a.passos.length > 2 ? a.passos.length + ' pessoas voltam' : a.passos.map(function (p) { return esc(nome(v, p.id)); }).join(' e ') + (a.passos.length > 1 ? ' voltam' : ' volta')) + '</b><span>a cada 2 erros, volta 1 casa</span>');
+            cabeEra();
+          }
+          tabuleiro.anda(a.passos, a.causa, onde, v.jogadores, function () {}, function () { som('sfx/coin', 0.4); if (a.causa !== 'erros') { pronto(); return; } espera = setTimeout(function () { poe('adv-placa', placa()); cabeEra(); pronto(); }, 1500); });
         });
       } else if (a.tipo === 'alvo' && VERBO[a.acao]) recado(esc(nome(v, a.quem)) + ' ' + VERBO[a.acao] + ' <b>' + esc(nome(v, a.alvo)) + '</b>');
       else if (a.tipo === 'protegido') recado('O passaporte protegeu <b>' + esc(nome(v, a.quem)) + '</b>!');
@@ -552,7 +557,7 @@
         som(v.carta.ultima ? 'sfx/streak' : 'sfx/whoosh', 0.5);
         lendoVoz = false;
         if (v.voz && v.voz.dica && resta() > v.tempo) leDica(v.voz.dica);
-        else if (v.carta.ultima) narra('chance');
+        else if (v.carta.ultima) narra(falaChance());
       }
     }
     if (v.fase === 'portas' && novaFase) pintaPortas(resta() < 5500);

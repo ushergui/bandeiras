@@ -34,7 +34,7 @@ export function partida({ n, casas, seed }) {
     }
     if (e.fase === 'dica') {
       const devem = ids.filter((id) => !(id in e.carta.acertos) && (!e.desempate || e.desempate.empatados.includes(id)));
-      const ordem = devem.map((id) => [PENSA[0] + s() * (PENSA[1] - PENSA[0]) * (e.carta.especial === 'rapida' ? 0.5 : 1), id]).sort((a, b) => a[0] - b[0]);
+      const ordem = devem.map((id) => [PENSA[0] + s() * (PENSA[1] - PENSA[0]), id]).sort((a, b) => a[0] - b[0]);
       const inicio = agora;
       for (const [t, id] of ordem) {
         agora = inicio + t * 1000;

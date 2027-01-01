@@ -113,7 +113,7 @@ test('sem som na TV, narradora desligada ou sem pasta: tudo como antes', async (
   for (const opcoes of [{ som: false }, { config: { narradora: false } }, { vozes: join(pastaNova(), 'nao-existe') }]) {
     const { srv, mesa, tema } = await partida(3, opcoes);
     assert.ok(tema.restante <= VALORES.tema + VALORES.temaEspecial);
-    assert.ok(mesa.tv.v.restante <= VALORES.dica);
+    assert.ok(mesa.tv.v.restante <= VALORES.dicaMuda);
     assert.equal(mesa.tv.v.voz, undefined);
     assert.ok(!mesa.tv.bruto.includes('api/voz'));
     await srv.desce();
@@ -124,7 +124,7 @@ test('falta o áudio de uma dica: aquela não é lida', async () => {
   const vozes = pastaDeVozes();
   for (const c of cartas) for (const d of c.dicas) rmSync(join(vozes, nomeDaVoz(c.id, d.t)));
   const { srv, mesa } = await partida(3, { vozes });
-  assert.ok(mesa.tv.v.restante <= VALORES.dica);
+  assert.ok(mesa.tv.v.restante <= VALORES.dicaMuda);
   assert.equal(mesa.tv.v.voz, undefined);
   await srv.desce();
 });
@@ -173,7 +173,7 @@ test('reinício no meio da leitura e TV que cai', async () => {
   await passa(srv, 4_100);
   await passa(srv, mesa.gente[0].v.restante + VALORES.folga + 100);
   assert.equal(mesa.gente[0].v.carta.k, 2);
-  assert.ok(mesa.gente[0].v.restante <= VALORES.dica);
+  assert.ok(mesa.gente[0].v.restante <= VALORES.dicaMuda);
   await srv.desce();
 });
 
@@ -185,19 +185,17 @@ test('o celular não diz à TV se o som funciona', async () => {
   await srv.desce();
 });
 
-test('relâmpago, última chance e dez dicas: o tempo certo em cada uma, até o pódio', async () => {
+test('última tentativa e dez dicas: o tempo certo em cada uma, até o pódio', async () => {
   const { srv, mesa } = await partida(3, { config: { duracao: 'longa' } });
-  let relampago = 0, chance = 0, dez = 0, visto = '';
+  let chance = 0, dez = 0, visto = '';
   for (let i = 0; mesa.tv.v.fase !== 'podio' && i < 2000; i++) {
     const v = mesa.tv.v;
     if (v.fase === 'dica' && visto !== v.faseId) {
       visto = v.faseId;
-      const rapida = v.carta.especial === 'rapida';
-      assert.equal(v.tempo, rapida ? VALORES.dicaRapida : VALORES.dica);
+      assert.equal(v.tempo, VALORES.dica);
       const fixa = msFixa(v.carta.k >= 10 ? 'dica-ultima' : `dica-${v.carta.k}`);
-      const espera = v.tempo + (v.carta.ultima ? VALORES.falaChance : 0) + fixa + VALORES.pausaLeitura + falas.get(arquivo(v)).length / 5 + VALORES.folgaLeitura;
+      const espera = v.tempo + (v.carta.ultima ? VALORES.falaChance[v.acertaram.length > 1 ? 1 : 0] : 0) + fixa + VALORES.pausaLeitura + falas.get(arquivo(v)).length / 5 + VALORES.folgaLeitura;
       assert.ok(Math.abs(v.restante - espera) <= 30, `dica ${v.carta.k}: ${v.restante} x ${espera}`);
-      if (rapida) relampago++;
       if (v.carta.ultima) chance++;
       if (v.carta.k === 10) dez++;
       // na última chance ninguém acerta; antes disso, de vez em quando alguém acerta
@@ -206,7 +204,7 @@ test('relâmpago, última chance e dez dicas: o tempo certo em cada uma, até o 
     } else await passa(srv, (v.restante ?? 1000) + 1_300);
   }
   assert.equal(mesa.tv.v.fase, 'podio');
-  assert.ok(chance && dez && relampago, `última chance ${chance}, décima ${dez}, relâmpago ${relampago}`);
+  assert.ok(chance && dez, `última tentativa ${chance}, décima ${dez}`);
   assert.equal(mesa.tv.v.voz, undefined);
   // o segredo, mensagem por mensagem, da partida inteira
   confere(mesa, assert);

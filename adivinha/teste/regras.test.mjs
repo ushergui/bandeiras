@@ -40,9 +40,9 @@ test('todos responderam: segue na hora; ninguém arriscou: vai direto para a pr�
   assert.deepEqual(m.e.carta.rodada.errados, [{ id: 'p1', texto: 'banana' }]);
   m.passa(); assert.equal(m.e.carta.k, 3);
 });
-test('40 segundos por dica; quem não responde passa sem custo', () => {
+test('sem narradora, 30 segundos por dica; quem não responde passa sem custo', () => {
   const m = new Mesa(2);
-  assert.equal(visao(m.e, 'tv', baralho, m.agora).restante, 40_000);
+  assert.equal(visao(m.e, 'tv', baralho, m.agora).restante, 30_000);
   m.faz('palpite', 'p0', { texto: 'x1' }); m.passa();
   assert.equal(m.e.fase, 'portas'); assert.deepEqual(m.e.carta.rodada.passaram, ['p1']); assert.equal(m.e.jogadores.p1.erros, 0);
 });
@@ -90,26 +90,26 @@ test('dez dicas: difíceis antes, as duas fáceis no fim, sem repetir, e nem sem
   }
   assert.ok(vistas.size > 25);
 });
-test('cartas especiais: a cada 3 ou 4, nunca a mesma em seguida; troca só na primeira metade', () => {
+test('cartas especiais: a cada 3 ou 4 cartas, ou uma vez pulada para não repetir; troca só na primeira metade', () => {
   let antes = null, saiu = new Set();
   for (let seed = 1; seed < 40; seed++) {
     const m = new Mesa(3, { seed, especial: true }), em = [];
     for (let c = 1; c <= 14 && m.e.fase !== 'podio'; c++) {
       const x = m.e.carta.especial, lider = Math.max(...m.pos());
-      if (x) { em.push(c); assert.ok(ESPECIAIS.includes(x)); if (em.length > 1) assert.notEqual(x, antes); if (x === 'troca') assert.ok(lider > 0 && lider < m.e.tabuleiro.fim / 2); antes = x; saiu.add(x); }
+      if (x) { em.push(c); assert.ok(ESPECIAIS.includes(x)); if (em.length > 1 && c - em[em.length - 2] <= 4) assert.notEqual(x, antes); if (x === 'troca') assert.ok(lider > 0 && lider < m.e.tabuleiro.fim / 2); antes = x; saiu.add(x); }
       m.ate('dica'); for (let k = 0; k < 5; k++) m.dica(); m.dica({ p0: 'certo' }); m.passa(); m.dica();
       const n = m.e.cartas; for (let i = 0; m.e.cartas === n && m.e.fase !== 'podio'; i++) { assert.ok(i < 20); m.passa(); }
     }
-    em.forEach((c, i) => assert.ok([3, 4].includes(c - (em[i - 1] || 0)), em.join()));
+    em.forEach((c, i) => assert.ok([3, 4, 6, 7, 8].includes(c - (em[i - 1] || 0)), em.join()));
   }
-  assert.equal(saiu.size, 3);
+  assert.equal(saiu.size, 2);
 });
-test('carta em dobro vale 20 na 1ª; a rápida tem 20 s', () => {
+test('carta em dobro vale 20 na 1ª e nunca vem duas vezes seguidas', () => {
   const m = new Mesa(2);
-  m.e.ateEspecial = 1; m.e.especialAntes = 'rapida'; m.dica({ p0: 'certo', p1: 'certo' }); m.e.jogadores.p0.pos = 25; m.ate('tema');
+  m.e.ateEspecial = 1; m.e.especialAntes = null; m.dica({ p0: 'certo', p1: 'certo' }); m.e.jogadores.p0.pos = 25; m.ate('tema');
   assert.equal(m.e.carta.especial, 'dobro'); m.passa(); assert.equal(m.e.carta.vale, 20);
   const z = new Mesa(2); z.e.ateEspecial = 1; z.e.especialAntes = 'dobro'; z.e.jogadores.p0.pos = 25; z.dica({ p0: 'certo', p1: 'certo' }); z.ate('dica');
-  assert.equal(z.e.carta.especial, 'rapida'); assert.equal(visao(z.e, 'tv', baralho, z.agora).restante, 20_000);
+  assert.equal(z.e.carta.especial, null);
 });
 test('troca de lugar: escolhe alguém à frente; sem escolha, troca com o líder; passaporte protege', () => {
   const arma = () => { const m = new Mesa(3); m.e.carta.especial = 'troca'; Object.assign(m.e.jogadores.p1, { pos: 14 }); m.e.jogadores.p2.pos = 18; m.dica({ p0: 'certo' }); m.passa(); m.dica(); m.passa(); return m; };
@@ -149,7 +149,7 @@ test('quedas: quem caiu não segura; sozinho pausa e volta com o tempo que falta
   const m = new Mesa(3); m.faz('passar', 'p0'); m.faz('passar', 'p1');
   m.faz('conexao', 'p2', { ligado: false }); assert.equal(m.e.carta.k, 2);
   m.agora += 10_000; m.faz('conexao', 'p1', { ligado: false }); assert.equal(m.e.pausa.motivo, 'sozinho'); assert.equal(m.e.prazo, null);
-  m.agora += 500_000; m.faz('conexao', 'p1', { ligado: true }); assert.equal(m.e.fase, 'dica'); assert.equal(m.e.prazo - m.agora, 31_200);
+  m.agora += 500_000; m.faz('conexao', 'p1', { ligado: true }); assert.equal(m.e.fase, 'dica'); assert.equal(m.e.prazo - m.agora, 21_200);
 });
 test('quem chega no meio entra na próxima carta na casa do último; quem sai e volta não ganha casas', () => {
   const m = new Mesa(3); m.e.jogadores.p0.pos = 12; m.e.jogadores.p1.pos = 7; m.e.jogadores.p2.pos = 3;
