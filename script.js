@@ -1924,6 +1924,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const c = p.toLowerCase().replace(/ /g, '_').replace(/\./g, '');
         const a = new Audio(`assets/audio/${c}.mp3`);
         a.play().catch(e => { });
+        return a;
     }
 
     (function wireReplayAudio() {
@@ -2439,6 +2440,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'facts-modal': 'close-facts-button',
         'ot-compose-modal': 'otc-close',
         'kp-sair-modal': 'kp-sair-cancela',
+        'fig-zoom': 'fig-zoom-close',
     };
     function dismissModal(bd) {
         bd.classList.add('hidden');
@@ -2454,7 +2456,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
     document.addEventListener('keydown', e => {
-        if (e.key !== 'Escape') return;
+        if (e.key !== 'Escape' || _zoom) return;   // com o zoom aberto, o Esc fecha só ele
         document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach(bd => {
             if (!MODAL_KEEP_OPEN.includes(bd.id)) dismissModal(bd);
         });
@@ -3105,6 +3107,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // aproxima a figurinha pra ver detalhes (não tira do álbum, só amplia)
     // opts.reveal = mostra a imagem de verdade mesmo sem estar colada (ex.: prêmio da máquina)
+    // zoom aberto: quem tinha o foco, qual figurinha e a narração tocando
+    let _zoom = null;
+    function paraNarracaoZoom() { if (_zoom && _zoom.audio) { _zoom.audio.pause(); _zoom.audio = null; } }
+    function narraZoom(caminho, force) { paraNarracaoZoom(); if (_zoom) _zoom.audio = playAudio(caminho, force) || null; }
+
     function openFigZoom(code, opts) {
         opts = opts || {};
         const c = albumItem(code);
@@ -3129,6 +3136,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="fig-foot"><span class="fig-name fig-name-locked">???</span></div></div></div>`;
         }
         cardEl.querySelectorAll('img').forEach(i => i.loading = 'eager');
+        paraNarracaoZoom();
+        _zoom = { origem: _zoom ? _zoom.origem : document.activeElement, code, audio: null };
 
         // bandeirinha ao lado do "onde" (associação objeto ↔ bandeira)
         const FLAG = p => `<img class="fz-flag" src="${p}" alt="" onerror="this.style.display='none'">`;
@@ -3201,12 +3210,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (moreBtn) moreBtn.addEventListener('click', () => {
             info.querySelector('.fz-more').classList.remove('hidden');
             moreBtn.classList.add('hidden');
-            if (saiba.audio) playAudio(saiba.audio);   // narradora (só se "Vozes" ligado)
+            if (saiba.audio) narraZoom(saiba.audio);   // narradora (só se "Vozes" ligado)
+            const texto = info.querySelector('.fz-more');
+            info.scrollTop += texto.getBoundingClientRect().top - info.getBoundingClientRect().top - 14;
+            if (playBtn) playBtn.focus({ preventScroll: true });
         });
         const playBtn = info.querySelector('.fz-play');
-        if (playBtn) playBtn.addEventListener('click', () => { playAudio(saiba.audio, true); });
+        if (playBtn) playBtn.addEventListener('click', () => { narraZoom(saiba.audio, true); });
 
         box.classList.remove('hidden');
+        info.scrollTop = 0;
+        document.getElementById('fig-zoom-close').focus({ preventScroll: true });
         requestAnimationFrame(() => fitFigNames(cardEl));
         if (window.SFX) window.SFX.play('tap');
     }
@@ -3241,6 +3255,14 @@ document.addEventListener('DOMContentLoaded', () => {
     function closeFigZoom() {
         const box = document.getElementById('fig-zoom');
         if (box) box.classList.add('hidden');
+        if (!_zoom) return;
+        paraNarracaoZoom();
+        const { origem, code } = _zoom;
+        _zoom = null;
+        // colar redesenha o álbum: sem o elemento de antes, procura a mesma figurinha
+        const volta = origem && origem.isConnected && origem !== document.body ? origem
+            : [...document.querySelectorAll(`[data-code="${code}"]`)].find(e => e.offsetParent);
+        if (volta) volta.focus({ preventScroll: true });
     }
 
     // encolhe o nome da figurinha até caber (a figurinha NUNCA muda de largura)
@@ -6028,9 +6050,20 @@ document.addEventListener('DOMContentLoaded', () => {
     (function wireFigZoom() {
         const box = document.getElementById('fig-zoom');
         if (!box) return;
-        box.addEventListener('click', e => { if (e.target === box) closeFigZoom(); });
+        const palco = box.querySelector('.fig-zoom-stage');
+        box.addEventListener('click', e => { if (e.target === box || e.target === palco) closeFigZoom(); });
         document.getElementById('fig-zoom-close').addEventListener('click', closeFigZoom);
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFigZoom(); });
+        document.addEventListener('keydown', e => {
+            if (!_zoom) return;
+            if (e.key === 'Escape') { closeFigZoom(); return; }
+            if (e.key !== 'Tab') return;
+            // o Tab fica preso na janela
+            const alvos = [...box.querySelectorAll('button')].filter(b => b.offsetParent);
+            if (!alvos.length) return;
+            const i = alvos.indexOf(document.activeElement);
+            e.preventDefault();
+            alvos[(i + (e.shiftKey ? -1 : 1) + alvos.length) % alvos.length].focus();
+        });
     })();
     document.getElementById('trades-confirm').addEventListener('click', () => {
         if (!tradeGive || !tradeGet || !tradeOther) return;

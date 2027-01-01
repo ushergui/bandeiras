@@ -1,6 +1,6 @@
 /* Visual de papel, etapa 5: álbum (capa, coleções e páginas). Carrega depois de kp-jogo.css.
    Textura só no fundo da tela; figurinha sem filtro, sombra ou animação novos.
-   Tudo preso a #album-menu: zoom, pacotes e trocas são de outras etapas. */
+   As regras do álbum ficam presas a #album-menu; as do zoom (etapa 6), a #fig-zoom. */
 
 body[data-kp-fundo="album"] { --papel: #2b59c3; --kp-raio: #2450b0; }
 /* o fundo numa camada própria: sem isso ele é repintado a cada quadro da rolagem */
@@ -72,3 +72,24 @@ body[data-kp-fundo="album"] #papel-fundo { will-change: transform; }
 #album-glue-nav button:focus-visible, #album-top-btn:focus-visible { outline: 3px solid var(--kp-tinta); outline-offset: 2px; }
 #album-menu .album-page-head { gap: 8px; }
 #album-menu #album-continent-name .kp-br { width: 1.5em; height: auto; vertical-align: -.15em; border-radius: 3px; }
+
+/* ───────── zoom da figurinha (abre do álbum, do passaporte e da máquina de troca) ─────────
+   O papel é só a moldura: figurinha, raridade e brilho não mudam. */
+#fig-zoom { z-index: 1100; grid-template: 100% / 100%; padding: 12px; background: rgba(29, 26, 43, .93); backdrop-filter: none; -webkit-backdrop-filter: none; }
+#fig-zoom .fig-zoom-stage { height: 100%; min-height: 0; justify-self: center; justify-content: center; gap: 8px; }
+/* a largura também olha a altura da tela, para sobrar lugar para o texto */
+#fig-zoom .fig-zoom-card { flex: none; box-sizing: content-box; width: min(64vw, 280px, 38vh); padding: 12px; background: var(--kp-bloco-azul) 0 0 / 100% 100% no-repeat; }
+#fig-zoom .fig-zoom-info { flex: 0 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain;
+  --text-white: var(--kp-tinta); --text-muted: var(--kp-tinta); color: var(--kp-tinta); font-family: var(--kp-fonte);
+  background: var(--kp-bloco-creme) 0 0 / 100% 100% no-repeat; border: 0; border-radius: 0; padding: 18px 18px 22px; }
+#fig-zoom .fig-zoom-info h3 { font-family: var(--kp-titulo); font-weight: 400; color: var(--kp-tinta); }
+#fig-zoom .fig-zoom-info p { color: var(--kp-tinta); font-weight: 600; }
+#fig-zoom .fz-code { background: var(--kp-tinta); color: var(--kp-creme); }
+#fig-zoom .fig-zoom-info .fz-rar { color: var(--kp-tinta); font-weight: 800; }
+#fig-zoom .fz-flags-row img, #fig-zoom .fz-flag { border-color: var(--kp-tinta); box-shadow: none; }
+#fig-zoom .fz-glue-btn, #fig-zoom .fz-more-btn, #fig-zoom .fz-play {
+  background: var(--kp-botao-ceu) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; color: var(--kp-tinta); font-family: var(--kp-fonte); }
+#fig-zoom .fz-glue-btn { background-image: var(--kp-botao-manga); }
+#fig-zoom .fig-zoom-x { background: var(--kp-coral); border: 2px solid var(--kp-creme); color: var(--kp-creme); font-weight: 800; }
+#fig-zoom button:focus-visible { outline: 3px solid var(--kp-manga); outline-offset: 2px; }
+#fig-zoom .fz-glue-btn:focus-visible, #fig-zoom .fz-more-btn:focus-visible, #fig-zoom .fz-play:focus-visible { outline-color: var(--kp-azul); }
