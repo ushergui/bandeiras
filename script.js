@@ -2934,22 +2934,22 @@ document.addEventListener('DOMContentLoaded', () => {
         'Tabela periódica'   // sempre o último livro do álbum
     ];
     const CONTINENT_META = {
-        'América do Sul':   { emoji: '🌎', accent: '#34d399', sigla: 'AMS' },
-        'América do Norte': { emoji: '🗽', accent: '#60a5fa', sigla: 'AMN' },
-        'América Central':  { emoji: '🏝️', accent: '#c084fc', sigla: 'AMC' },
-        'Europa':           { emoji: '🏰', accent: '#818cf8', sigla: 'EUR' },
-        'Ásia':             { emoji: '⛩️', accent: '#f87171', sigla: 'ASI' },
-        'África':           { emoji: '🦁', accent: '#fbbf24', sigla: 'AFR' },
-        'Oceania':          { emoji: '🐨', accent: '#22d3ee', sigla: 'OCE' },
+        'América do Sul':   { emoji: '🌎', accent: '#34d399', sigla: 'AMS', kp: 'col-ams' },
+        'América do Norte': { emoji: '🗽', accent: '#60a5fa', sigla: 'AMN', kp: 'col-amn' },
+        'América Central':  { emoji: '🏝️', accent: '#c084fc', sigla: 'AMC', kp: 'col-amc' },
+        'Europa':           { emoji: '🏰', accent: '#818cf8', sigla: 'EUR', kp: 'col-eur' },
+        'Ásia':             { emoji: '⛩️', accent: '#f87171', sigla: 'ASI', kp: 'col-asi' },
+        'África':           { emoji: '🦁', accent: '#fbbf24', sigla: 'AFR', kp: 'col-afr' },
+        'Oceania':          { emoji: '🐨', accent: '#22d3ee', sigla: 'OCE', kp: 'col-oce' },
         'Estados do Brasil':  { emoji: '🇧🇷', flag: 'assets/flags/br.png', accent: '#22c55e', sigla: 'BRA' },
-        'Capitais do Brasil': { emoji: '🏙️', accent: '#f59e0b', sigla: 'CAP' },
-        'Frutas':             { emoji: '🍍', accent: '#f472b6', sigla: 'FRU' },
-        'Lendas do futebol':  { emoji: '⚽', accent: '#38bdf8', sigla: 'LEN' },
-        'Clubes':             { emoji: '🛡️', accent: '#a78bfa', sigla: 'CLU' },
-        'Animais em extinção':  { emoji: '🐾', accent: '#a3e635', sigla: 'ANI' },
-        'Legumes e hortaliças': { emoji: '🥕', accent: '#16a34a', sigla: 'LEG' },
-        'Comidas típicas':    { emoji: '🍲', accent: '#fb923c', sigla: 'COM' },
-        'Tabela periódica':   { emoji: '⚛️', accent: '#6366f1', sigla: 'ELE' },
+        'Capitais do Brasil': { emoji: '🏙️', accent: '#f59e0b', sigla: 'CAP', kp: 'col-cap' },
+        'Frutas':             { emoji: '🍍', accent: '#f472b6', sigla: 'FRU', kp: 'col-fru' },
+        'Lendas do futebol':  { emoji: '⚽', accent: '#38bdf8', sigla: 'LEN', kp: 'col-len' },
+        'Clubes':             { emoji: '🛡️', accent: '#a78bfa', sigla: 'CLU', kp: 'col-clu' },
+        'Animais em extinção':  { emoji: '🐾', accent: '#a3e635', sigla: 'ANI', kp: 'col-ani' },
+        'Legumes e hortaliças': { emoji: '🥕', accent: '#16a34a', sigla: 'LEG', kp: 'col-leg' },
+        'Comidas típicas':    { emoji: '🍲', accent: '#fb923c', sigla: 'COM', kp: 'col-com' },
+        'Tabela periódica':   { emoji: '⚛️', accent: '#6366f1', sigla: 'ELE', kp: 'col-ele' },
     };
     let currentContinent = null;
 
@@ -3092,7 +3092,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.style.setProperty('--tab-accent', meta.accent);
             const icon = meta.flag
                 ? `<img class="ct-flag" src="${meta.flag}" alt="" loading="lazy">`
-                : `<span class="ct-emoji">${meta.emoji}</span>`;
+                : `<span class="ct-emoji">${kpi(meta.kp || 'globo')}</span>`;
             btn.innerHTML = `${icon}<span class="ct-name">${cont}</span><span class="ct-count">${st.have}/${st.total}</span>`
                 + (g.count ? `<span class="ct-todo" title="${g.count} pra colar">${g.count}</span>` : '');
             btn.addEventListener('click', () => {
@@ -3148,20 +3148,21 @@ document.addEventListener('DOMContentLoaded', () => {
         // "onde"/bandeiras/curiosidade só aparecem se você já viu a figurinha
         // (colada, na pilha, ou reveal do pacote) -- senão é segredo total até desbloquear
         let where = '';
-        if (!owned) where = '🔒 Figurinha bloqueada';
+        if (!owned) where = `${kpi('cadeado')} Figurinha bloqueada`;
         else if (c._sec === 'lendas' || c._sec === 'clubes') where = FLAG(c._flag) + ` ${c._sub || c.continente}`;
-        else if (c._kind === 'fig') where = `${(CONTINENT_META[c.continente] || {}).emoji || '🎴'} ${c._sub || c.continente}`;
+        else if (c._kind === 'fig') where = `${kpi((CONTINENT_META[c.continente] || {}).kp || 'cartas')} ${c._sub || c.continente}`;
         else if (ufBra) where = FLAG(`assets/stickers/bra/${ufBra}.png`) + ` ${c._sub || ('Capital: ' + c.capital)}`;
-        else if (c._kind === 'img') where = `📍 ${c._sub}`;
-        else if (c._kind === 'flag') where = `🏛️ Capital: ${c.capital}`;
-        else where = `🌎 ${c.continente} · capital: ${c.capital}`;
+        else if (c._kind === 'img') where = `${kpi('pino')} ${c._sub}`;
+        else if (c._kind === 'flag') where = `${kpi('predio')} Capital: ${c.capital}`;
+        else where = `${kpi('globo')} ${c.continente} · capital: ${c.capital}`;
         const canGlueHere = !colada && (pilha.length > 0 || opts.reveal);
         const rarTxt = colada
-            ? (isShinyRar(colada, c) ? '✨ Figurinha brilhante'
-               : colada === 'base' ? 'Figurinha comum'
-               : (RARITY_LABELS[colada] || {}).text)
-            : canGlueHere ? '📥 Na sua pilha — falta colar no álbum'
-            : '🔒 Você ainda não tem essa figurinha';
+            ? (isShinyRar(colada, c) ? `${kpi('rar-brilho')} Figurinha brilhante`
+               : colada === 'base' ? `${kpi('rar-comum')} Figurinha comum`
+               // o rótulo é o mesmo do pacote, sem o emoji do fim
+               : `${kpi('rar-' + colada)} ${(RARITY_LABELS[colada] || {}).text.replace(/\s*\p{Extended_Pictographic}\uFE0F?/u, '')}`)
+            : canGlueHere ? `${kpi('pilha')} Na sua pilha — falta colar no álbum`
+            : `${kpi('cadeado')} Você ainda não tem essa figurinha`;
 
         // frutas/legumes/comidas/animais: bandeirinha(s) centralizadas embaixo (sem nomes)
         const FZ_FLAG_LBL = {
@@ -3447,9 +3448,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const st = continentStats(currentContinent);
         const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-        set('album-continent-name', `${meta.emoji} ${currentContinent}`);
         const titulo = document.getElementById('album-continent-name');
-        if (meta.flag && titulo) titulo.innerHTML = `<img class="kp-br" src="${meta.flag}" alt=""> ${esc(currentContinent)}`;
+        if (titulo) titulo.innerHTML = (meta.flag ? `<img class="kp-br" src="${meta.flag}" alt="">` : kpi(meta.kp || 'globo')) + ` ${esc(currentContinent)}`;
         set('album-continent-count', `${st.have}/${st.total}`);
 
         const totalHave = loadStickers().filter(s => s.colada).length;

@@ -26,6 +26,7 @@ body[data-kp-fundo="album"] #papel-fundo { will-change: transform; }
 /* ───────── coleções ───────── */
 #album-menu .continent-tab { background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; box-shadow: none; color: var(--kp-tinta); font-family: var(--kp-fonte); backdrop-filter: none; -webkit-backdrop-filter: none; }
 #album-menu .continent-tab .ct-count { opacity: 1; }
+#album-menu .continent-tab .ct-emoji > .kp-i { width: 1.35em; height: 1.15em; margin: -.08em 0 -.07em; vertical-align: top; }
 /* a aberta: manga + traço grosso embaixo (não só a cor) */
 #album-menu .continent-tab.active { background-image: var(--kp-botao-manga); color: var(--kp-tinta); }
 #album-menu .continent-tab.active::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 2px; height: 5px; border-radius: 3px; background: var(--kp-tinta); }
