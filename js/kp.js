@@ -36,10 +36,12 @@
   function p(d, cor) { return '<path d="' + d + '" fill="' + cor + '"/>'; }
   function b(x, y, r, cor) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + cor + '"/>'; }
   function l(d, w, cor) { return '<path d="' + d + '" fill="none" stroke="' + (cor || T) + '" stroke-width="' + (w || 8) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  // traço solto não ganha o contorno do adesivo: leva o branco por baixo
+  function lb(d, w, cor) { return l(d, w + 9, '#ffffff') + l(d, w, cor); }
   var CAIXA_SOM = p('M8 34H28L54 12V88L28 66H8Z', COR.manga);
   var NOVOS = {
     presente: p('M14 46H86V92H14Z', COR.coral) + p('M8 30H92V48H8Z', '#ff8a75') + p('M42 30H58V92H42Z', COR.manga) + p('M50 30C30 30 20 8 34 8C44 8 50 20 50 30C50 20 56 8 66 8C80 8 70 30 50 30Z', COR.manga),
-    som: CAIXA_SOM + p('M8 34H26V66H8Z', COR.coral) + l('M66 34C74 44 74 56 66 66M76 22C92 38 92 62 76 78', 9, COR.azul),
+    som: CAIXA_SOM + p('M8 34H26V66H8Z', COR.coral) + lb('M66 34C74 44 74 56 66 66M76 22C92 38 92 62 76 78', 9, COR.azul),
     estrela: p('M50 6L62 36L94 38L69 59L78 91L50 73L22 91L31 59L6 38L38 36Z', COR.manga) + p('M50 6L50 73L22 91L31 59L6 38L38 36Z', '#ffd066') + b(41, 52, 4.5, T) + b(59, 52, 4.5, T) + l('M43 62Q50 68 57 62', 4.5),
     coracao: p('M50 90C8 62 4 40 12 26C22 10 42 14 50 30C58 14 78 10 88 26C96 40 92 62 50 90Z', COR.coral),
     fogo: p('M52 4C58 24 82 34 82 62C82 82 68 95 50 95C32 95 18 82 18 63C18 48 27 42 30 30C37 34 40 40 41 45C49 34 54 20 52 4Z', COR.coral) + p('M51 46C57 56 68 60 67 74C66 86 58 90 50 90C41 90 33 84 33 75C33 66 40 62 42 56C48 62 52 58 51 46Z', COR.manga),
@@ -70,7 +72,7 @@
     embaralha: l('M10 28H30L68 72H84M10 72H30L68 28H84', 9, COR.ceu) + p('M78 14L96 28L78 42ZM78 58L96 72L78 86Z', COR.ceu),
     bolas: b(50, 50, 40, T) + b(50, 40, 20, COR.creme) + l('M50 32V48', 6, T),
     raio: p('M58 4L14 58H42L32 96L88 36H56Z', COR.coral) + p('M55 20L32 50H52L46 72L70 45H48Z', COR.manga),
-    cadeado: l('M30 48V32C30 4 70 4 70 32V48', 12, '#5d6b80') + p('M16 44H84V92H16Z', COR.manga) + p('M16 78H84V92H16Z', '#e58f12') + b(50, 62, 9, T) + p('M45 64H55L58 80H42Z', T),
+    cadeado: lb('M30 48V32C30 4 70 4 70 32V48', 12, '#5d6b80') + p('M16 44H84V92H16Z', COR.manga) + p('M16 78H84V92H16Z', '#e58f12') + b(50, 62, 9, T) + p('M45 64H55L58 80H42Z', T),
     pilha: p('M30 6L92 16L82 76L20 66Z', COR.coral) + p('M16 18L80 16L82 82L18 84Z', COR.azul) + p('M12 30H72V94H12Z', COR.creme) + l('M12 30H72V94H12Z', 6) + p('M42 44L47 56L60 57L50 65L53 78L42 71L31 78L34 65L24 57L37 56Z', COR.manga),
 
     // ───── coleções do álbum ─────
@@ -101,9 +103,9 @@
     // Legumes e hortaliças: cenoura
     'col-leg': p('M68 32C58 18 62 8 70 4C76 12 76 22 72 30ZM70 32C76 16 88 14 96 18C92 28 84 34 74 34ZM66 30C52 20 42 24 38 30C46 36 56 36 66 34Z', COR.verde) + p('M58 26C70 22 80 34 76 44C62 66 34 88 8 94C12 68 36 38 58 26Z', '#ff7a1a') + l('M44 44L56 52M30 62L40 68M62 34L70 40', 5, '#c4510a'),
     // Comidas típicas: panela fumegando
-    'col-com': l('M36 30C28 22 44 16 36 6M52 30C44 22 60 16 52 6M68 30C60 22 76 16 68 6', 7, COR.azul) + p('M12 48H88V62C88 82 72 92 50 92C28 92 12 82 12 62Z', COR.coral) + p('M6 38H94V50H6Z', '#b93323') + p('M2 54H14V66H2ZM86 54H98V66H86Z', T) + b(37, 66, 4.5, T) + b(63, 66, 4.5, T) + l('M42 75Q50 81 58 75', 4.5),
+    'col-com': lb('M36 30C28 22 44 16 36 6M52 30C44 22 60 16 52 6M68 30C60 22 76 16 68 6', 7, COR.azul) + p('M12 48H88V62C88 82 72 92 50 92C28 92 12 82 12 62Z', COR.coral) + p('M6 38H94V50H6Z', '#b93323') + p('M2 54H14V66H2ZM86 54H98V66H86Z', T) + b(37, 66, 4.5, T) + b(63, 66, 4.5, T) + l('M42 75Q50 81 58 75', 4.5),
     // Tabela periódica: átomo
-    'col-ele': l('M50 8C64 8 72 30 72 50C72 70 64 92 50 92C36 92 28 70 28 50C28 30 36 8 50 8Z', 7, COR.azul) + '<g transform="rotate(60 50 50)">' + l('M50 8C64 8 72 30 72 50C72 70 64 92 50 92C36 92 28 70 28 50C28 30 36 8 50 8Z', 7, COR.roxo) + '</g><g transform="rotate(-60 50 50)">' + l('M50 8C64 8 72 30 72 50C72 70 64 92 50 92C36 92 28 70 28 50C28 30 36 8 50 8Z', 7, '#1f8fc4') + '</g>' + b(50, 50, 15, COR.coral) + b(45, 45, 4, '#ffffff'),
+    'col-ele': lb('M50 8C64 8 72 30 72 50C72 70 64 92 50 92C36 92 28 70 28 50C28 30 36 8 50 8Z', 7, COR.azul) + '<g transform="rotate(60 50 50)">' + lb('M50 8C64 8 72 30 72 50C72 70 64 92 50 92C36 92 28 70 28 50C28 30 36 8 50 8Z', 7, COR.roxo) + '</g><g transform="rotate(-60 50 50)">' + lb('M50 8C64 8 72 30 72 50C72 70 64 92 50 92C36 92 28 70 28 50C28 30 36 8 50 8Z', 7, '#1f8fc4') + '</g>' + b(50, 50, 15, COR.coral) + b(45, 45, 4, '#ffffff'),
 
     // ───── raridades: cada uma com uma forma ─────
     'rar-comum': b(50, 50, 42, COR.azul) + b(50, 50, 28, COR.ceu) + p('M50 30L56 44L70 45L59 54L63 69L50 61L37 69L41 54L30 45L44 44Z', COR.creme),
