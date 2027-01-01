@@ -2629,10 +2629,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const RARITY_ORDER = ['base', 'shiny', 'roxa', 'bronze', 'prata', 'ouro'];
     const LEGEND_RARS = ['roxa', 'bronze', 'prata', 'ouro'];
     const RARITY_LABELS = {
-        ouro: { text: 'LENDA DOURADA ✨' }, prata: { text: 'LENDA PRATA 🥈' },
-        bronze: { text: 'LENDA BRONZE 🥉' }, roxa: { text: 'LENDA ROXA 💜' },
-        shiny: { text: 'BRILHANTE ✨' },
-        base: { text: 'NOVA! 🌍' },
+        ouro: { text: 'LENDA DOURADA', ic: 'rar-ouro' }, prata: { text: 'LENDA PRATA', ic: 'rar-prata' },
+        bronze: { text: 'LENDA BRONZE', ic: 'rar-bronze' }, roxa: { text: 'LENDA ROXA', ic: 'rar-roxa' },
+        shiny: { text: 'BRILHANTE', ic: 'rar-brilho' },
+        base: { text: 'NOVA!', ic: 'rar-comum' },
     };
     const SHINY_CHANCE = 0.10;   // 10% de qualquer figurinha sair brilhante no pacote (todos os livros)
     function isShinyRar(rar) { return rar === 'shiny'; }
@@ -6562,10 +6562,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span class="fig-bg"></span>
                         ${itemShape(r.country)}
                         <span class="fig-foil"></span>
-                        ${r.isNew ? '<span class="pc-star">★</span>' : ''}
+                        ${r.isNew ? `<span class="pc-star">${kpi('estrela')}</span>` : ''}
                         <div class="fig-flagwrap"><img class="fig-flag" src="${itemImg(r.country)}" alt="${r.country.nome}"></div>
                         <div class="fig-foot"><span class="fig-name">${r.country.nome}</span></div>
-                        <div class="pc-tag">${r.isNew ? (RARITY_LABELS[r.rarity] || RARITY_LABELS.base).text : 'repetida'}</div>
+                        <div class="pc-tag">${r.isNew ? kpi((RARITY_LABELS[r.rarity] || RARITY_LABELS.base).ic) + ' ' + (RARITY_LABELS[r.rarity] || RARITY_LABELS.base).text : 'repetida'}</div>
                     </div>`;
                 elements.openedStickers.appendChild(card);
             });
@@ -6802,7 +6802,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const list = document.getElementById('pack-decide-list');
         const hasNew = results.some(r => r.isNew);
         if (!hasNew) { box.classList.add('hidden'); list.innerHTML = ''; return; }
-        list.innerHTML = '<p class="pack-decide-hint">✨ As novas já foram guardadas na sua pilha — cole quando quiser lá no álbum.</p>';
+        list.innerHTML = `<p class="pack-decide-hint">${kpi('rar-brilho')} As novas já foram guardadas na sua pilha — cole quando quiser lá no álbum.</p>`;
         box.classList.remove('hidden');
     }
 

@@ -157,3 +157,6 @@ h1 { font-family: var(--kp-titulo); font-weight: 400; letter-spacing: 0; backgro
 /* álbum e pacote: mesma altura de antes */
 .apb-gift > .kp-i { height: 1.35em; }
 .pack-emoji > .kp-i { height: calc(1.3em + 2px); }
+
+/* o corte da caixa comia o acento de cima dos nomes (Maçã, Lantânio): folga interna que não muda o tamanho da carta */
+.fig-card .fig-name { padding-top: .24em; margin-top: -.24em; }
