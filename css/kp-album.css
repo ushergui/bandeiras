@@ -1,0 +1,72 @@
+/* Visual de papel, etapa 5: álbum (capa, coleções e páginas). Carrega depois de kp-jogo.css.
+   Textura só no fundo da tela; figurinha sem filtro, sombra ou animação novos.
+   Tudo preso a #album-menu: zoom, pacotes e trocas são de outras etapas. */
+
+body[data-kp-fundo="album"] { --papel: #2b59c3; --kp-raio: #2450b0; }
+/* o fundo numa camada própria: sem isso ele é repintado a cada quadro da rolagem */
+body[data-kp-fundo="album"] #papel-fundo { will-change: transform; }
+
+#album-menu.album { background: none; box-shadow: none; --text-white: var(--kp-creme); --text-muted: #e8eefb; }
+
+/* ───────── capa ───────── */
+#album-menu .album-title h2 { font-family: var(--kp-titulo); font-weight: 400; color: var(--kp-creme); text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+#album-menu .album-overall { font-family: var(--kp-fonte); font-weight: 700; color: var(--kp-creme); text-shadow: none; }
+#album-menu .album-overall b { color: var(--kp-creme); }
+#album-menu .album-overall-bar { height: 10px; background: var(--kp-tinta); }
+#album-menu #album-overall-fill { background: var(--kp-manga); }
+
+#album-menu .album-pack-btn,
+#album-menu .album-trades-btn { background: var(--kp-botao-manga) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; box-shadow: none; color: var(--kp-tinta); font-family: var(--kp-fonte); backdrop-filter: none; -webkit-backdrop-filter: none; }
+#album-menu .album-trades-btn { background-image: var(--kp-botao-coral); }
+/* style.css pinta este botão com !important */
+#album-menu #open-pack-btn { background: var(--kp-botao-manga) 0 0 / 100% 100% no-repeat border-box !important; border-color: transparent !important; color: var(--kp-tinta) !important; }
+#album-menu .apb-count { background: var(--kp-creme); color: var(--kp-tinta); }
+#album-menu .packs-help { background: var(--kp-creme); border-color: transparent; color: var(--kp-tinta); }
+
+/* ───────── coleções ───────── */
+#album-menu .continent-tab { background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; box-shadow: none; color: var(--kp-tinta); font-family: var(--kp-fonte); backdrop-filter: none; -webkit-backdrop-filter: none; }
+#album-menu .continent-tab .ct-count { opacity: 1; }
+/* a aberta: manga + traço grosso embaixo (não só a cor) */
+#album-menu .continent-tab.active { background-image: var(--kp-botao-manga); color: var(--kp-tinta); }
+#album-menu .continent-tab.active::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 2px; height: 5px; border-radius: 3px; background: var(--kp-tinta); }
+#album-menu .ct-todo { background: var(--kp-coral); color: var(--kp-tinta); border-color: var(--kp-creme); box-shadow: none; }
+
+#album-menu #album-continent-name { font-family: var(--kp-titulo); font-weight: 400; color: var(--kp-creme); text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+#album-menu #album-continent-count { background: var(--kp-creme); color: var(--kp-tinta); text-shadow: none; font-family: var(--kp-fonte); }
+#album-menu .elem-view-toggle { background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; color: var(--kp-tinta); font-family: var(--kp-fonte); }
+
+/* ───────── página ───────── */
+#album-menu .album-grid { background: var(--kp-creme); border-color: transparent; border-radius: 10px; box-shadow: 0 4px 0 rgba(0,0,0,.25); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* falta: espaço vazio no papel, com contorno tracejado */
+#album-menu .fig-card.missing .fig { box-shadow: none; border: 2px dashed #6b6480; }
+#album-menu .fig-card.missing .fig::after { content: none; }
+#album-menu .fig-card.missing .fig-bg.dim { background: #ece2c8; }
+#album-menu .fig-card.missing .fig-shape { filter: brightness(0); opacity: .14; }
+#album-menu .fig-card.missing .fig-foot { position: relative; z-index: 4; margin-top: auto; }
+#album-menu .fig-card.missing .fig-name,
+#album-menu .fig-card.missing .fig-sub,
+#album-menu .fig-card.missing .fig-code { color: var(--kp-tinta); text-shadow: none; }
+#album-menu .fig-card.is-collection.missing .fig::before { color: var(--kp-tinta); text-shadow: none; opacity: .3; }
+#album-menu .fig-card.is-collection.has-pilha .fig::before { content: none; }
+
+/* tem cópia para colar */
+#album-menu .fig-card.missing.has-pilha .fig { border: 3px dashed var(--kp-tinta); box-shadow: 0 0 0 3px var(--kp-manga); }
+
+/* repetida */
+#album-menu .fig-count { background: var(--kp-manga); color: var(--kp-tinta); border: 2px solid var(--kp-tinta); font-family: var(--kp-fonte); font-size: .72rem; }
+
+/* ───────── tabela periódica ───────── */
+#album-menu .pt-wrap { background: var(--kp-tinta); border-color: transparent; border-radius: 10px; }
+#album-menu .pt-cell:not(.known) { border: 1px dashed rgba(255,248,231,.45); }
+#album-menu .pt-legend { color: var(--kp-creme); }
+
+/* ───────── botões que acompanham a rolagem ───────── */
+#album-glue-nav { background: var(--kp-creme); border-color: var(--kp-tinta); color: var(--kp-tinta); backdrop-filter: none; -webkit-backdrop-filter: none; }
+#album-glue-nav button { background: var(--kp-manga); color: var(--kp-tinta); border-color: transparent; }
+#album-glue-nav span { color: var(--kp-tinta); }
+#album-top-btn { background: var(--kp-creme); border: 2px solid var(--kp-tinta); color: var(--kp-tinta); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+#album-menu button:focus-visible { outline: 3px solid var(--kp-creme); outline-offset: 2px; }
+#album-menu .album-grid button:focus-visible { outline-color: var(--kp-tinta); }
+#album-glue-nav button:focus-visible, #album-top-btn:focus-visible { outline: 3px solid var(--kp-tinta); outline-offset: 2px; }
