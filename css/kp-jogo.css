@@ -24,25 +24,32 @@
 #game-screen .option-wrapper:nth-child(odd) .flag-option { rotate: -.9deg; }
 #game-screen .option-wrapper:nth-child(even) .flag-option { rotate: .9deg; }
 #game-screen .flag-option:hover { border-color: var(--kp-manga); box-shadow: none; transform: scale(1.03); }
-#game-screen .flag-option.correct { border-color: var(--kp-manga) !important; background: var(--kp-manga); box-shadow: 0 0 0 4px var(--kp-manga); }
+#game-screen .flag-option.correct { border-color: var(--kp-verde) !important; background: var(--kp-verde); box-shadow: 0 0 0 4px var(--kp-verde); }
 #game-screen .flag-option.wrong { border-color: var(--kp-coral) !important; background: var(--kp-coral); box-shadow: 0 0 0 4px var(--kp-coral); opacity: .75; }
+/* sinal de certo e de errado no canto: a cor não é o único aviso (a bandeira é <img>, por isso vai no envoltório) */
+#game-screen .option-wrapper { position: relative; }
+#game-screen .option-wrapper:has(> .flag-option.correct)::after, #game-screen .option-wrapper:has(> .flag-option.wrong)::after { position: absolute; top: 3px; right: 3px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; color: #fff; font: 800 16px/28px var(--kp-fonte); text-align: center; pointer-events: none; z-index: 2; }
+#game-screen .option-wrapper:has(> .flag-option.correct)::after { content: '✓'; background: var(--kp-verde); }
+#game-screen .option-wrapper:has(> .flag-option.wrong)::after { content: '✕'; background: #c0301c; }
 #game-screen .country-name-label { font-family: var(--kp-fonte); font-size: .8rem; color: var(--kp-creme); }
 
 #game-screen .text-option, #game-screen .text-option:hover { background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; box-shadow: none; color: var(--kp-tinta); font-family: var(--kp-fonte); line-height: 1.2; }
 #game-screen .text-option:hover { filter: brightness(1.04); }
-#game-screen .text-option.correct { background-image: var(--kp-botao-manga); }
+#game-screen .text-option.correct { background-image: var(--kp-botao-verde); color: #fff; }
+#game-screen .text-option.correct img { filter: brightness(0) invert(1); }
 #game-screen .text-option.correct::before, #game-screen .text-option.wrong::before { margin-right: .4em; font-weight: 800; }
 #game-screen .text-option.correct::before { content: '✓'; }
 #game-screen .text-option.wrong::before { content: '✕'; }
 #game-screen .text-option.wrong { background-image: var(--kp-botao-coral); opacity: .85; }
 #game-screen .text-option img { filter: brightness(0) opacity(.72); }
 #game-screen .flag-option.hinted::after, #game-screen .text-option.hinted::after { background: rgba(255,248,231,.7); color: #b3261e; }
-#game-screen .flag-option.disabled:not(.correct):not(.wrong), #game-screen .text-option.disabled:not(.correct):not(.wrong) { opacity: .55; }
+#game-screen .flag-option.disabled:not(.correct):not(.wrong), #game-screen .text-option.disabled:not(.correct):not(.wrong) { opacity: .85; }
+#game-screen .flag-option.disabled:not(.correct):not(.wrong) { opacity: .65; }
 
 /* mapa: silhueta de tinta no papel */
 #game-screen .shape-option { background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; box-shadow: none; }
 #game-screen .shape-option img { filter: brightness(0); opacity: .8; }
-#game-screen .shape-option.correct { background-image: var(--kp-botao-manga); }
+#game-screen .shape-option.correct { background-image: var(--kp-botao-verde); }
 #game-screen .shape-option.wrong { background-image: var(--kp-botao-coral); }
 
 /* ───────── forca ───────── */
@@ -67,9 +74,10 @@
 #game-screen .memory-card.matched .memory-card-inner { opacity: .5; }
 
 /* ───────── retorno e resultado ───────── */
-#game-screen .feedback { font-family: var(--kp-fonte); font-size: 1.15rem; color: var(--kp-creme); }
-#game-screen .feedback.correct { color: #ffd98a; }
-#game-screen .feedback.wrong { color: #ffd3ca; }
+/* mensagem de acerto e de erro: papel creme e tinta. A cor vem em style="" do script.js, daí o !important.
+   Só largura e fundo: a altura e o lugar continuam os mesmos */
+#game-screen .feedback { font-family: var(--kp-fonte); font-size: 1.15rem; }
+#game-screen .feedback:not(:empty) { background: var(--kp-creme); color: var(--kp-tinta) !important; border-radius: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.28); width: fit-content; max-width: 100%; margin-inline: auto; align-self: center; padding-inline: 16px; }
 #game-screen .learn-summary { background: var(--kp-bloco-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; color: var(--kp-tinta); padding: 18px 20px 22px; }
 #game-screen .learn-summary h3 { font-family: var(--kp-titulo); font-weight: 400; font-size: 1.15rem; color: var(--kp-tinta); }
 #game-screen .ls-row, #game-screen .ls-row b { color: var(--kp-tinta); }
