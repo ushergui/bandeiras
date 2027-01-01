@@ -1,0 +1,53 @@
+/* Visual de papel: passaporte e conquistas (etapa 8). Fundo kraft pede letra escura: creme no kraft não tem contraste.
+   Lugares, tamanhos e textos sem mudança. Guia: planos/GUIA-VISUAL.md */
+
+body[data-kp-fundo="passaporte"] { --papel: #c9965f; --kp-raio: #c08c54; }
+body[data-kp-fundo="passaporte"] #papel-fundo { will-change: transform; }
+#passport-menu.passport { --text-white: var(--kp-tinta); --text-muted: #3d3326; color: var(--kp-tinta); font-family: var(--kp-fonte); }
+#passport-menu .setup-mode { color: var(--kp-tinta); }
+#passport-menu :focus-visible { outline-color: var(--kp-tinta); }
+
+.pp-overall-txt b { color: var(--kp-tinta); font-family: var(--kp-titulo); font-weight: 400; font-size: 1.25rem; line-height: 1; }
+.pp-bar { background: var(--kp-tinta); }
+.pp-bar span { background: var(--kp-manga); }
+#pp-dominadas { color: #a34700; } #pp-aprendendo { color: var(--kp-azul); } #pp-descobrir { color: #b3245a; }
+.pps-l { font-family: var(--kp-fonte); line-height: 1.36; }
+
+/* ───────── mais difíceis ───────── */
+.pp-hard-wrap { background: var(--kp-bloco-coral) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; }
+.pp-hard-wrap h3 { color: var(--kp-tinta); font-family: var(--kp-titulo); font-weight: 400; font-size: 1rem; line-height: 1.2; }
+.pp-hard-item { background: var(--kp-creme); border-color: transparent; border-radius: 4px; }
+.pp-hard-item img { border-radius: 2px; box-shadow: 0 0 0 1px rgba(29,26,43,.35); }
+.pp-hard-item span { color: var(--kp-tinta); font-family: var(--kp-fonte); }
+
+/* ───────── continentes ───────── */
+#passport-menu .continent-tab { background: var(--kp-botao-creme) 0 0 / 100% 100% no-repeat border-box; border-color: transparent; border-radius: 0; box-shadow: none; color: var(--kp-tinta); font-family: var(--kp-fonte); backdrop-filter: none; -webkit-backdrop-filter: none; }
+#passport-menu .continent-tab .ct-count { opacity: 1; }
+#passport-menu .continent-tab .ct-emoji > .kp-i { width: 1.35em; height: 1.15em; margin: -.08em 0 -.07em; vertical-align: top; }
+#passport-menu .continent-tab.active { background-image: var(--kp-botao-manga); }
+#passport-menu .continent-tab.active::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 2px; height: 5px; border-radius: 3px; background: var(--kp-tinta); }
+#pp-cont-name { font-family: var(--kp-titulo); font-weight: 400; color: var(--kp-tinta); text-shadow: none; }
+#pp-cont-count { background: var(--kp-tinta); color: var(--kp-creme); text-shadow: none; font-family: var(--kp-fonte); }
+
+/* ───────── página de selos ───────── */
+#passport-menu .passport-grid { border-color: transparent; border-radius: 10px; box-shadow: 0 4px 0 rgba(0,0,0,.25);
+  background: repeating-linear-gradient(0deg, transparent 0 27px, rgba(43,89,195,.1) 27px 28px), var(--kp-creme); }
+/* selo de papel; a cor da borda diz o estado, e quem domina ganha também a medalha */
+.pp-stamp, .pp-stamp.pp-new, .pp-stamp.pp-learn, .pp-stamp.pp-gold { background: #fff; border-radius: 4px; border-width: 3px; box-shadow: 0 2px 0 rgba(29,26,43,.25); }
+.pp-stamp.pp-new { border-color: var(--kp-azul); }
+.pp-stamp.pp-learn { border-color: var(--kp-manga); }
+.pp-stamp.pp-gold { border-color: var(--kp-manga); background: #ffe3a6; outline: 2px solid var(--kp-tinta); outline-offset: -1px; }
+.pp-stamp.pp-gold:focus-visible { outline: 3px dashed var(--kp-tinta); outline-offset: 2px; }
+.pp-stamp img { border-radius: 2px; box-shadow: 0 0 0 1px rgba(29,26,43,.3); }
+.pp-stamp.pp-lock { background: #e9dfc6; border-style: dashed; border-color: var(--kp-tinta); box-shadow: none; opacity: .5; }
+.pp-seal { top: -1px; right: -1px; line-height: 1; filter: none; }
+.pp-seal > .kp-i { display: block; width: 1.55em; height: 1.55em; }
+
+/* ───────── conquista ───────── */
+.kp-conquista { display: block; width: 92px; height: 92px; margin: 0 auto 6px; }
+#achievement-text { font-family: var(--kp-fonte); }
+#achievement-text strong { font-family: var(--kp-titulo); font-weight: 400; font-size: 1.25em; }
+#achievement-text span { color: var(--kp-tinta2) !important; }
+.ph-row .kp-i { width: 1.2em; height: 1.2em; }
+
+@media (prefers-reduced-motion: reduce) { .pp-stamp { transition: none; } .pp-stamp:hover { transform: rotate(-2deg); } }

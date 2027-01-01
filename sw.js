@@ -5,7 +5,7 @@
    - /assets/** (bandeiras, formas, áudios, ícones): cache-first
    - CDNs (fontes, confetti): stale-while-revalidate
 */
-const VERSION = 'v56-2027-01-01';
+const VERSION = 'v57-2027-01-01';
 const SHELL_CACHE = `shell-${VERSION}`;
 const ASSET_CACHE = `assets-${VERSION}`;
 const RUNTIME_CACHE = `runtime-${VERSION}`;
@@ -24,6 +24,7 @@ const SHELL_ASSETS = [
   '/css/kp-jogo.css',
   '/css/kp-album.css',
   '/css/kp-pacote.css',
+  '/css/kp-passaporte.css',
   '/assets/img/mascote.png',
   '/assets/img/logo-horizontal.png',
   '/js/kp.js',

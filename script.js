@@ -386,7 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
         partyLeaderboardHost: document.getElementById('party-leaderboard-host')
     };
 
-    const KP_FUNDO = ['profile', 'setpw', 'main', 'setup', 'admin', 'game', 'album'];
+    const KP_FUNDO = ['profile', 'setpw', 'main', 'setup', 'admin', 'game', 'album', 'passport'];
 
     const modals = {
         levelUp: document.getElementById('level-up-modal'),
@@ -2018,12 +2018,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const ACH_ICONES = { '1': 'bandeira', '10': 'lupa', '50': 'mochila', half: 'globo', all: 'aviao', perfect: 'fogo', master: 'trofeu' };
     let _achQueue = [];
     function flushAchievementQueue() {
         if (!_achQueue.length || !modals.achievement.classList.contains('hidden')) return;
         if (_live && ['countdown', 'playing'].includes(_live.phase)) return;
         const a = _achQueue.shift();
-        elements.achievementText.innerHTML = `<strong>${a.t}</strong><br><span style="font-size:0.8em; color:#555;">${a.desc}</span>`;
+        const ic = ACH_ICONES[a.id] || 'medalha1';   // as de domínio (mastery...) usam a medalha
+        elements.achievementText.innerHTML = `<i class="kp-i kp-i-${ic} kp-conquista" aria-hidden="true"></i><strong>${a.t}</strong><br><span style="font-size:0.8em; color:#555;">${a.desc}</span>`;
         modals.achievement.classList.remove('hidden');
         dispararConfetes();
     }
@@ -2595,7 +2597,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const btn = document.createElement('button');
                 btn.className = 'continent-tab' + (cont === ppCont ? ' active' : '');
                 btn.style.setProperty('--tab-accent', meta.accent);
-                btn.innerHTML = `<span class="ct-emoji">${meta.emoji}</span><span class="ct-name">${cont}</span><span class="ct-count">${have}/${list.length}</span>`;
+                btn.innerHTML = `<span class="ct-emoji">${kpi(meta.kp)}</span><span class="ct-name">${cont}</span><span class="ct-count">${have}/${list.length}</span>`;
                 btn.onclick = () => { ppCont = cont; renderPassport(); };
                 nav.appendChild(btn);
             });
@@ -2612,11 +2614,12 @@ document.addEventListener('DOMContentLoaded', () => {
             el.title = `${c.nome}${st === 'lock' ? ' — não descoberta' : ''}`;
             el.dataset.code = c.codigo;
             el.innerHTML = `<img src="assets/flags/${c.codigo}.png" alt="${c.nome}" loading="lazy">`
-                + (st === 'gold' ? '<span class="pp-seal">★</span>' : '');
+                + (st === 'gold' ? `<span class="pp-seal">${kpi('medalha1')}</span>` : '');
             el.onclick = () => openFigZoom(c.codigo);
             grid.appendChild(el);
         });
-        set('pp-cont-name', `${meta.emoji || ''} ${ppCont}`);
+        const ppn = document.getElementById('pp-cont-name');
+        if (ppn) ppn.innerHTML = `${meta.kp ? kpi(meta.kp) + ' ' : ''}${ppCont}`;
         const ppc = document.getElementById('pp-cont-count');
         if (ppc) ppc.textContent = `${inCont.filter(c => ppState(p[c.codigo]) !== 'lock').length}/${inCont.length}`;
     }
@@ -6025,9 +6028,9 @@ document.addEventListener('DOMContentLoaded', () => {
             {
                 done: !!b['login' + streak] && streakReward(streak).qty > 0,
                 label: streak >= 2
-                    ? `Login <b>${streak} dias seguidos</b> — amanhã: +${nextStreak.qty || 0} 🔥`
+                    ? `Login <b>${streak} dias seguidos</b> — amanhã: +${nextStreak.qty || 0} ${kpi('fogo')}`
                     : `<b>Login todo dia</b>: 2 dias +1 · 3+ dias +2 · a cada 10 dias +5`,
-                prog: `${streak} 🔥`,
+                prog: `${streak} ${kpi('fogo')}`,
             },
         ];
         list.innerHTML = rows.map(r => `
