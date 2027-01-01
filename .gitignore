@@ -67,3 +67,4 @@ assets/stickers/elementos/*.jpg
 # Adivinha Ai!: banco e baralho na VPS (nunca no git)
 deploy/dados/
 deploy/baralho/
+tools/elementos/saida/

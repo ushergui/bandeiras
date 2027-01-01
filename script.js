@@ -2857,7 +2857,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { key: 'clubes', book: 'Clubes', dir: 'clubes', pre: 'clu',
           file: it => it.slug, name: it => it.nome, sub: it => it.liga || '',
           bg: it => bgForCode(it.code), flag: it => flagPath(it.code) },
-        { key: 'elementos', book: 'Tabela periódica', dir: 'elementos', pre: 'ele',
+        { key: 'elementos', book: 'Tabela periódica', dir: 'tabela', pre: 'ele',
           file: it => it.slug, name: it => it.n,
           sub: it => (ELEM_CAT_META[it.cat] || {}).label || '',
           paises: it => it.paises || [] },
