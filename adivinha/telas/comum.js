@@ -16,7 +16,6 @@
   };
   var ESPECIAIS = {
     dobro: { nome: 'Vale o dobro!', efeito: 'Cada dica vale duas vezes mais.', curto: 'vale o dobro' },
-    rapida: { nome: 'Carta relâmpago!', efeito: 'Só 20 segundos para cada dica.', curto: '20 segundos' },
     troca: { nome: 'Troca-troca!', efeito: 'Quem acertar primeiro troca de lugar com alguém à frente.', curto: 'troca de lugar' }
   };
   var FAIXAS = { ate7: 'até 7 anos', '8a10': '8 a 10 anos', '11a15': '11 a 15 anos', '16mais': '16 ou mais' };
@@ -27,7 +26,7 @@
     'Todo mundo responde ao mesmo tempo, em segredo, no celular.',
     'Acertou cedo? Anda mais: a 1ª dica vale 10 casas; a última, 1.',
     'Passar ou desistir da carta não custa nada. A cada 2 erros, volta 1 casa.',
-    'Alguém acertou? Os outros têm uma última chance.'
+    'Alguém acertou? Os outros ganham uma última tentativa.'
   ];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (x) { return '&#' + x.charCodeAt(0) + ';'; }); }

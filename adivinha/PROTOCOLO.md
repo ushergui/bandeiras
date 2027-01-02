@@ -46,7 +46,7 @@ contêm respostas e **nunca** entram no repositório nem em pasta servida: ficam
 ou, sem ela, em `vozes/prontas` ao lado do `cartas.json`. O nome é `sha256(id + texto).slice(0, 20) + '.mp3'`,
 com o texto da dica ou da resposta. Todos em mp3 de **40 kbps constantes**: a duração é o tamanho ÷ 5 (ms).
 
-**Relógio.** O servidor soma a leitura ao prazo da dica. Em `v`, `tempo` é o da dica (40000 ou 20000):
+**Relógio.** O servidor soma a leitura ao prazo da dica. Em `v`, `tempo` é o da dica (20000; sem narradora, 30000):
 enquanto `restante > tempo`, a narradora está lendo e as telas não mostram o relógio correndo. Já dá para
 responder. Na volta de uma pausa, leitura cortada recomeça inteira. Só há leitura com a narradora ligada,
 com uma TV que avisou que o som funciona e com o arquivo daquela dica; senão tudo é como sem narradora.
@@ -114,7 +114,7 @@ sozinho: ofereça "usar aqui".
 | `jogadores[]` | na ordem de chegada: `{id, nome, bicho, pos, erros, protegido, dobro, conectado, espera}`. `erros`: 0 ou 1 (no segundo volta 1 casa e zera) |
 | `tabuleiro` | `{fim, saidas[], casas:{posição: surpresa}}`; só as casas já visíveis. `null` na sala |
 | `temas[]` | só na fase `tema`: os nomes que passam na roleta |
-| `carta` | `{tipo, faixa, total, k, vale, ultima, especial, dicas[]}`. `k`: quantas dicas já saíram; `dicas[]`: só essas; `ultima`: é a última chance; `especial`: `dobro`, `rapida`, `troca` ou `null` |
+| `carta` | `{tipo, faixa, total, k, vale, ultima, especial, dicas[]}`. `k`: quantas dicas já saíram; `dicas[]`: só essas; `ultima`: é a última chance; `especial`: `dobro`, `troca` ou `null` |
 | `faltam[]`, `respondeu[]` | na fase `dica`: ids de quem falta e de quem já respondeu ou passou (sem dizer qual dos dois) |
 | `acertaram[]` | quem já acertou esta carta |
 | `desistiram[]`, `largada` | ids de quem desistiu da carta; `largada` (com a resposta) diz que todos desistiram |
@@ -144,7 +144,7 @@ Surpresas: `carona`, `mala`, `vento`, `ima`, `tunel`, `passaporte`, `dobro`, `pr
 | `sala` | | | todos | código, QR, pessoas |
 | `explica` | 10 s | sorteia a 1ª carta | TV ou pessoa (`pular`) | como se joga |
 | `tema` | 5,5 s (8,5 s em carta especial ou final) | abre a 1ª dica | ninguém | roleta do tema |
-| `dica` | 40 s (20 s na relâmpago), mais 1,2 s de folga que não aparece em `restante` | quem não respondeu passou | todos | a dica, o relógio e quem falta |
+| `dica` | 20 s depois da leitura (30 s sem narradora), mais 1,2 s de folga que não aparece em `restante` | quem não respondeu passou | todos | a dica, o relógio e quem falta |
 | `portas` | 7 s, mais 0,25 s por erro | próxima dica, última chance ou resposta | ninguém | suspense, portas e palpites errados |
 | `revelada` | 8 s | resolve as casas | ninguém | resposta e pontos, bichinhos andando |
 | `alvo` | 12 s | o servidor escolhe | `pendencia.quem` | quem escolhe |
@@ -158,7 +158,7 @@ Surpresas: `carona`, `mala`, `vento`, `ima`, `tunel`, `passaporte`, `dobro`, `pr
 - Todos responderam ou passaram: a dica fecha na hora. Se ninguém arriscou, não há portas.
 - Alguém acertou e ainda há dica: os outros têm **uma** última dica, valendo metade (para cima).
 - A cada 2 erros, volta 1 casa, contados de uma carta para outra; ninguém passa do começo.
-- A cada 3 ou 4 cartas vem uma especial: `dobro`, `rapida` ou `troca` (esta só enquanto ninguém passou da metade).
+- A cada 3 ou 4 cartas vem uma especial: `dobro` ou `troca` (esta só enquanto ninguém passou da metade).
 - Empate na chegada: carta final só dos empatados, até 3 cartas; depois, vitória dividida.
 - Escrita (`palpite.mjs`): vale sem acento, tudo junto, como se fala e com erro pequeno. Não vale nome pela
   metade nem outra palavra que existe (as do baralho, `palavras.mjs` e o campo `parecidas` da carta).
