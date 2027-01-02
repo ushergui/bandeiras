@@ -97,7 +97,6 @@ h1 { font-family: var(--kp-titulo); font-weight: 400; letter-spacing: 0; backgro
   --text-white: var(--kp-creme); --text-muted: #c9c3da; color: var(--kp-creme);
   background-image: var(--kp-bloco-tinta) !important; }
 #pack-modal .modal-content h2, #tm-picker-modal .modal-content h2, #ot-compose-modal .modal-content h2, #duel-compose-modal .modal-content h2 { color: var(--kp-creme); }
-.avatar-picker-inner { background: var(--kp-bloco-tinta) 0 0 / 100% 100% no-repeat; border-color: transparent; border-radius: 0; box-shadow: none; }
 .tmp-x, .avatar-picker-close { background: var(--kp-creme); color: var(--kp-tinta); border-radius: 4px; border-color: transparent; }
 
 /* cores que vinham escritas no HTML da janela */
@@ -112,7 +111,6 @@ h1 { font-family: var(--kp-titulo); font-weight: 400; letter-spacing: 0; backgro
 #constructive-name-right, #constructive-feedback-modal p[style*="32CD32"] { color: #0f6b3f !important; }
 #constructive-img-right { border-color: var(--kp-verde) !important; }
 #live-invite-modal .link-btn { color: var(--kp-tinta); }
-.avatar-picker-inner .avatar-picker-close { background: none; color: var(--kp-creme); }
 
 /* metas de hoje: cores que eram para fundo escuro */
 .packs-help-card .ph-row { background: rgba(29,26,43,.06); border-color: rgba(29,26,43,.14); border-radius: 4px; }

@@ -348,14 +348,6 @@ function initAvatarPicker() {
     console.log('Avatar picker inicializado com sucesso!');
 }
 
-const continentSVGs = {
-    'América do Sul': '<svg viewBox="0 0 100 100" fill="currentColor" width="40" height="40"><path d="M40,20 Q50,30 45,50 Q40,70 50,90 Q30,95 25,75 Q20,55 30,35 Q35,25 40,20 Z"/></svg>',
-    'América do Norte': '<svg viewBox="0 0 100 100" fill="currentColor" width="40" height="40"><path d="M20,10 Q50,5 70,20 Q80,40 60,60 Q40,50 30,65 Q10,40 20,10 Z"/></svg>',
-    'Europa': '<svg viewBox="0 0 100 100" fill="currentColor" width="40" height="40"><path d="M40,30 Q60,25 75,35 Q80,55 60,65 Q45,55 40,50 Q30,40 40,30 Z"/></svg>',
-    'África': '<svg viewBox="0 0 100 100" fill="currentColor" width="40" height="40"><path d="M30,30 Q60,20 80,40 Q75,70 50,85 Q40,65 25,50 Q20,40 30,30 Z"/></svg>',
-    'Ásia': '<svg viewBox="0 0 100 100" fill="currentColor" width="40" height="40"><path d="M40,20 Q80,10 90,40 Q85,70 70,80 Q50,75 30,60 Q20,30 40,20 Z"/></svg>',
-    'Oceania': '<svg viewBox="0 0 100 100" fill="currentColor" width="40" height="40"><path d="M50,50 Q80,45 90,60 Q85,85 60,80 Q40,70 50,50 Z"/></svg>'
-};
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW falhou:', err));
@@ -1703,7 +1695,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span><b>${session.correct}</b>/${tot} acertos</span>
                 ${session.mastered ? `<span class="ls-good"><b>${session.mastered}</b> ${session.mastered === 1 ? 'bandeira dominada' : 'bandeiras dominadas'} ${kpi('medalha1')}</span>` : ''}
             </div>
-            ${missed.length ? `<p class="ls-review">Revisar depois: <b>${missed.join(' · ')}</b></p>` : (tot ? '<p class="ls-review">Sem erros nessa! 👏</p>' : '')}`;
+            ${missed.length ? `<p class="ls-review">Revisar depois: <b>${missed.join(' · ')}</b></p>` : (tot ? `<p class="ls-review">Sem erros nessa! ${kpi('estrela')}</p>` : '')}`;
         box.classList.toggle('hidden', tot === 0);
     }
 
@@ -1857,7 +1849,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 elements.stat3.innerHTML = `${kpi('pino')} ${Math.min(gameState.roundNum || 1, gameState.duelTotal)}/${gameState.duelTotal}`;
                 cur = gameState.duelIdx; tot = gameState.duelTotal;
             } else {
-                elements.stat3.innerHTML = `${kpi('coracao')} ${gameConfig.lives === 'infinite' ? '∞' : Number(gameState.chances)}`;
+                elements.stat3.innerHTML = `${kpi('coracao')} ${gameConfig.lives === 'infinite' ? kpi('infinito') : Number(gameState.chances)}`;
                 cur = gameState.totalQuestionsInLevel - gameState.availableCountries.length;
                 tot = gameState.totalQuestionsInLevel || 1;
             }
@@ -1886,11 +1878,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const b = document.createElement('button'); 
             b.className = 'text-option';
             
-            if (gameConfig.mode === 'ContinentePorPais' && continentSVGs[t]) {
-                b.innerHTML = `<div style="display: flex; flex-direction: column; align-items: center; gap: 5px;">
-                    ${continentSVGs[t]}
-                    <span>${t}</span>
-                </div>`;
+            if (gameConfig.mode === 'ContinentePorPais' && CONTINENT_META[t]) {
+                b.innerHTML = `<div class="kp-cont">${kpi(CONTINENT_META[t].kp)}<span>${t}</span></div>`;
             } else {
                 b.textContent = t;
             }
@@ -2344,7 +2333,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const badgeEl = document.getElementById('facts-badge');
         if (badgeEl) {
-            badgeEl.textContent = 'Curiosidade ' + seenFactsMap[countryCode].length + ' de ' + allFacts.length + (justReset ? ' • Ciclo reiniciado! 🔄' : '');
+            badgeEl.textContent = 'Curiosidade ' + seenFactsMap[countryCode].length + ' de ' + allFacts.length + (justReset ? ' • Ciclo reiniciado!' : '');
             badgeEl.style.backgroundColor = justReset ? '#FEF3C7' : '#eef4fb';
             badgeEl.style.color = justReset ? '#D97706' : '#3b82f6';
         }

@@ -49,3 +49,45 @@ body[data-kp-fundo] .main-container { position: relative; background: none; bord
 #auth-form input[type="text"], #auth-form input[type="password"], .auth-card input[type="password"] { border: 1.5px solid var(--kp-tinta); font: 600 1rem Nunito, sans-serif; }
 #auth-form input:focus, .auth-card input:focus { border-color: var(--kp-azul); box-shadow: 0 0 0 3px rgba(43,89,195,.28); outline: none; }
 #game-setup .btn-primary:disabled { opacity: 1; background-image: var(--kp-botao-creme); color: #6d6780; filter: brightness(.86); }
+
+/* ───────── revisão geral (etapa 11) ───────── */
+/* criar a senha: mesma coluna centralizada e mesmos campos da tela de entrar */
+#set-password.auth-screen:not(.hidden) { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: clamp(14px, 4vh, 30px); flex: 1; padding: 12px 0; }
+#set-password input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; }
+.auth-tabs.single { grid-template-columns: 1fr; }
+
+/* escolher avatar */
+.avatar-picker-modal { justify-content: center; }
+.avatar-picker-inner { max-width: 560px; padding: 8px; background: var(--kp-bloco-creme) 0 0 / 100% 100% no-repeat; border-color: transparent; border-radius: 0; box-shadow: none; }
+.avatar-picker-header { color: var(--kp-tinta); border-bottom: 0; font-size: 1.3rem; }
+.avatar-picker-inner .avatar-picker-close { background: var(--kp-tinta); color: var(--kp-creme); width: 40px; height: 40px; justify-content: center; padding: 0; }
+.avatar-picker-tabs { border-bottom: 0; flex-wrap: wrap; overflow: visible; padding-top: 0; }
+.avatar-tab-btn, .avatar-tab-btn:hover { background: rgba(29,26,43,.08); border-color: transparent; border-radius: 3px; color: var(--kp-tinta); font-family: var(--kp-fonte); line-height: 1.3; }
+.avatar-tab-btn.active { background: var(--kp-tinta); border-color: transparent; color: var(--kp-creme); box-shadow: none; }
+.avatar-emoji-btn { background: #fff; border-radius: 4px; }
+.avatar-emoji-btn:hover { background: #ffe3ab; border-color: transparent; }
+.avatar-emoji-btn.selected { background: var(--kp-manga); border-color: var(--kp-tinta); box-shadow: none; }
+
+/* continentes: o mesmo desenho do álbum */
+.kp-cont { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.kp-cont .kp-i { width: 2.6rem; height: 2.6rem; }
+#stat-3 .kp-i-infinito { width: 1.6em; }
+
+.packs-help-card .ph-label { text-align: left; }
+#level-up-modal p, #achievement-modal p, #live-invite-modal p { margin: 10px 0 16px; }
+#live-invite-modal p:empty { display: none; }
+#kpj-back { color: #fff; }
+.avatar-picker-grid { grid-auto-rows: max-content; }
+
+/* celular deitado: as quatro opções numa linha só e a tela rola, em vez de espremer o jogo */
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
+  body { padding-top: 0; padding-bottom: 0; }
+  .main-container { max-height: 100dvh; padding-top: 10px; padding-bottom: 10px; }
+  #game-screen.game:not(.hidden) { flex: 1 0 auto; min-height: auto; gap: 8px; }
+  #game-screen #game-content-area { flex: 1 0 auto; min-height: auto; align-items: center; }
+  #game-screen .game-question { min-height: 42px; }
+  #game-screen.game .options-container, #game-screen.game .options-container:has(.text-option) { grid-template-columns: repeat(4, 1fr); max-width: 760px; gap: 10px; }
+  #game-screen .shape-options .shape-option { height: 100px; }
+  #game-screen .question-media img { width: auto; height: 84px; }
+  #game-screen.game #memory-game-container .memory-grid { max-width: 600px; }
+}
