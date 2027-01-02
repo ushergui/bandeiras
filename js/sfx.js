@@ -112,6 +112,7 @@ window.SFX = (function () {
   }, true);
 
   return {
+    arquivos: Object.values(FILES).map((f) => BASE + f), // para guardar e tocar sem internet
     play: play,
     preload: function () {
       Object.keys(FILES).forEach(function (k) { try { base(k); } catch (e) {} });

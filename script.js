@@ -1807,7 +1807,49 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // --- CABEÇALHO DO HUB (avatar, saudação, mini-estatísticas) ---
+    // ─── JOGAR SEM INTERNET ───
+    // guarda aos poucos o que toda partida usa (bandeiras, contornos e efeitos, ~3 MB) e as
+    // figurinhas que a pessoa já tem. As vozes ficam guardadas conforme tocam.
+    let _guardando = false;
+    async function guardaParaOffline() {
+        const sw = navigator.serviceWorker;
+        if (_guardando || !window.caches || !sw || !sw.controller || !navigator.onLine) return;
+        if (navigator.connection && navigator.connection.saveData) return; // economia de dados ligada
+        _guardando = true;
+        try {
+            const tem = new Set((await (await caches.open('assets-fixos-1')).keys()).map(r => new URL(r.url).pathname));
+            const meus = loadStickers().map(s => albumItem(s.codigo)).filter(Boolean);
+            const lista = [...new Set([
+                ...countries.map(c => `assets/flags/${c.codigo}.png`),
+                ...countries.filter(temContorno).map(c => `assets/shapes/${c.codigo}.svg`),
+                ...((window.SFX && window.SFX.arquivos) || []),
+                ...ESTADO_ITEMS.map(itemImg),
+                ...meus.map(itemImg), ...meus.map(c => c._flag).filter(Boolean),
+            ])].filter(u => !tem.has('/' + u));
+            const pega = async () => {
+                while (lista.length && navigator.onLine) {
+                    try { await (await fetch(lista.shift())).blob(); } catch (e) { return; }
+                }
+            };
+            await Promise.all([pega(), pega(), pega(), pega()]);
+        } catch (e) {} finally { _guardando = false; }
+    }
+    const SEM_FOTO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect x="12" y="20" width="96" height="80" rx="8" fill="#fff8e7" stroke="#1d1a2b" stroke-width="4" stroke-dasharray="9 7"/><circle cx="42" cy="48" r="9" fill="#ffb52e"/><path d="M22 90l26-28 16 16 14-14 22 26z" fill="#74cdf0"/></svg>');
+    // imagem que ainda não está no aparelho: desenho neutro até a internet voltar
+    document.addEventListener('error', e => {
+        const img = e.target;
+        if (!img || img.tagName !== 'IMG' || navigator.onLine || img.hasAttribute('onerror')) return;
+        const src = img.getAttribute('src') || '';
+        if (!/^\/?assets\//.test(src)) return;
+        img.dataset.semFoto = src; img.src = SEM_FOTO;
+    }, true);
+    window.addEventListener('online', () => {
+        document.querySelectorAll('img[data-sem-foto]').forEach(img => { img.src = img.dataset.semFoto; delete img.dataset.semFoto; });
+        setTimeout(guardaParaOffline, 3000);
+    });
+
     function refreshHub() {
+        setTimeout(guardaParaOffline, 2500);
         const nameEl = document.getElementById('welcome-message');
         if (nameEl) nameEl.textContent = currentUser || 'explorador';
         const avEl = document.getElementById('hub-avatar');

@@ -113,8 +113,12 @@
   // retrato velho do servidor.
   const RECENT_WRITE_MS = 4000;
   const recentWrites = {};
-  const wroteNow = (t) => { recentWrites[t] = Date.now(); };
-  const wroteRecently = (t) => (Date.now() - (recentWrites[t] || 0)) < RECENT_WRITE_MS;
+  // por conta: sem isso, sair e entrar com outra conta em menos de 4 s barrava a
+  // segunda ("Não consegui carregar seu progresso")
+  const rwKey = (t) => uid + '|' + t;
+  const lastWrite = (t) => recentWrites[rwKey(t)] || 0;
+  const wroteNow = (t) => { recentWrites[rwKey(t)] = Date.now(); };
+  const wroteRecently = (t) => (Date.now() - lastWrite(t)) < RECENT_WRITE_MS;
 
   let flushing = false;
   // um envio de cada vez: cada chamada entra no fim da mesma corrente
@@ -214,7 +218,7 @@
         if (res.error) console.warn('[pullAll]', table, res.error.message);
         // escrita feita depois que este download começou: o retrato já é velho
         const adopt = !res.error && !queued.has(table) && !wroteRecently(table)
-          && (recentWrites[table] || 0) < startedAt;
+          && lastWrite(table) < startedAt;
         if (adopt) { known.add(table); adopted.add(table); } else skipped = true;
         return adopt;
       };
@@ -256,6 +260,7 @@
     uMustChange = !!(session.user.user_metadata && session.user.user_metadata.must_change);
     loadMirror();
     const fallbackName = (session.user.email || '').replace(EMAIL_DOMAIN, '');
+    let perfilLido = false;
     // profile (nome/avatar) — cria na 1ª vez (contas feitas no painel do Supabase)
     if (online) {
       // is_admin só existe depois de rodar supabase/admin.sql — cai pro select simples se faltar
@@ -269,9 +274,17 @@
         await sb.rpc('bootstrap_profile', { p_username: fallbackName, p_avatar: '🌍' });
         data = await readProfile();
       }
-      if (data) { uname = data.username; uavatar = data.avatar || '🌍'; uIsAdmin = data.is_admin === true; }
+      if (data) {
+        uname = data.username; uavatar = data.avatar || '🌍'; uIsAdmin = data.is_admin === true; perfilLido = true;
+        lset('perfil', { nome: uname, avatar: uavatar });
+      }
     }
-    if (!uname) uname = fallbackName;
+    // sem internet: o nome e o avatar de verdade, não o do e-mail ("lia", 🌍) --
+    // senão as partidas iam para o ranking como se fossem de outra pessoa
+    if (!perfilLido) {
+      const p = lget('perfil') || {};
+      uname = p.nome || fallbackName; uavatar = p.avatar || '🌍'; uIsAdmin = false;
+    }
     try { localStorage.setItem('dgo_lastuser', JSON.stringify({ name: uname, avatar: uavatar })); } catch (e) {}
     // primeiro envia o que foi feito sem internet, só depois baixa
     if (online) await sendQueue();
@@ -298,7 +311,7 @@
   // lê as figurinhas logo depois de uma troca. Com a fila vazia o servidor já
   // tem tudo que é nosso, então a proteção de "gravei há pouco" não se aplica
   async function pullStickers() {
-    if (!qLoad().some((x) => x.table === 'stickers')) recentWrites.stickers = 0;
+    if (!qLoad().some((x) => x.table === 'stickers')) recentWrites[rwKey('stickers')] = 0;
     await pullAll({ retry: true });
   }
 

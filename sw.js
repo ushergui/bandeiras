@@ -2,12 +2,13 @@
    Estratégias:
    - navegação (HTML): network-first, cai para index.html em cache (offline)
    - shell (css/js/dados): stale-while-revalidate
-   - /assets/** (bandeiras, formas, áudios, ícones): cache-first
+   - /assets/** (bandeiras, formas, áudios, ícones): cache-first, numa caixa que
+     NÃO muda com a versão (arquivo trocado sempre ganha nome novo)
    - CDNs (fontes, confetti): stale-while-revalidate
 */
-const VERSION = 'v60-2027-01-01';
+const VERSION = 'v61-2027-01-01';
 const SHELL_CACHE = `shell-${VERSION}`;
-const ASSET_CACHE = `assets-${VERSION}`;
+const ASSET_CACHE = 'assets-fixos-1';
 const RUNTIME_CACHE = `runtime-${VERSION}`;
 
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
@@ -62,7 +63,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
       .then((cache) => cache.addAll(SHELL_ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
-      .catch(() => {})
+      // se algum arquivo falhar, a versão que já funciona continua valendo e a
+      // instalação é tentada de novo no próximo acesso
       .then(() => self.skipWaiting())
   );
 });
@@ -104,11 +106,38 @@ async function cacheFirst(request, cacheName) {
   if (cached) return cached;
   try {
     const resp = await fetch(request);
-    if (resp && (resp.ok || resp.type === 'opaque')) cache.put(request, resp.clone());
+    if (guardavel(resp)) cache.put(request, resp.clone()).catch(() => {});
     return resp;
   } catch (err) {
     return (await caches.match(request, { ignoreSearch: true })) || Response.error();
   }
+}
+
+// só arquivo inteiro. O Netlify responde a página inicial (200, html) quando o
+// arquivo não existe: isso não pode ficar guardado como se fosse a imagem
+function guardavel(resp) {
+  return !!resp && resp.status === 200 && !(resp.headers.get('content-type') || '').includes('text/html');
+}
+
+// O tocador de áudio pede "em pedaços" (Range) e pedaço não pode ser guardado:
+// busca o arquivo inteiro, guarda e entrega daqui a parte pedida.
+async function audioInteiro(request) {
+  const cache = await caches.open(ASSET_CACHE);
+  let resp = await cache.match(request.url);
+  if (!resp) {
+    resp = await fetch(request.url);
+    if (!guardavel(resp)) return resp;
+    cache.put(request.url, resp.clone()).catch(() => {});
+  }
+  const m = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') || '');
+  if (!m) return resp;
+  const buf = await resp.arrayBuffer();
+  const ini = Number(m[1]), fim = m[2] ? Math.min(Number(m[2]), buf.byteLength - 1) : buf.byteLength - 1;
+  if (ini > fim) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${buf.byteLength}` } });
+  return new Response(buf.slice(ini, fim + 1), { status: 206, headers: {
+    'Content-Type': resp.headers.get('content-type') || 'audio/mpeg', 'Accept-Ranges': 'bytes',
+    'Content-Range': `bytes ${ini}-${fim}/${buf.byteLength}`, 'Content-Length': String(fim - ini + 1),
+  } });
 }
 
 async function networkFirstDoc(request) {
@@ -144,7 +173,10 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin) {
     if (isAsset(url)) {
-      event.respondWith(cacheFirst(request, ASSET_CACHE));
+      // a página da TV segue como sempre foi (o navegador dela é antigo)
+      const daTV = /\/(tv|tv\.html)(\?|#|$)/.test(request.referrer || '');
+      const som = url.pathname.endsWith('.mp3') && !daTV;
+      event.respondWith(som ? audioInteiro(request).catch(() => Response.error()) : cacheFirst(request, ASSET_CACHE));
     } else {
       event.respondWith(staleWhileRevalidate(request, SHELL_CACHE));
     }
